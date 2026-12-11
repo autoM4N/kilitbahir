@@ -1,0 +1,164 @@
+// Simülasyonun tüm veri tipleri. Simülasyon DOM bilmez; aynı kod tarayıcıda, testte ve ileride sunucuda koşar.
+
+export type ResKind = 'erzak' | 'kereste' | 'cephane';
+export type Res = Record<ResKind, number>;
+export type Cost = Partial<Res>;
+
+export type OurUnitKind = 'isci' | 'piyade' | 'mg' | 'sipahi' | 'kagni' | 'nusret';
+export type EnemyKind = 'inf' | 'elite';
+export type UnitKind = OurUnitKind | EnemyKind;
+export type BuildingKind = 'karargah' | 'cadir' | 'kisla' | 'ahir' | 'depo' | 'tarla' | 'dalyan' | 'siper' | 'topcu' | 'sihhiye' | 'siginak' | 'kule' | 'tabya' | 'isildak';
+/** Erzak kaynakları Çanakkale’nin ürünleri: zeytinlik, böğürtlen çalısı, koyun sürüsü, buğday tarlası. Ganimet: tahliyede düşmanın bıraktığı ikmal. */
+export type NodeKind = 'tree' | 'zeytin' | 'bogurtlen' | 'koyun' | 'ikmal' | 'tarla' | 'ganimet';
+export type FrontId = 'anafartalar' | 'ariburnu' | 'seddulbahir' | 'bogaz';
+
+/** Birimin o anki işi. Çizim tarafı animasyonu buna göre seçer. */
+export type UnitState = 'idle' | 'move' | 'attack' | 'gather' | 'return' | 'build' | 'repair';
+/** Son yapılan eylem (animasyon ve ses için): ateş, toplama vuruşu, çekiç. */
+export type UnitAct = '' | 'fire' | 'gather' | 'build';
+
+export interface Pt { x: number; y: number }
+
+export interface Unit {
+  id: number;
+  k: UnitKind;
+  side: 0 | 1;              // 0: biz, 1: düşman
+  x: number; y: number;      // dünya pikseli
+  hp: number;
+  cd: number;                // atış bekleme
+  s: UnitState;
+  path: Pt[];
+  tgt: number;               // >0 birim id, <0 bina id (düşman için)
+  node: number;              // toplanan kaynak
+  bid: number;               // inşa ya da tamir edilen bina
+  carry: number;
+  ck: ResKind | '';
+  gt: number;                // toplama sayacı
+  re: number;                // yeniden yol arama sayacı
+  face: 1 | -1;
+  auto: boolean;             // otomatik mi saldırıyor
+  act: UnitAct;              // son eylem
+  actT: number;              // son eylemin tick'i
+  lx: number; ly: number; stuck: number; mv: number; // takılma tespiti: son konum, sayaç, hareket denemesi
+  run: number;               // sipahi: hücum için katedilen mesafe
+  mor: number;               // moral (0–100): kayıp, açlık, yalnızlık düşürür; karargâh, zafer yükseltir
+  bay: number;               // piyade: süngü hücumunun bittiği tick (0: yok)
+  retreat?: boolean;         // düşman: tahliyede gemiye dönüyor
+  am?: Pt | null;            // hücumla ilerle: varış noktası (yolda düşmanla çatışır, sonra devam eder)
+}
+
+export interface QueueItem { k: OurUnitKind; p: number }
+export interface Building {
+  id: number;
+  k: BuildingKind;
+  tx: number; ty: number;    // sol üst kare
+  hp: number;
+  done: boolean;
+  prog: number;
+  q: QueueItem[];
+  cd: number;
+  rally: (Pt & { node: number }) | null;
+  lv?: number;  // tabya seviyesi (1–3); yoksa 1
+  xp?: number;  // tabya: batırdığı gemi sayısı (son isabet)
+}
+
+export interface ResNode {
+  id: number;
+  kind: NodeKind;
+  res: ResKind;
+  amt: number;
+  max: number;               // başlangıç miktarı (bilgi paneli için)
+  tx: number; ty: number; w: number; h: number;
+  block: boolean;
+  bid: number;               // tarla ise bağlı bina
+}
+
+export type FxKind = 'shot' | 'eshot' | 'mg' | 'shell' | 'bboom' | 'die' | 'chop' | 'pick' | 'deposit' | 'hammer'
+  | 'built' | 'trained' | 'landing' | 'alarm' | 'wreck' | 'slash' | 'charge' | 'baa' | 'demolish' | 'loot' | 'embark' | 'heal' | 'rout' | 'bayonet' | 'lagim' | 'defuse' | 'mine' | 'sink' | 'pass' | 'letter' | 'shiphit' | 'splash' | 'repaired' | 'horn';
+export interface Fx { t: FxKind; ax?: number; ay?: number; bx: number; by: number; side?: 0 | 1; k?: string }
+
+/** Düşman gemisi: zırhlı (bombardıman, geçmeye çalışır) ya da tarak (mayın tarama gemisi). */
+export interface Ship { id: number; k: 'zirhli' | 'tarak'; name: string; x: number; y: number; hp: number; cd: number; lane: number; push: boolean; stay: number; back: boolean; hitBy?: number /* son isabet eden tabya */ }
+export interface LogEntry { day: number; text: string; kind: 'info' | 'warn' | 'bad' | 'good' | 'letter'; from?: string }
+
+export interface Spawn { k: EnemyKind; beach: number; x: number; y: number; at: number }
+
+export type Command =
+  | { t: 'start' }
+  | { t: 'decide'; i: number }
+  | { t: 'move'; ids: number[]; x: number; y: number }
+  | { t: 'amove'; ids: number[]; x: number; y: number }
+  | { t: 'bayonet'; ids: number[] }
+  | { t: 'mine'; ids: number[] }
+  | { t: 'attack'; ids: number[]; target: number }
+  | { t: 'gather'; ids: number[]; node: number }
+  | { t: 'build'; ids: number[]; k: BuildingKind; tx: number; ty: number }
+  | { t: 'help'; ids: number[]; bid: number }
+  | { t: 'repair'; ids: number[]; bid: number } // işçiler hasarlı binayı onarır
+  | { t: 'dropoff'; ids: number[] }
+  | { t: 'train'; bid: number; k: OurUnitKind }
+  | { t: 'cancel'; bid: number }
+  | { t: 'rally'; bid: number; x: number; y: number; node: number }
+  | { t: 'stop'; ids: number[] }
+  | { t: 'demolish'; bid: number }
+  | { t: 'upgrade'; bid: number } // tabyayı bir seviye yükselt
+  | { t: 'tanri'; op: TanriOp }; // god modu (test hileleri)
+
+/** God modu işlemleri: kaynak, ölümsüzlük, anında inşa, asker, düşmanları sil, gün/gece atla, kazan/kaybet. */
+export type TanriOp = 'kaynak' | 'olumsuz' | 'hizli' | 'asker' | 'temizle' | 'gun' | 'gece' | 'kazan' | 'kaybet';
+
+export type Status = 'intro' | 'play' | 'won' | 'lost';
+
+export interface MapData {
+  w: number; h: number;
+  /** 0 çayır, 1 kum, 2 deniz, 3 tepe, 4 karşı kıyı (Anadolu, girilemez), 5 tuzla/bataklık */
+  t: Uint8Array;
+}
+
+export interface Stats {
+  kills: number; lost: number; built: number; bldLost: number; trained: number; loot: number; escaped: number;
+  gathered: Res;
+}
+/** Günlük örnek: oyun sonu grafikleri için. */
+export interface DaySample { d: number; army: number; workers: number; enemy: number; res: number }
+
+export interface GameState {
+  front: FrontId;
+  map: MapData;
+  seed: number;
+  t: number;
+  day: number;
+  status: Status;
+  res: Res;
+  units: Unit[];
+  blds: Building[];
+  nodes: ResNode[];
+  uIdx: Map<number, Unit>;
+  nid: number;
+  block: Uint8Array;
+  flow: Int32Array;
+  cover: Uint8Array;
+  dirty: boolean;
+  si: number;
+  nextRaid: number;
+  nextBomb: number;
+  bomb: (Pt & { day: number }) | null;
+  shells: (Pt & { at: number })[];
+  spawns: Spawn[];
+  quietUntil: number;
+  flags: Record<string, boolean>;
+  extra: { d: number; beach: number; n: number; e: number }[];
+  /** Düşmanın kazdığı lağımlar: at tick’inde patlar; yanında duran işçi prog’u doldurursa söner. */
+  lagim: (Pt & { id: number; at: number; prog: number })[];
+  /** 18 Mart cephesi: Boğaz’daki düşman gemileri, döşenmiş mayınlar, geçen gemi sayısı. */
+  ships: Ship[];
+  mines: (Pt & { id: number })[];
+  passed: number;
+  nextLagim: number;
+  pending: string | null;
+  log: LogEntry[];
+  fx: Fx[];
+  stats: Stats;
+  hist: DaySample[];
+  endText?: string;
+}

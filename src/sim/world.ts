@@ -1,0 +1,165 @@
+import { CFG, TS } from './config';
+import { T_SEA, T_FAR, T_SAND } from './map';
+import { FRONTS } from './fronts';
+import { rnd } from './rng';
+import type { Building, BuildingKind, Cost, EnemyKind, GameState, LogEntry, NodeKind, OurUnitKind, Pt, ResNode, Unit, UnitKind } from './types';
+
+export interface Rect { x0: number; y0: number; x1: number; y1: number }
+
+export const ti = (st: GameState, x: number, y: number) => y * st.map.w + x;
+export const bRect = (b: Building): Rect => { const D = CFG.B[b.k]; return { x0: b.tx * TS, y0: b.ty * TS, x1: (b.tx + D.w) * TS, y1: (b.ty + D.h) * TS }; };
+export const nRect = (n: ResNode): Rect => ({ x0: n.tx * TS, y0: n.ty * TS, x1: (n.tx + n.w) * TS, y1: (n.ty + n.h) * TS });
+export function rdist(x: number, y: number, R: Rect) { const dx = Math.max(R.x0 - x, 0, x - R.x1), dy = Math.max(R.y0 - y, 0, y - R.y1); return Math.hypot(dx, dy); }
+
+export function canPay(st: GameState, c: Cost | undefined) { if (!c) return true; for (const k in c) if (st.res[k as keyof Cost]! < c[k as keyof Cost]!) return false; return true; }
+export function pay(st: GameState, c: Cost | undefined) { if (!c) return; for (const k in c) st.res[k as keyof Cost] -= c[k as keyof Cost]!; }
+export function refund(st: GameState, c: Cost | undefined) { if (!c) return; for (const k in c) st.res[k as keyof Cost] += c[k as keyof Cost]!; }
+export function log(st: GameState, text: string, kind: LogEntry['kind'] = 'info', from?: string) { st.log.push(from ? { day: st.day, text, kind, from } : { day: st.day, text, kind }); if (st.log.length > 80) st.log.shift(); }
+export function end(st: GameState, r: 'won' | 'lost', text: string) { if (st.status !== 'play') return; st.status = r; st.endText = text; }
+
+export function popUsed(st: GameState) { let n = 0; for (const u of st.units) if (!u.side) n++; return n; }
+export function popCap(st: GameState) { let n = 0; for (const b of st.blds) if (b.done) n += CFG.B[b.k].pop ?? 0; return Math.min(CFG.POP_MAX, n); }
+export const byId = (st: GameState, id: number) => st.uIdx.get(id);
+export const bById = (st: GameState, id: number) => st.blds.find(b => b.id === id);
+export const nById = (st: GameState, id: number) => st.nodes.find(n => n.id === id);
+export const hq = (st: GameState) => st.blds.find(b => b.k === 'karargah');
+
+export function unitDef(k: UnitKind) { return (k === 'inf' || k === 'elite') ? CFG.E[k] : CFG.U[k]; }
+
+export function mkUnit(st: GameState, k: UnitKind, side: 0 | 1, x: number, y: number): Unit {
+  const u: Unit = { id: st.nid++, k, side, x, y, hp: unitDef(k).hp, cd: 0, s: 'idle', path: [], tgt: 0, node: 0, bid: 0, carry: 0, ck: '', gt: 0, re: 0, face: side ? -1 : 1, auto: false, act: '', actT: -99, lx: x, ly: y, stuck: 0, mv: 0, run: 0, mor: 80, bay: 0 };
+  st.units.push(u); st.uIdx.set(u.id, u); return u;
+}
+export function addNode(st: GameState, kind: NodeKind, tx: number, ty: number, bid = 0): ResNode {
+  const D = CFG.NODES[kind];
+  const n: ResNode = { id: st.nid++, kind, res: D.res, amt: D.amt, max: D.amt, tx, ty, w: D.w, h: D.h, block: D.block, bid };
+  st.nodes.push(n); st.dirty = true; return n;
+}
+export function addBld(st: GameState, k: BuildingKind, tx: number, ty: number, done: boolean): Building {
+  const D = CFG.B[k];
+  const b: Building = { id: st.nid++, k, tx, ty, hp: done ? D.hp : D.hp * .2, done, prog: 0, q: [], cd: 0, rally: null };
+  st.blds.push(b); st.dirty = true; return b;
+}
+
+/** Engel ızgarası, siper koruma ızgarası ve düşmanın karargâha akış alanı. */
+export function rebuild(st: GameState) {
+  const { w, h, t } = st.map, B = st.block, C = st.cover;
+  for (let i = 0; i < w * h; i++) { B[i] = t[i] === T_SEA || t[i] === T_FAR ? 1 : 0; C[i] = 0; }
+  for (const n of st.nodes) if (n.block) for (let y = n.ty; y < n.ty + n.h; y++) for (let x = n.tx; x < n.tx + n.w; x++) B[y * w + x] = 1;
+  for (const b of st.blds) {
+    const D = CFG.B[b.k];
+    for (let y = b.ty; y < b.ty + D.h; y++) for (let x = b.tx; x < b.tx + D.w; x++) {
+      if (!D.walk) B[y * w + x] = 1;
+      if (b.k === 'siper' && b.done) for (let dx = -1; dx <= 1; dx++) if (x + dx >= 0 && x + dx < w) C[y * w + x + dx] = 1;
+    }
+  }
+  const F = st.flow; F.fill(1e9); const H = hq(st); if (!H) { st.dirty = false; return; }
+  const q: number[] = [];
+  for (let y = H.ty - 1; y <= H.ty + 3; y++) for (let x = H.tx - 1; x <= H.tx + 3; x++) {
+    if (x < 0 || y < 0 || x >= w || y >= h || B[y * w + x]) continue; F[y * w + x] = 0; q.push(y * w + x);
+  }
+  for (let k = 0; k < q.length; k++) {
+    const i = q[k], x = i % w, y = (i / w) | 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue; const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      const j = ny * w + nx; if (B[j] || F[j] <= F[i] + 1) continue;
+      if (dx && dy && (B[y * w + x + dx] || B[(y + dy) * w + x])) continue;
+      F[j] = F[i] + 1; q.push(j);
+    }
+  }
+  st.dirty = false;
+}
+export function passable(st: GameState, x: number, y: number) {
+  const tx = Math.floor(x / TS), ty = Math.floor(y / TS);
+  return tx >= 0 && ty >= 0 && tx < st.map.w && ty < st.map.h && !st.block[ty * st.map.w + tx];
+}
+export function canPlace(st: GameState, k: BuildingKind, tx: number, ty: number) {
+  const D = CFG.B[k], { w, h, t } = st.map;
+  if (tx < 0 || ty < 0 || tx + D.w > w || ty + D.h > h) return false;
+  for (let y = ty; y < ty + D.h; y++) for (let x = tx; x < tx + D.w; x++) {
+    const i = y * w + x; if (st.block[i] || t[i] === T_SEA || t[i] === T_FAR) return false;
+    for (const b of st.blds) { const E = CFG.B[b.k]; if (x >= b.tx && x < b.tx + E.w && y >= b.ty && y < b.ty + E.h) return false; }
+    for (const n of st.nodes) if (x >= n.tx && x < n.tx + n.w && y >= n.ty && y < n.ty + n.h) return false;
+  }
+  if (D.coast) { // dalyan: en az bir kenarı denize değmeli
+    let sea = false;
+    for (let y = ty - 1; y <= ty + D.h && !sea; y++) for (let x = tx - 1; x <= tx + D.w; x++) {
+      if (x < 0 || y < 0 || x >= w || y >= h) continue;
+      if (t[y * w + x] === T_SEA) { sea = true; break; }
+    }
+    if (!sea) return false;
+  }
+  return true;
+}
+/** Takılan birimi en yakın boş kareye (tercihen hedefine yakın olana) kaydırır. */
+export function unstick(st: GameState, u: Unit, goal?: Pt) {
+  const { w, h } = st.map, cx = Math.floor(u.x / TS), cy = Math.floor(u.y / TS);
+  let best: Pt | null = null, bs = 1e9;
+  for (let r = 1; r <= 3 && !best; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+    const x = cx + dx, y = cy + dy; if (x < 0 || y < 0 || x >= w || y >= h || st.block[y * w + x]) continue;
+    const p = { x: (x + .5) * TS, y: (y + .5) * TS }, sc = goal ? Math.hypot(p.x - goal.x, p.y - goal.y) : r;
+    if (sc < bs) { bs = sc; best = p; }
+  }
+  if (best) { u.x = best.x + ((u.id * 7) % 9) - 4; u.y = best.y + ((u.id * 5) % 9) - 4; }
+  u.path = []; u.re = 0;
+}
+export function freeAround(st: GameState, b: Building, i = 0): Pt {
+  const D = CFG.B[b.k], cand: Pt[] = [], { w, h } = st.map;
+  for (let y = b.ty - 1; y <= b.ty + D.h; y++) for (let x = b.tx - 1; x <= b.tx + D.w; x++) {
+    if (x < 0 || y < 0 || x >= w || y >= h) continue;
+    if (x >= b.tx && x < b.tx + D.w && y >= b.ty && y < b.ty + D.h) continue;
+    if (!st.block[y * w + x]) cand.push({ x: (x + .5) * TS, y: (y + .5) * TS });
+  }
+  cand.sort((a, c) => a.x - c.x);
+  const p = cand[i % Math.max(1, cand.length)] || { x: (b.tx - .5) * TS, y: (b.ty + .5) * TS };
+  return { x: p.x + ((i * 7) % 11) - 5, y: p.y + ((i * 5) % 9) - 4 };
+}
+export function spawnOurs(st: GameState, k: OurUnitKind, n: number) {
+  const H = hq(st); if (!H) return;
+  for (let i = 0; i < n; i++) { const p = freeAround(st, H, i); mkUnit(st, k, 0, p.x, p.y); }
+}
+/** Bir koydan dalga halinde düşman çıkarır (kara karelerinden rastgele). */
+export function queueWave(st: GameState, beach: number, n: number, e: number) {
+  const F = FRONTS[st.front], B = F.beaches[beach], { w, t } = st.map;
+  const cells: Pt[] = [];
+  for (let y = B.y0; y <= B.y1; y++) for (let x = B.x0; x <= B.x1; x++) { const v = t[y * w + x]; if (v !== T_SEA && v !== T_FAR) cells.push({ x, y }); }
+  cells.sort((a, b) => (t[a.y * w + a.x] === T_SAND ? 0 : 1) - (t[b.y * w + b.x] === T_SAND ? 0 : 1));
+  const sand = cells.filter(c => t[c.y * w + c.x] === T_SAND), pool = sand.length ? sand : cells;
+  const ks: EnemyKind[] = []; for (let i = 0; i < n; i++) ks.push('inf');
+  for (let i = 0; i < e; i++) ks.splice(Math.floor(rnd(st) * (ks.length + 1)), 0, 'elite');
+  ks.forEach((k, i) => {
+    const c = pool[Math.floor(rnd(st) * pool.length)];
+    st.spawns.push({ k, beach, x: (c.x + .2 + rnd(st) * .6) * TS, y: (c.y + .2 + rnd(st) * .6) * TS, at: st.t + 20 + i * 4 });
+  });
+  st.fx.push({ t: 'landing', bx: (B.x0 + B.x1) / 2 * TS, by: (B.y0 + B.y1) / 2 * TS });
+}
+export function damageUnit(st: GameState, v: Unit, d: number) {
+  if (!v.side && st.cover[Math.floor(v.y / TS) * st.map.w + Math.floor(v.x / TS)]) d *= .5;
+  v.hp -= d;
+}
+
+// ---- tamir ----
+/** Binanın onarılması gerekiyor mu (tamamlanmış ve canı eksik). Yarım candan küçük fark (kayan nokta artığı) hasar sayılmaz. */
+export const damaged = (b: Building) => b.done && b.hp < CFG.B[b.k].hp - .5;
+/** Binayı sıfırdan tam onarmanın bedeli (inşa maliyetinin REPAIR_COST kesri). */
+export function repairFull(b: Building): Cost {
+  const base = CFG.B[b.k].cost ?? CFG.REPAIR_HQ, c: Cost = {};
+  for (const k in base) c[k as keyof Cost] = base[k as keyof Cost]! * CFG.REPAIR_COST;
+  return c;
+}
+/** Eksik canı tamamlamanın bedeli (arayüzde gösterilir, yukarı yuvarlanmış). */
+export function repairLeft(b: Building): Cost {
+  const D = CFG.B[b.k], f = Math.max(0, D.hp - b.hp) / D.hp, full = repairFull(b), c: Cost = {};
+  for (const k in full) c[k as keyof Cost] = Math.ceil(full[k as keyof Cost]! * f);
+  return c;
+}
+/** Bir işçinin bir tick’te onardığı can. */
+export const repairRate = (b: Building) => { const D = CFG.B[b.k]; return D.hp / (Math.max(D.time, CFG.REPAIR_MIN) * CFG.REPAIR_TIME); };
+/** İşçiler binaya yürüyebilir mi: çevresindeki bir kare karargâhla bağlantılı olmalı (karşı yakadaki tabyalara gidilemez). Akış alanı güncel olmalı. */
+export function reachable(st: GameState, b: Building) {
+  const D = CFG.B[b.k], { w, h } = st.map;
+  for (let y = b.ty - 1; y <= b.ty + D.h; y++) for (let x = b.tx - 1; x <= b.tx + D.w; x++)
+    if (x >= 0 && y >= 0 && x < w && y < h && st.flow[y * w + x] < 1e9) return true;
+  return false;
+}

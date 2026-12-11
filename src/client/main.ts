@@ -1,0 +1,230 @@
+import '../style.css';
+import { CFG, FRONTS, TS, applyCmd, bRect, buildableFor, createGame, damaged, hq, isNight, rainAt, loadGame, rebuild, saveGame, step, type Command, type FrontId, type GameState } from '../sim';
+import { audio } from './audio';
+import { Input, type HoverKind } from './input';
+import { Renderer } from './render/world';
+import { dateOf, type ClientState } from './state';
+import { BAYONET_KEY, BUILD_KEY, Hud, MINE_KEY, REPAIR_KEY, TRAIN_KEY } from './ui/hud';
+import { icon, initIcons, onIconsChanged } from './ui/icons';
+import { Timeline } from './ui/timeline';
+import { showGuide } from './ui/guide';
+import { setupTanri } from './ui/tanri';
+import { hideMenu, showMenu, type SaveInfo } from './ui/menu';
+import { Modal, showFrontSelect } from './ui/screens';
+
+/** Sağ tık imleçleri (fare altındaki şeye göre). */
+const CURSOR: Record<Exclude<HoverKind, '' | 'select'>, string> = {
+  "attack": "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2732%27%20height%3D%2732%27%20viewBox%3D%270%200%2032%2032%27%3E%3Ccircle%20cx%3D%2716%27%20cy%3D%2716%27%20r%3D%2710%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%275%27%20opacity%3D%27.5%27%2F%3E%3Ccircle%20cx%3D%2716%27%20cy%3D%2716%27%20r%3D%2710%27%20fill%3D%27none%27%20stroke%3D%27%23ff3a3a%27%20stroke-width%3D%272.5%27%2F%3E%3Cpath%20d%3D%27M16%201v9M16%2022v9M1%2016h9M22%2016h9%27%20stroke%3D%27%23000%27%20stroke-width%3D%275%27%20opacity%3D%27.5%27%2F%3E%3Cpath%20d%3D%27M16%202v8M16%2022v8M2%2016h8M22%2016h8%27%20stroke%3D%27%23ff3a3a%27%20stroke-width%3D%272.5%27%2F%3E%3Ccircle%20cx%3D%2716%27%20cy%3D%2716%27%20r%3D%272%27%20fill%3D%27%23ff3a3a%27%2F%3E%3C%2Fsvg%3E\") 16 16, crosshair",
+  "gather": "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2732%27%20height%3D%2732%27%20viewBox%3D%270%200%2032%2032%27%3E%3Cpath%20d%3D%27M6%2026L20%2012%27%20stroke%3D%27%233a2410%27%20stroke-width%3D%275%27%20stroke-linecap%3D%27round%27%2F%3E%3Cpath%20d%3D%27M6%2026L20%2012%27%20stroke%3D%27%23b07a3a%27%20stroke-width%3D%273%27%20stroke-linecap%3D%27round%27%2F%3E%3Cpath%20d%3D%27M12%206c6-2%2012%200%2016%206l-4%201c-3-4-7-5-11-4z%27%20fill%3D%27%23e8e2d0%27%20stroke%3D%27%23222%27%20stroke-width%3D%271.5%27%2F%3E%3C%2Fsvg%3E\") 6 26, pointer",
+  "build": "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2732%27%20height%3D%2732%27%20viewBox%3D%270%200%2032%2032%27%3E%3Cpath%20d%3D%27M7%2027L19%2015%27%20stroke%3D%27%233a2410%27%20stroke-width%3D%275%27%20stroke-linecap%3D%27round%27%2F%3E%3Cpath%20d%3D%27M7%2027L19%2015%27%20stroke%3D%27%23c08a4a%27%20stroke-width%3D%273%27%20stroke-linecap%3D%27round%27%2F%3E%3Crect%20x%3D%2715%27%20y%3D%274%27%20width%3D%2714%27%20height%3D%279%27%20rx%3D%272%27%20transform%3D%27rotate(45%2022%208.5)%27%20fill%3D%27%239aa3ab%27%20stroke%3D%27%23222%27%20stroke-width%3D%271.5%27%2F%3E%3C%2Fsvg%3E\") 7 27, pointer",
+  "repair": "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2732%27%20height%3D%2732%27%20viewBox%3D%270%200%2032%2032%27%3E%3Cpath%20d%3D%27M7%2027L19%2015%27%20stroke%3D%27%233a2410%27%20stroke-width%3D%275%27%20stroke-linecap%3D%27round%27%2F%3E%3Cpath%20d%3D%27M7%2027L19%2015%27%20stroke%3D%27%23c08a4a%27%20stroke-width%3D%273%27%20stroke-linecap%3D%27round%27%2F%3E%3Crect%20x%3D%2715%27%20y%3D%274%27%20width%3D%2714%27%20height%3D%279%27%20rx%3D%272%27%20transform%3D%27rotate(45%2022%208.5)%27%20fill%3D%27%239aa3ab%27%20stroke%3D%27%23222%27%20stroke-width%3D%271.5%27%2F%3E%3C%2Fsvg%3E\") 7 27, pointer",
+  "heal": "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2732%27%20height%3D%2732%27%20viewBox%3D%270%200%2032%2032%27%3E%3Ccircle%20cx%3D%2716%27%20cy%3D%2716%27%20r%3D%2712%27%20fill%3D%27%23fff%27%20stroke%3D%27%23222%27%20stroke-width%3D%271.5%27%2F%3E%3Cpath%20d%3D%27M20%208a9%209%200%201%200%200%2016a7%207%200%201%201%200-16z%27%20fill%3D%27%23d01c2c%27%2F%3E%3C%2Fsvg%3E\") 16 16, pointer",
+  "drop": "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2732%27%20height%3D%2732%27%20viewBox%3D%270%200%2032%2032%27%3E%3Crect%20x%3D%276%27%20y%3D%2711%27%20width%3D%2720%27%20height%3D%2715%27%20rx%3D%272%27%20fill%3D%27%23b0803e%27%20stroke%3D%27%23222%27%20stroke-width%3D%271.5%27%2F%3E%3Cpath%20d%3D%27M16%202v10M11%207l5%205l5-5%27%20stroke%3D%27%23222%27%20stroke-width%3D%273.5%27%20fill%3D%27none%27%2F%3E%3Cpath%20d%3D%27M16%202v10M11%207l5%205l5-5%27%20stroke%3D%27%23ffd34a%27%20stroke-width%3D%272%27%20fill%3D%27none%27%2F%3E%3C%2Fsvg%3E\") 16 26, pointer",
+  "rally": "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2732%27%20height%3D%2732%27%20viewBox%3D%270%200%2032%2032%27%3E%3Cpath%20d%3D%27M8%2030V3%27%20stroke%3D%27%23222%27%20stroke-width%3D%273%27%2F%3E%3Cpath%20d%3D%27M9%204h17l-4%206l4%206H9z%27%20fill%3D%27%23d01c2c%27%20stroke%3D%27%23222%27%20stroke-width%3D%271.5%27%2F%3E%3C%2Fsvg%3E\") 8 30, pointer"
+};
+
+const $ = (id: string) => document.getElementById(id)!;
+const cv = $('cv') as HTMLCanvasElement, ctx = cv.getContext('2d')!;
+
+const cs: ClientState = { st: createGame('ariburnu', 1), sel: new Set(), selB: 0, selN: 0, placing: null, confirmDemolish: 0, amove: false, groups: [], speed: 1, paused: false, cam: { x: 0, y: 0, z: 1 }, view: { w: 1, h: 1 } };
+let cmds: Command[] = [], acc = 0, last = performance.now(), dpr = 1, started = false;
+const send = (c: Command) => cmds.push(c);
+
+const renderer = new Renderer(ctx, cs);
+const hud = new Hud(cs);
+const timeline = new Timeline();
+// ikonlar: oyundaki çizimlerden üretilir; atlas yüklenince yenilenir
+initIcons(renderer);
+function paintResBar() {
+  for (const el of document.querySelectorAll<HTMLElement>('[data-ri]')) {
+    const h = icon.res(el.dataset.ri as 'erzak', 'ri'); if (!h) continue;
+    el.innerHTML = h; el.classList.add('has');
+  }
+}
+paintResBar(); onIconsChanged(() => { paintResBar(); hud.reset(); });
+const modal = new Modal(() => cs.st, {
+  decide: i => { applyCmd(cs.st, { t: 'decide', i }); audio.play('click'); },
+  map: f => chooseFront(f), replay: () => startFront(cs.st.front), next: f => chooseFront(f), menu: () => openMenu(),
+});
+const input = new Input(cv, cs, renderer, send, { pause: () => setSpeed(0), glob, mute: toggleMute, demolish, hotkey });
+/** Harf kısayolları: eğitim binası seçiliyse birim eğit (Shift: 5 tane), işçi seçiliyse bina yerleştirme moduna geç. */
+function hotkey(k: string, shift: boolean) {
+  const st = cs.st, b = cs.selB ? st.blds.find(x => x.id === cs.selB) : undefined;
+  if (b) {
+    if (k === REPAIR_KEY && damaged(b)) return repair();
+    const uk = b.done ? CFG.B[b.k].trains?.find(u => TRAIN_KEY[u] === k) : undefined; if (!uk) return false;
+    for (let i = 0; i < (shift ? 5 : 1); i++) send({ t: 'train', bid: b.id, k: uk }); // sim sıra sınırını ve maliyeti kendi denetler
+    audio.play('click', .5); return true;
+  }
+  if (k === BAYONET_KEY && bayonet()) return true;
+  if (k === MINE_KEY && mine()) return true;
+  const bk = buildableFor(st).find(x => BUILD_KEY[x] === k);
+  if (!bk || ![...cs.sel].some(id => st.uIdx.get(id)?.k === 'isci')) return false;
+  cs.placing = cs.placing === bk ? null : bk; cs.amove = false; audio.play('click', .5); return true;
+}
+/** Seçili hasarlı binaya en yakın 3 işçiyi tamire gönder (zaten onu onaranlar hariç). */
+function repair() {
+  const st = cs.st, b = cs.selB ? st.blds.find(x => x.id === cs.selB) : undefined; if (!b || !damaged(b)) return false;
+  const R = bRect(b), cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2;
+  const ws = st.units.filter(u => !u.side && u.k === 'isci' && !(u.s === 'repair' && u.bid === b.id))
+    .sort((a, c) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(c.x - cx, c.y - cy)).slice(0, 3);
+  if (!ws.length) return false;
+  send({ t: 'repair', ids: ws.map(u => u.id), bid: b.id }); audio.play('hammer', .6); return true;
+}
+/** Nusret: bulunduğu yere mayın dök. */
+function mine() {
+  const ids = [...cs.sel].filter(id => cs.st.uIdx.get(id)?.k === 'nusret'); if (!ids.length) return false;
+  send({ t: 'mine', ids }); return true;
+}
+/** Süngü tak: seçili piyade en yakın düşmana hücum eder. */
+function bayonet() {
+  const ids = [...cs.sel].filter(id => cs.st.uIdx.get(id)?.k === 'piyade'); if (!ids.length) return false;
+  send({ t: 'bayonet', ids }); audio.play('charge', .8); return true;
+}
+function demolish() { if (!cs.selB) return; if (cs.confirmDemolish === cs.selB) { send({ t: 'demolish', bid: cs.selB }); cs.confirmDemolish = 0; cs.selB = 0; } else cs.confirmDemolish = cs.selB; hud.update(performance.now(), true); }
+
+/** Oyunu istemciye yerleştirir: seçimleri, kuyruğu ve çizim önbelleklerini sıfırlar. */
+function setGame(st: GameState) {
+  cs.st = st; lastSaveDay = st.day;
+  cs.sel.clear(); cs.selB = 0; cs.selN = 0; cs.placing = null; cs.amove = false; cs.groups = []; cmds = []; acc = 0;
+  renderer.reset(); hud.reset(); modal.reset(); timeline.reset();
+}
+function startFront(f: FrontId) {
+  setGame(createGame(f, Date.now() & 0x7fffffff));
+  const H = hq(cs.st)!; const F = FRONTS[f];
+  if (!F.beaches.length) { input.centerOn((F.base[0] - 4) * TS, (F.base[1] + 8) * TS); applyCmd(cs.st, { t: 'start' }); started = true; audio.unlock(); audio.play('bugle', .7); return; } // 18 Mart: dar boğaz
+  const bx = F.beaches.reduce((s, b) => s + (b.x0 + b.x1) / 2, 0) / F.beaches.length, by = F.beaches.reduce((s, b) => s + (b.y0 + b.y1) / 2, 0) / F.beaches.length;
+  input.centerOn(((H.tx + 1.5) * 2 + bx) / 3 * TS, ((H.ty + 1.5) * 2 + by) / 3 * TS);
+  applyCmd(cs.st, { t: 'start' }); started = true;
+  audio.unlock(); audio.play('bugle', .7);
+}
+function chooseFront(f?: FrontId) { if (started) autosave(); started = false; showFrontSelect(startFront, openMenu, f); }
+
+// ---------- Kayıt ----------
+const SAVE_KEY = 'kilitbahir.kayit.v1', PROG_KEY = 'kilitbahir.ilerleme.v1';
+let lastSaveDay = -1;
+function toast(msg: string) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(+(t.dataset.h || 0)); t.dataset.h = String(setTimeout(() => t.classList.remove('on'), 1800)); }
+/** Süren oyunu yerel depoya yazar. Bitmiş oyunun kaydı silinir. */
+function writeSave(): boolean {
+  const st = cs.st;
+  try {
+    if (st.status === 'won' || st.status === 'lost') { localStorage.removeItem(SAVE_KEY); return false; }
+    if (!started || st.status !== 'play') return false;
+    localStorage.setItem(SAVE_KEY, saveGame(st)); lastSaveDay = st.day; return true;
+  } catch { return false; }
+}
+const autosave = () => { writeSave(); };
+function saveInfo(): SaveInfo | null {
+  try { const s = localStorage.getItem(SAVE_KEY); if (!s) return null; const o = JSON.parse(s) as { front: FrontId; day: number }; return FRONTS[o.front] ? { front: o.front, date: dateOf(FRONTS[o.front].start, o.day) } : null; } catch { return null; }
+}
+function continueSave() {
+  try { setGame(loadGame(localStorage.getItem(SAVE_KEY) ?? '')); }
+  catch { localStorage.removeItem(SAVE_KEY); toast('Kayıt açılamadı'); openMenu(); return; }
+  const H = hq(cs.st); if (H) input.centerOn((H.tx + 1.5) * TS, (H.ty + 1.5) * TS); else input.centerOn(cs.st.map.w / 2 * TS, cs.st.map.h / 2 * TS);
+  started = true; audio.unlock(); audio.play('bugle', .5); toast('Kayıtlı oyun yüklendi');
+}
+function openMenu() {
+  autosave(); started = false; $('modal').hidden = true;
+  showMenu(saveInfo(), {
+    cont: continueSave, campaign: () => chooseFront(),
+    // yeni harekât: kayıt ve ilerleme silinir, menü kapanır, harekât haritası 1. bölümle açılır
+    fresh: () => { try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(PROG_KEY); } catch { /* yok */ } hideMenu(); chooseFront('bogaz'); },
+    mute: toggleMute, muted: () => audio.muted,
+  });
+}
+$('save').addEventListener('click', () => { audio.unlock(); toast(writeSave() ? `Kaydedildi · ${dateOf(FRONTS[cs.st.front].start, cs.st.day)}` : 'Şu an kaydedilecek oyun yok'); });
+$('tomenu').addEventListener('click', () => { audio.play('click', .5); if (writeSave()) toast('Kaydedildi'); openMenu(); });
+addEventListener('pagehide', autosave);
+document.addEventListener('visibilitychange', () => { if (document.hidden) autosave(); });
+
+function glob(g: string) {
+  const st = cs.st;
+  if (g === 'hq') { const H = hq(st); if (H) { cs.sel.clear(); cs.selN = 0; cs.selB = H.id; input.centerOn((H.tx + 1.5) * TS, (H.ty + 1.5) * TS); } }
+  else if (g === 'army') input.select(st.units.filter(u => !u.side && u.k !== 'isci'));
+  else if (g === 'idle') {
+    const idle = st.units.filter(u => !u.side && u.k === 'isci' && u.s === 'idle'); if (!idle.length) return;
+    const cur = [...cs.sel][0], i = (idle.findIndex(u => u.id === cur) + 1) % idle.length; input.select([idle[i]]); input.centerOn(idle[i].x, idle[i].y);
+  }
+}
+const spBtns = [...document.querySelectorAll<HTMLButtonElement>('#speed button')];
+function setSpeed(v: number) {
+  if (v === 0) cs.paused = !cs.paused; else { cs.speed = v; cs.paused = false; }
+  spBtns.forEach(b => { const x = +b.dataset.sp!; b.setAttribute('aria-pressed', String(x === 0 ? cs.paused : (!cs.paused && x === cs.speed))); });
+  spBtns[0].textContent = cs.paused ? 'Devam' : 'Durdur';
+}
+function toggleMute() { audio.unlock(); audio.setMuted(!audio.muted); $('mute').textContent = audio.muted ? 'Ses kapalı' : 'Ses açık'; $('mute').setAttribute('aria-pressed', String(!audio.muted)); }
+$('speed').addEventListener('click', e => { const b = (e.target as Element).closest('button'); if (b) setSpeed(+b.dataset.sp!); });
+$('mute').addEventListener('click', toggleMute);
+// rehber: açıkken oyun durur, kapanınca önceki hâline döner
+$('guideb').addEventListener('click', () => { audio.play('click', .5); const was = cs.paused; if (!was) setSpeed(0); showGuide(() => { if (!was && cs.paused) setSpeed(0); }); });
+($('vol') as HTMLInputElement).addEventListener('input', e => { audio.unlock(); audio.setVolume(+(e.target as HTMLInputElement).value / 100); });
+document.querySelector('.hud')!.addEventListener('click', e => {
+  const b = (e.target as Element).closest('button') as HTMLButtonElement | null; if (!b || b.disabled) return;
+  audio.unlock(); audio.play('click', .5);
+  const d = b.dataset, own = () => [...cs.sel];
+  if (d.g) glob(d.g);
+  else if (d.amove) { cs.amove = !cs.amove; cs.placing = null; }
+  else if (d.bayonet) bayonet();
+  else if (d.mine) mine();
+  else if (d.medic) input.toMedic();
+  else if (d.build) cs.placing = cs.placing === d.build ? null : d.build as typeof cs.placing;
+  else if (d.train) for (let i = 0; i < ((e as MouseEvent).shiftKey ? 5 : 1); i++) send({ t: 'train', bid: cs.selB, k: d.train as 'isci' }); // Shift+tık: 5 tane sıraya
+  else if (d.cancel) send({ t: 'cancel', bid: cs.selB });
+  else if (d.stop) send({ t: 'stop', ids: own() });
+  else if (d.desel) { cs.sel.clear(); cs.selB = 0; cs.selN = 0; cs.placing = null; }
+  else if (d.repair) repair();
+  else if (d.upgrade) send({ t: 'upgrade', bid: cs.selB });
+  else if (d.demolish) demolish();
+  else if (d.nodemolish) cs.confirmDemolish = 0;
+  else if (d.focus) { const u = cs.st.uIdx.get(own()[0]); if (u) input.centerOn(u.x, u.y); }
+});
+
+new ResizeObserver(() => {
+  const cx = cs.cam.x + cs.view.w / cs.cam.z / 2, cy = cs.cam.y + cs.view.h / cs.cam.z / 2, first = cs.view.w <= 1;
+  dpr = Math.min(2, window.devicePixelRatio || 1); cs.view.w = cv.clientWidth; cs.view.h = cv.clientHeight;
+  cv.width = Math.round(cs.view.w * dpr); cv.height = Math.round(cs.view.h * dpr);
+  if (first) cs.cam.z = Math.max(.55, Math.min(1.15, cs.view.w / 1050));
+  input.centerOn(cx, cy);
+}).observe(cv);
+
+// god modu (F9): test hileleri
+setupTanri({
+  send, st: () => cs.st, inGame: () => started && !!$('menu').hidden,
+  fog: on => { if (on !== undefined) renderer.fog.enabled = on; return renderer.fog.enabled; },
+  speed: v => setSpeed(v),
+});
+
+function loop(now: number) {
+  if (!$('menu').hidden) { last = now; requestAnimationFrame(loop); return; } // menü açıkken oyun çizilmez
+  const dt = Math.min(250, now - last); last = now;
+  input.tick(dt);
+  const st = cs.st, running = started && !cs.paused && st.status === 'play' && !st.pending;
+  if (running) {
+    acc += dt * cs.speed; let first = true;
+    while (acc >= CFG.TICK_MS) {
+      step(st, first ? cmds : []); if (first) cmds = []; first = false;
+      renderer.afterStep(st); renderer.ingest(st.fx, now); acc -= CFG.TICK_MS;
+      if (st.status !== 'play' || st.pending) { acc = 0; break; }
+    }
+  } else if (cmds.length) { for (const c of cmds) applyCmd(st, c); cmds = []; if (st.dirty) rebuild(st); }
+  // ortam sesi: kamera denize yakınsa dalga sesi artar
+  if (started) { const c = st.map, mx = Math.floor((cs.cam.x + cs.view.w / cs.cam.z / 2) / TS), my = Math.floor((cs.cam.y + cs.view.h / cs.cam.z / 2) / TS); let sea = 0, n = 0; for (let y = my - 6; y <= my + 6; y += 2) for (let x = mx - 10; x <= mx + 10; x += 2) { n++; if (x < 0 || y < 0 || x >= c.w || y >= c.h || c.t[y * c.w + x] === 2) sea++; } audio.setAmbience(.35 + sea / n);
+    // uzak top sesi: çıkarmadan sonra, gece ve ateşkeste azalır
+    const F = FRONTS[st.front], fight = st.status === 'play' && st.day >= F.landingDay && !st.flags.tahliye ? (st.day <= st.quietUntil ? .05 : isNight(st) ? .3 : .75) : 0;
+    audio.setWar(fight); audio.setRain(st.status === 'play' || st.status === 'won' || st.status === 'lost' ? rainAt(st, st.day, (st.t % CFG.DAY) / CFG.DAY) : 0); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (cs.confirmDemolish && cs.confirmDemolish !== cs.selB) cs.confirmDemolish = 0;
+  if (cs.amove && !input.hasSoldiers()) cs.amove = false; // askerler öldü ya da seçim değişti
+  const hk = cs.amove ? 'attack' : cs.placing ? '' : input.hoverKind();
+  const cur = cs.placing ? 'crosshair' : hk === 'select' ? 'pointer' : hk ? CURSOR[hk] : ''; if (cv.style.cursor !== cur) cv.style.cursor = cur;
+  if (started || renderer.terrain) renderer.draw(now, running ? Math.min(1, acc / CFG.TICK_MS) : 1);
+  if (started) { hud.update(now); timeline.update(st); modal.update(); if (st.day !== lastSaveDay && st.status === 'play' && !st.pending) writeSave(); else if (st.status !== 'play' && st.status !== 'intro' && lastSaveDay !== -2) { writeSave(); lastSaveDay = -2; } }
+  requestAnimationFrame(loop);
+}
+renderer.reset();
+openMenu();
+requestAnimationFrame(loop);
+
+// Geliştirme/test kancası: adres #debug ile açılırsa konsoldan durum okunabilir.
+if (location.hash === '#debug') Object.assign(window as unknown as Record<string, unknown>, { __cs: cs, __step: step, __apply: applyCmd });
+if (location.hash === '#debug') Object.assign(window as unknown as Record<string, unknown>, { __r: renderer });

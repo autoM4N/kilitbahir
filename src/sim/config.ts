@@ -1,0 +1,111 @@
+import type { BuildingKind, Cost, EnemyKind, OurUnitKind } from './types';
+
+/** Kare (tile) boyutu, dünya pikseli. */
+export const TS = 32;
+
+export interface OurUnitDef { name: string; hp: number; spd: number; cost: Cost; time: number; range?: number; dmg?: number; cd?: number; hit?: number; desc: string; carry?: number; only?: 'cephane' }
+export interface EnemyDef { name: string; hp: number; spd: number; range: number; dmg: number; cd: number; hit: number }
+export interface BuildingDef {
+  name: string; w: number; h: number; hp: number; cost?: Cost; time: number;
+  pop?: number; drop?: boolean; walk?: boolean; trains?: OurUnitKind[]; food?: number;
+  range?: number; dmg?: number; cd?: number; splash?: number; hit?: number; desc: string;
+  coast?: boolean;   // denize komşu kurulmalı
+  income?: number;   // kendiliğinden erzak (tick başına)
+  heal?: number;     // sıhhiye: yakındaki yaralıya tick başına verilen can
+  healR?: number;    // sıhhiye: iyileştirme mesafesi (bina kenarından, dünya pikseli)
+  shelter?: number;  // sığınak: bu mesafedeki askerler donanma bombardımanından etkilenmez (bina kenarından, piksel)
+  sight?: number;    // görüş (kare); verilmezse binanın varsayılan görüşü
+  naval?: boolean;   // tabya: kara birliklerine değil Boğaz’daki gemilere ateş eder
+  beam?: number;     // ışıldak: gece bu mesafedeki gemiler aydınlanır, tabyalar onları vurabilir
+}
+
+export const CFG = {
+  TICK_MS: 100,
+  DAY: 150,          // bir oyun günü kaç tick (15 sn): gündüzü ve gecesiyle
+  POP_MAX: 80,
+  GATHER: 2,         // kaç tick'te 1 birim kaynak
+  CARRY: 10,
+  AGGRO: 210,
+  EAGGRO: 230,
+  RATION: .15,       // asker başına günlük erzak (tayın); işçi ve kağnı yemez
+  HILL_RANGE: 1.2,   // tepedeki atıcının menzil çarpanı
+  HILL_HIT: .1,      // tepedeki atıcının isabet bonusu
+  NIGHT_FROM: .6,    // her günün bu kesrinden sonrası gecedir (~6 sn); gün şafakla başlar
+  LETTER_EVERY: 13,  // kaç günde bir siper mektubu
+  LAGIM_EVERY: 28,   // düşman lağımları arası (gün, + rastgele)
+  LAGIM_REACH: 420,  // lağım ancak düşmanın bu kadar yakınındaki mevziye kazılır
+  LAGIM_DAYS: 5,     // lağımın patlamasına kalan süre (gün)
+  LAGIM_R: 44,       // işçinin lağımı söndürmek için durması gereken mesafe
+  LAGIM_WORK: 60,    // söndürmek için gereken işçi-tick
+  MOR_LOSS: 4,       // yakında düşen her arkadaş için moral kaybı
+  MOR_KILL: 3,       // yakında öldürülen her düşman için moral kazancı
+  BAYONET_MOR: 40,   // süngü hücumu için gereken en az moral
+  // tamir: hasarlı bina işçiyle onarılır, harcanan can oranında malzeme gider
+  REPAIR_COST: .5,   // sıfırdan tam onarım, binanın inşa maliyetinin bu kesrine mal olur
+  REPAIR_TIME: 1.5,  // tek işçiyle sıfırdan tam onarım = inşa süresi × bu (tick)
+  REPAIR_MIN: 120,   // onarım süresi için en kısa inşa süresi (karargâh hazır gelir, süresi 1)
+  REPAIR_HQ: { kereste: 200 } as Cost, // karargâhın inşa maliyeti yok: onarımı bunun üzerinden hesaplanır
+  // 18 Mart: deniz savaşı
+  SHIP: { // hız: yatay Boğaz haritası uzun (girişten dar boğaza ~55 kare); 18 Mart filosu birkaç günde ulaşabilmeli
+    zirhli: { hp: 1000, spd: 4.2, range: 330, dmg: 50, cd: 48 },
+    tarak: { hp: 150, spd: 4, range: 0, dmg: 0, cd: 0 },
+  },
+  /** Tabya seviyeleri: menzil (piksel) ve hasar; yükseltme bedeli; kendiliğinden seviye için toplam batırılan gemi. */
+  TABYA_LV: {
+    range: [300, 360, 420], dmg: [70, 80, 95],
+    cost: [{}, { kereste: 60, cephane: 120 }, { kereste: 100, cephane: 200 }] as Partial<Record<'erzak' | 'kereste' | 'cephane', number>>[],
+    xp: [0, 2, 4],
+  },
+  MINE_COST: 25,     // mayın başına cephane
+  MINE_MAX: 24,      // haritada en çok kaç mayın
+  MINE_DMG: 1000,    // zırhlıya mayın hasarı: tam can, mayın zırhlıyı batırır (18 Mart: Bouvet, Irresistible, Ocean)
+  MINE_R: 24,        // mayına çarpma mesafesi
+  PASS_COL: 60,      // bu sütunun doğusuna çıkan gemi dar boğazı geçmiş (Marmara’ya ulaşmış) sayılır
+  STAY_DAYS: 3,      // bombardıman gemisi ateş hattında kaç gün kalır
+  MOR_BREAK: 25,     // bu moralin altındaki asker çatışmayı bırakıp çekilir
+  BAYONET_T: 80,     // süngü hücumu süresi (tick)
+  BAYONET: { name: 'Süngü', hp: 40, spd: 3.4, range: 22, dmg: 9, cd: 8, hit: .8, cost: {}, time: 0, desc: 'Süngü hücumu' } as OurUnitDef,
+  U: {
+    isci: { name: 'İşçi', hp: 25, spd: 3, cost: { erzak: 50 }, time: 50, desc: 'Kaynak toplar, bina kurar' },
+    piyade: { name: 'Piyade', hp: 40, spd: 2.6, range: 150, dmg: 6, cd: 12, hit: .7, cost: { erzak: 40, cephane: 15 }, time: 60, desc: 'Temel muharebe birliği' },
+    mg: { name: 'Makineli tüfek', hp: 55, spd: 1.7, range: 190, dmg: 4, cd: 3, hit: .45, cost: { cephane: 60, kereste: 40 }, time: 90, desc: 'Yavaş, uzun menzil, seri atış' },
+    sipahi: { name: 'Sipahi', hp: 75, spd: 4.4, range: 24, dmg: 11, cd: 9, hit: .85, cost: { erzak: 70, cephane: 20 }, time: 80, desc: 'Hızlı süvari: yakın dövüş, uzaktan gelince hücum bonusu' },
+    nusret: { name: 'Nusret', hp: 160, spd: 5, cost: {}, time: 0, carry: 0, desc: 'Mayın gemisi. Yalnızca denizde yüzer; geceleri mayın döker (mayın başına 25 cephane).' },
+    kagni: { name: 'Kağnı', hp: 45, spd: 2.2, cost: { erzak: 50, kereste: 30 }, time: 60, carry: 30, only: 'cephane', desc: 'Kağnı kolu: iskeleden depoya bir seferde 30 cephane taşır' },
+  } satisfies Record<OurUnitKind, OurUnitDef>,
+  E: {
+    inf: { name: 'İtilaf piyadesi', hp: 30, spd: 2.3, range: 140, dmg: 5, cd: 14, hit: .6 },
+    elite: { name: 'Hücum birliği', hp: 50, spd: 2.5, range: 150, dmg: 7, cd: 12, hit: .65 },
+  } satisfies Record<EnemyKind, EnemyDef>,
+  B: {
+    karargah: { name: 'Karargâh', w: 3, h: 3, hp: 2000, pop: 10, drop: true, trains: ['isci', 'kagni'], time: 1, range: 200, dmg: 8, cd: 8, hit: .7, desc: 'Komuta merkezi. Düşerse harekât biter.' },
+    cadir: { name: 'Çadır', w: 2, h: 2, hp: 250, pop: 6, cost: { kereste: 40 }, time: 60, desc: '+6 nüfus' },
+    kisla: { name: 'Kışla', w: 3, h: 3, hp: 800, cost: { kereste: 150 }, time: 150, trains: ['piyade', 'mg'], desc: 'Piyade ve makineli tüfek eğitir' },
+    ahir: { name: 'Ahır', w: 3, h: 2, hp: 600, cost: { kereste: 120, erzak: 40 }, time: 120, trains: ['sipahi'], desc: 'Sipahi yetiştirir' },
+    dalyan: { name: 'Dalyan', w: 2, h: 2, hp: 200, cost: { kereste: 80 }, time: 70, coast: true, income: .12, desc: 'Kıyıya kurulur; balıkçılar kendiliğinden günde 6 erzak getirir' },
+    sihhiye: { name: 'Sıhhiye çadırı', w: 2, h: 2, hp: 300, cost: { kereste: 60, erzak: 40 }, time: 70, heal: .3, healR: 64, desc: 'Hilal-i Ahmer çadırı. Yanına gönderilen yaralılar iyileşir.' },
+    siginak: { name: 'Sığınak', w: 2, h: 2, hp: 900, cost: { kereste: 90, cephane: 20 }, time: 110, shelter: 56, desc: 'Taş sığınak. Çevresindeki askerler donanma bombardımanından korunur.' },
+    tabya: { name: 'Tabya', w: 2, h: 2, hp: 1800, cost: { kereste: 80, cephane: 100 }, time: 120, coast: true, naval: true, range: 300, dmg: 70, cd: 20, hit: .5, sight: 9, desc: 'Kıyı tabyası: Boğaz’daki gemilere ateş eder. Gece yalnızca ışıldağın aydınlattığı gemiyi vurabilir.' },
+    isildak: { name: 'Işıldak', w: 1, h: 1, hp: 300, cost: { kereste: 50, cephane: 30 }, time: 60, coast: true, beam: 340, sight: 6, desc: 'Gece Boğaz’ı tarar; aydınlattığı gemiyi tabyalar vurabilir, mayın taramayı engeller.' },
+    kule: { name: 'Gözcü kulesi', w: 1, h: 1, hp: 250, cost: { kereste: 70 }, time: 70, sight: 12, desc: 'Uzağı görür; tepeye kurulursa daha da uzağı. Gece de gözler.' },
+    depo: { name: 'Depo', w: 2, h: 2, hp: 400, cost: { kereste: 100 }, time: 80, drop: true, desc: 'Kaynak bırakma noktası' },
+    tarla: { name: 'Buğday tarlası', w: 2, h: 2, hp: 150, cost: { kereste: 50 }, time: 50, walk: true, food: 500, desc: '500 erzak verir, tükenince yeniden ek' },
+    siper: { name: 'Siper', w: 1, h: 3, hp: 300, cost: { kereste: 30 }, time: 40, walk: true, desc: 'İçindeki asker yarı hasar alır' },
+    topcu: { name: 'Topçu bataryası', w: 2, h: 2, hp: 500, cost: { cephane: 120, kereste: 80 }, time: 160, range: 300, dmg: 20, cd: 40, splash: 44, hit: 1, desc: 'Uzun menzil, alan hasarı' },
+  } satisfies Record<BuildingKind, BuildingDef> as Record<BuildingKind, BuildingDef>,
+  /** rate: kaç tick'te 1 birim toplanır (küçük = hızlı) */
+  NODES: {
+    tree: { name: 'Ağaç', res: 'kereste', amt: 150, w: 1, h: 1, block: true, rate: 2 },
+    zeytin: { name: 'Zeytinlik', res: 'erzak', amt: 300, w: 1, h: 1, block: true, rate: 2 },
+    bogurtlen: { name: 'Böğürtlenlik', res: 'erzak', amt: 220, w: 1, h: 1, block: true, rate: 2 },
+    koyun: { name: 'Koyun sürüsü', res: 'erzak', amt: 200, w: 1, h: 1, block: true, rate: 1 },
+    ikmal: { name: 'İkmal iskelesi', res: 'cephane', amt: 1e9, w: 2, h: 2, block: true, rate: 2 },
+    tarla: { name: 'Buğday tarlası', res: 'erzak', amt: 500, w: 2, h: 2, block: false, rate: 2 },
+    ganimet: { name: 'Terk edilmiş ikmal', res: 'cephane', amt: 120, w: 1, h: 1, block: true, rate: 1 },
+  } as const,
+};
+
+export const BUILDABLE: BuildingKind[] = ['cadir', 'sihhiye', 'tarla', 'dalyan', 'depo', 'kisla', 'ahir', 'siper', 'siginak', 'kule', 'topcu'];
+/** 18 Mart cephesinde kurulabilenler: kara birliği binaları yerine tabya ve ışıldak. */
+export const BUILDABLE_NAVAL: BuildingKind[] = ['cadir', 'tarla', 'dalyan', 'depo', 'tabya', 'isildak', 'kule', 'siginak'];
+export const RES_NAME = { erzak: 'erzak', kereste: 'kereste', cephane: 'cephane' } as const;

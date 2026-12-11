@@ -1,0 +1,12 @@
+node_modules
+dist
+dist-single
+.DS_Store
+# Lisansı yeniden dağıtıma izin vermeyen hazır paketler (ör. Western Front) buraya:
+src/client/assets/licensed/
+# derleme çıktıları ve paylaşım paketleri (npm run build / build:single ile yeniden üretilir)
+canakkale-1915-dist/
+*.zip
+# geçici dosyalar
+*.log
+.vite/

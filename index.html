@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Çanakkale 1915</title>
+<meta name="description" content="Tarayıcıda oynanan gerçek zamanlı strateji oyunu: 1915’te Çanakkale Boğazı’nı savun. 18 Mart’tan Arıburnu, Seddülbahir ve Anafartalar’a dört bölüm; işçilerle kaynak topla, tabya ve siper kur, askerlerini yönet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div><h1>Çanakkale <span>1915</span></h1><div class="date" id="date">Cephe seçimi</div></div>
+    <div class="bar-res">
+      <div class="rs"><i data-ri="erzak" style="background:#c9a04a"></i>Erzak <strong id="r-erzak">0</strong><small class="tayin" id="r-tayin"></small></div>
+      <div class="rs"><i data-ri="kereste" style="background:#6b8a3a"></i>Kereste <strong id="r-kereste">0</strong></div>
+      <div class="rs"><i data-ri="cephane" style="background:#555"></i>Cephane <strong id="r-cephane">0</strong></div>
+      <div class="rs"><i data-ri="pop" style="background:#7d7449"></i>Nüfus <strong id="r-pop">0</strong></div>
+    </div>
+    <div class="ctrls">
+      <div class="sys"><button id="save" title="Oyunu kaydet (oyun her gün kendiliğinden de kaydedilir)">Kaydet</button><button id="tomenu" title="Kaydedip ana menüye dön">Menü</button><button id="guideb" title="Nasıl oynanır: Mehmet Onbaşı anlatsın (oyun durur)">Rehber</button></div>
+      <div class="sound"><button id="mute" aria-pressed="true">Ses açık</button><input id="vol" type="range" min="0" max="100" value="70" aria-label="Ses düzeyi"></div>
+      <div class="speed" id="speed">
+        <button data-sp="0" aria-pressed="false">Durdur</button><button data-sp="1" aria-pressed="true">1×</button><button data-sp="2" aria-pressed="false">2×</button><button data-sp="3" aria-pressed="false">3×</button>
+      </div>
+    </div>
+  </header>
+  <div class="stage"><canvas id="cv" aria-label="Cephe haritası"></canvas><div class="hint" id="hint"></div><div class="timeline" id="tl" aria-label="Zaman şeridi: günler, gece ve gündüz" hidden></div></div>
+  <section class="hud">
+    <div class="card" id="selc"></div>
+    <div class="card"><h3>Komutlar</h3><div class="sub" id="cmdsub">Bir birim veya bina seç</div><div class="cmds" id="cmds"></div>
+      <div class="glob"><button class="act alt" data-g="idle">Boştaki işçi <span>.</span></button><button class="act alt" data-g="army">Tüm askerler <span>Q</span></button><button class="act alt" data-g="hq">Karargâh <span>H</span></button></div></div>
+    <div class="card logc"><h3>Telgraflar</h3><div class="sub">Cepheden gelen haberler</div><div class="log" id="log"></div></div>
+  </section>
+  <p class="note">Tarihî olaylardan esinlenen, basitleştirilmiş bir oyun prototipi. Haritalar şematiktir; sayılar ve oranlar oyun için uydurulmuştur. Silah, top, balta, çekiç, borazan, gemi düdüğü ve yağmur sesleri kayıttır; diğerleri tarayıcıda sentezlenir. <span class="credits">Ses kayıtları (Freesound, kırpılarak kullanıldı): tüfekler <a href="https://freesound.org/s/802675/" target="_blank" rel="noopener">Walking.With.Microphones</a> ve <a href="https://freesound.org/s/450853/" target="_blank" rel="noopener">kyles</a>, makineli tüfek <a href="https://freesound.org/s/212602/" target="_blank" rel="noopener">pgi</a>, balta <a href="https://freesound.org/s/386223/" target="_blank" rel="noopener">ldezem</a> (CC0) · balta <a href="https://freesound.org/s/544089/" target="_blank" rel="noopener">“axe on wood”</a>, Cheney777, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a> · top <a href="https://freesound.org/s/345844/" target="_blank" rel="noopener">“Cannon artillery - distant gunshots”</a>, Aegersum, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a> (kaynağı <a href="https://freesound.org/s/95129/" target="_blank" rel="noopener">nofeedbak</a>, CC BY 4.0) · çekiç <a href="https://freesound.org/s/106481/" target="_blank" rel="noopener">“02052 wooden hammering”</a> ve gemi düdüğü <a href="https://freesound.org/s/371535/" target="_blank" rel="noopener">“06934 distant ship horn”</a>, Robinhood76, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a> · borazan <a href="https://freesound.org/s/329349/" target="_blank" rel="noopener">“a7p2-trumpet”</a>, cafeface, <a href="https://creativecommons.org/licenses/by-nc/3.0/" target="_blank" rel="noopener">CC BY-NC 3.0</a> · uzak çatışma <a href="https://freesound.org/s/232643/" target="_blank" rel="noopener">“Environment War 3”</a>, mensageirocs, <a href="https://creativecommons.org/licenses/by-nc/3.0/" target="_blank" rel="noopener">CC BY-NC 3.0</a> · yağmur <a href="https://freesound.org/s/885122/" target="_blank" rel="noopener">“20261124_1553_Rain”</a>, Benson_Arizona, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>.</span></p>
+</div>
+<div class="menu" id="menu" hidden><canvas id="mcv" aria-hidden="true"></canvas>
+  <div class="mpanel"><div class="mtitle"><small>Bahr-i Sefid Boğazı · 1915</small><h1>Çanakkale <span>1915</span></h1><p>Boğaz’ı savun: 18 Mart’tan Anafartalar’a dört bölüm</p></div>
+    <ol class="mprog" id="mprog"></ol><div class="mbtns" id="mbtns"></div>
+    <p class="mnote">Tarihî olaylardan esinlenen, basitleştirilmiş bir oyun. Sayılar ve oranlar oyun için uydurulmuştur.<br><span class="credits">Ses kayıtları (Freesound, kırpılarak kullanıldı): tüfekler <a href="https://freesound.org/s/802675/" target="_blank" rel="noopener">Walking.With.Microphones</a> ve <a href="https://freesound.org/s/450853/" target="_blank" rel="noopener">kyles</a>, makineli tüfek <a href="https://freesound.org/s/212602/" target="_blank" rel="noopener">pgi</a>, balta <a href="https://freesound.org/s/386223/" target="_blank" rel="noopener">ldezem</a> (CC0) · balta <a href="https://freesound.org/s/544089/" target="_blank" rel="noopener">“axe on wood”</a>, Cheney777, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a> · top <a href="https://freesound.org/s/345844/" target="_blank" rel="noopener">“Cannon artillery - distant gunshots”</a>, Aegersum, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a> (kaynağı <a href="https://freesound.org/s/95129/" target="_blank" rel="noopener">nofeedbak</a>, CC BY 4.0) · çekiç <a href="https://freesound.org/s/106481/" target="_blank" rel="noopener">“02052 wooden hammering”</a> ve gemi düdüğü <a href="https://freesound.org/s/371535/" target="_blank" rel="noopener">“06934 distant ship horn”</a>, Robinhood76, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a> · borazan <a href="https://freesound.org/s/329349/" target="_blank" rel="noopener">“a7p2-trumpet”</a>, cafeface, <a href="https://creativecommons.org/licenses/by-nc/3.0/" target="_blank" rel="noopener">CC BY-NC 3.0</a> · uzak çatışma <a href="https://freesound.org/s/232643/" target="_blank" rel="noopener">“Environment War 3”</a>, mensageirocs, <a href="https://creativecommons.org/licenses/by-nc/3.0/" target="_blank" rel="noopener">CC BY-NC 3.0</a> · yağmur <a href="https://freesound.org/s/885122/" target="_blank" rel="noopener">“20261124_1553_Rain”</a>, Benson_Arizona, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>.</span></p></div></div>
+<div class="guide" id="guide" role="dialog" aria-modal="true" aria-labelledby="gtitle" hidden><div class="gbox">
+  <div class="gside"><canvas id="gport" width="150" height="170" aria-hidden="true"></canvas><div class="gname"><b>Mehmet Onbaşı</b><small>57. Alay · rehberin</small></div></div>
+  <div class="gmain"><button class="gx" data-g="close" aria-label="Rehberi kapat">×</button><h2 id="gtitle"></h2><div class="gtext" id="gtext"></div>
+    <div class="gfoot"><button class="gbtn alt" id="gprev" data-g="prev">‹ Geri</button><div class="gdots" id="gdots"></div><span class="gcount" id="gcount"></span><button class="gbtn" id="gnext" data-g="next">İleri ›</button></div></div>
+</div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" hidden><div class="box" id="box"></div></div>
+<script type="module" src="/src/client/main.ts"></script>
+</body>
+</html>
