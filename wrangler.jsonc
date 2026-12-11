@@ -1,0 +1,9 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kilitbahir",
+  "compatibility_date": "2026-12-01",
+  // Statik site: `npm run build` çıktısı (dist) doğrudan Workers Static Assets olarak sunulur.
+  "assets": {
+    "directory": "./dist"
+  }
+}
