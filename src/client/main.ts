@@ -187,6 +187,16 @@ new ResizeObserver(() => {
   input.centerOn(cx, cy);
 }).observe(cv);
 
+// dokunmatik düğmeler: yakınlaştır, uzaklaştır, iptal (Esc ile aynı)
+$('tbtns').addEventListener('click', e => {
+  const z = (e.target as HTMLElement).closest('button')?.dataset.z; if (!z) return;
+  audio.unlock();
+  if (z === 'in') input.zoomBy(1.25); else if (z === 'out') input.zoomBy(.8); else input.cancel();
+});
+
+// hata ayıklama katmanı (F8): birim, bina ve kaynakların iç verisini üzerlerine yazar
+document.addEventListener('keydown', e => { if (e.key === 'F8') { e.preventDefault(); renderer.debug = !renderer.debug; } });
+
 // god modu (F9): test hileleri
 setupTanri({
   send, st: () => cs.st, inGame: () => started && !!$('menu').hidden,

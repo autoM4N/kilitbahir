@@ -7,7 +7,8 @@ import { FRONTS } from './fronts';
 import { addNode, bById, bRect, byId, canPay, damaged, damageUnit, freeAround, hq, log, mkUnit, nById, nRect, pay, popCap, popUsed, rdist, repairFull, repairRate, unitDef } from './world';
 import type { Building, Cost, GameState, ResKind, ResNode, Unit } from './types';
 
-function nearestDrop(st: GameState, u: Unit) {
+/** İşçinin yükünü bırakacağı en yakın bitmiş depo ya da karargâh (kuş uçuşu). */
+export function nearestDrop(st: GameState, u: Unit) {
   let best: Building | null = null, bd = 1e9;
   for (const b of st.blds) { if (!b.done || !CFG.B[b.k].drop) continue; const d = rdist(u.x, u.y, bRect(b)); if (d < bd) { bd = d; best = b; } }
   return best;

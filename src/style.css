@@ -286,3 +286,9 @@ kbd{font:600 13px "Source Sans 3",sans-serif;background:var(--bg);border:1px sol
 .ssrc .tag{display:inline-block;font-weight:600;font-size:11px;padding:1px 7px;border-radius:999px;margin-right:6px}
 .ssrc .tag.belge{background:rgba(79,93,44,.15);color:var(--olive)}
 .ssrc .tag.rivayet{background:rgba(160,110,30,.16);color:light-dark(#8a5a10,#e0b060)}
+/* Dokunmatik: haritanın sol altında yakınlaştırma ve iptal düğmeleri (fareyle oynarken gizli) */
+.tbtns{display:none;position:absolute;left:10px;bottom:10px;flex-direction:column;gap:8px}
+.tbtns button{width:46px;height:46px;border:1px solid rgba(255,255,255,.25);border-radius:10px;background:rgba(25,24,15,.78);color:#efe7cf;font-size:24px;line-height:1;padding:0}
+.tbtns .tcancel{font-size:12px;font-weight:600}
+.tbtns button:active{background:rgba(70,66,40,.9)}
+@media (pointer:coarse){.tbtns{display:flex}}

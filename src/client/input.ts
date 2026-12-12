@@ -4,6 +4,8 @@ import type { Renderer } from './render/world';
 import type { ClientState } from './state';
 /** Sağ tık önizlemesi: imleç türü. */
 export type HoverKind = '' | 'attack' | 'build' | 'repair' | 'heal' | 'gather' | 'drop' | 'rally' | 'select';
+/** Yakınlaştırma sınırları. */
+const Z_MIN = .45, Z_MAX = 1.7;
 
 /** Fare, dokunma ve klavye. Oyuncu niyetini Command’lara çevirir; simülasyonu doğrudan değiştirmez. */
 export class Input {
@@ -12,13 +14,22 @@ export class Input {
   private mouseIn = false;
   private lastClick = { t: 0, id: 0 };
   private lastGroup = { t: 0, n: 0 };
+  /** Ekrana değen parmaklar (ekran koordinatı). İki parmak olunca kıstırarak yakınlaştırma başlar. */
+  private ptrs = new Map<number, { sx: number; sy: number }>();
+  /** Kıstırma: başlangıçtaki parmak aralığı, zoom ve iki parmağın ortasındaki dünya noktası (parmakların altında sabit kalır). */
+  private pinch: { d0: number; z0: number; wx: number; wy: number } | null = null;
+  /** Dokunmatik yerleştirme: ilk dokunuşun yeri (önizleme). Aynı yere ikinci dokunuş onaylar. */
+  private ghost: { x: number; y: number; k: string } | null = null;
+  /** Son dokunuş parmakla mı yapıldı (ipucu metni buna göre değişir). */
+  touchMode = false;
   constructor(private cv: HTMLCanvasElement, private cs: ClientState, private r: Renderer, private send: (c: Command) => void, private hooks: { pause: () => void; glob: (g: string) => void; mute: () => void; demolish: () => void; hotkey: (k: string, shift: boolean) => boolean }) {
     cv.addEventListener('contextmenu', e => e.preventDefault());
     cv.addEventListener('pointerdown', e => this.down(e));
     cv.addEventListener('pointermove', e => this.move(e));
     cv.addEventListener('pointerup', e => this.up(e));
-    cv.addEventListener('pointerleave', () => { this.mouseIn = false; r.hover = null; });
-    cv.addEventListener('wheel', e => { e.preventDefault(); const p = this.pt(e), z = cs.cam.z; cs.cam.z = Math.max(.45, Math.min(1.7, z * (e.deltaY < 0 ? 1.1 : .9))); cs.cam.x = p.x - p.sx / cs.cam.z; cs.cam.y = p.y - p.sy / cs.cam.z; this.clamp(); }, { passive: false });
+    cv.addEventListener('pointercancel', e => { this.ptrs.delete(e.pointerId); if (this.ptrs.size < 2) this.pinch = null; this.drag = null; this.r.box = null; });
+    cv.addEventListener('pointerleave', e => { this.mouseIn = false; if (e.pointerType === 'mouse') r.hover = null; });
+    cv.addEventListener('wheel', e => { e.preventDefault(); const p = this.pt(e); this.zoomAt(p.sx, p.sy, e.deltaY < 0 ? 1.1 : .9); }, { passive: false });
     document.addEventListener('keydown', e => this.key(e));
     document.addEventListener('keyup', e => this.keys.delete(e.key.toLowerCase()));
     window.addEventListener('blur', () => this.keys.clear());
@@ -27,6 +38,20 @@ export class Input {
   clamp() {
     const { cam, view, st } = this.cs, ww = st.map.w * TS, wh = st.map.h * TS, vw = view.w / cam.z, vh = view.h / cam.z;
     cam.x = vw >= ww ? (ww - vw) / 2 : Math.max(0, Math.min(ww - vw, cam.x)); cam.y = vh >= wh ? (wh - vh) / 2 : Math.max(0, Math.min(wh - vh, cam.y));
+  }
+  /** Ekrandaki (sx, sy) noktası yerinde kalacak şekilde yakınlaştır (f > 1) ya da uzaklaştır. */
+  zoomAt(sx: number, sy: number, f: number) {
+    const { cam } = this.cs, wx = cam.x + sx / cam.z, wy = cam.y + sy / cam.z;
+    cam.z = Math.max(Z_MIN, Math.min(Z_MAX, cam.z * f)); cam.x = wx - sx / cam.z; cam.y = wy - sy / cam.z; this.clamp();
+  }
+  /** Ekranın ortasına göre yakınlaştır (+/− düğmeleri). */
+  zoomBy(f: number) { this.zoomAt(this.cs.view.w / 2, this.cs.view.h / 2, f); }
+  /** Esc ve İptal düğmesi: önce hücum modunu, sonra yerleştirmeyi, en son seçimi bırakır. */
+  cancel() {
+    const cs = this.cs; this.ghost = null;
+    if (cs.amove) cs.amove = false;
+    else if (cs.placing) { cs.placing = null; if (this.touchMode) this.r.hover = null; }
+    else { cs.sel.clear(); cs.selB = 0; cs.selN = 0; }
   }
   centerOn(x: number, y: number) { const { cam, view } = this.cs; cam.x = x - view.w / cam.z / 2; cam.y = y - view.h / cam.z / 2; this.clamp(); }
   /** Kamera: klavye ve ekran kenarı kaydırma. Her karede çağrılır. */
@@ -124,8 +149,33 @@ export class Input {
   }
   private inMM(p: { sx: number; sy: number }) { const m = this.r.mmRect(); return p.sx >= m.x && p.sx <= m.x + m.w && p.sy >= m.y && p.sy <= m.y + m.h; }
   private mmJump(p: { sx: number; sy: number }) { const m = this.r.mmRect(); this.centerOn((p.sx - m.x) / m.s * TS, (p.sy - m.y) / m.s * TS); }
+  /** Dokunmatik yerleştirme: ilk dokunuş önizleme koyar; önizlemenin üstüne ikinci dokunuş inşa ettirir, başka yere dokunmak önizlemeyi taşır. */
+  private touchPlace(p: { sx: number; sy: number; x: number; y: number }) {
+    const cs = this.cs, D = CFG.B[cs.placing!], g = this.ghost;
+    if (g && g.k === cs.placing) {
+      const tx = Math.round(g.x / TS - D.w / 2), ty = Math.round(g.y / TS - D.h / 2), m = TS / 2;
+      if (p.x >= tx * TS - m && p.x <= (tx + D.w) * TS + m && p.y >= ty * TS - m && p.y <= (ty + D.h) * TS + m) {
+        this.place(g, false);
+        if (!cs.placing) { this.ghost = null; this.r.hover = null; }
+        return;
+      }
+    }
+    this.ghost = { x: p.x, y: p.y, k: cs.placing! }; this.r.hover = { sx: p.sx, sy: p.sy, x: p.x, y: p.y }; audio.play('click', .4);
+  }
+  /** İki parmak değdi: kıstırmayı başlat, tek parmakla başlamış sürüklemeyi bırak. */
+  private startPinch() {
+    const [a, b] = [...this.ptrs.values()], { cam } = this.cs, mx = (a.sx + b.sx) / 2, my = (a.sy + b.sy) / 2;
+    this.pinch = { d0: Math.max(10, Math.hypot(a.sx - b.sx, a.sy - b.sy)), z0: cam.z, wx: cam.x + mx / cam.z, wy: cam.y + my / cam.z };
+    this.drag = null; this.r.box = null;
+  }
   private down(e: PointerEvent) {
     audio.unlock(); const p = this.pt(e); this.cv.setPointerCapture(e.pointerId);
+    const touch = e.pointerType !== 'mouse'; this.touchMode = touch;
+    if (touch) {
+      this.ptrs.set(e.pointerId, { sx: p.sx, sy: p.sy });
+      if (this.ptrs.size === 2) { this.startPinch(); return; }
+      if (this.ptrs.size > 2) return;
+    }
     if (e.button === 2) { if (this.cs.amove) { this.cs.amove = false; return; } this.right(p); return; }
     if (this.cs.amove && e.button === 0 && !this.inMM(p)) {
       const ids = [...this.cs.sel]; this.cs.amove = false;
@@ -134,11 +184,19 @@ export class Input {
     }
     if (this.inMM(p)) { this.mmJump(p); this.drag = { sx: 0, sy: 0, cx: 0, cy: 0, touch: false, moved: false, shift: false, mm: true }; return; }
     if (e.button === 1) { this.drag = { sx: p.sx, sy: p.sy, cx: this.cs.cam.x, cy: this.cs.cam.y, touch: false, moved: false, shift: false, pan: true }; return; }
-    if (this.cs.placing) { this.place(p, e.shiftKey); return; }
-    this.drag = { sx: p.sx, sy: p.sy, cx: this.cs.cam.x, cy: this.cs.cam.y, touch: e.pointerType !== 'mouse', moved: false, shift: e.shiftKey };
+    if (this.cs.placing && !touch) { this.place(p, e.shiftKey); return; } // parmakta yerleştirme dokunuşta (up) yapılır, böylece sürükleyip kamera kaydırılabilir
+    this.drag = { sx: p.sx, sy: p.sy, cx: this.cs.cam.x, cy: this.cs.cam.y, touch, moved: false, shift: e.shiftKey };
   }
   private move(e: PointerEvent) {
-    const p = this.pt(e); this.r.hover = p; this.mouseIn = e.pointerType === 'mouse';
+    const p = this.pt(e), touch = e.pointerType !== 'mouse';
+    if (!touch) { this.r.hover = p; this.mouseIn = true; } // parmakta "gezinme" yok: önizleme dokunulan yerde kalır
+    if (touch && this.ptrs.has(e.pointerId)) this.ptrs.set(e.pointerId, { sx: p.sx, sy: p.sy });
+    if (this.pinch && this.ptrs.size >= 2) {
+      const [a, b] = [...this.ptrs.values()], P = this.pinch, { cam } = this.cs, mx = (a.sx + b.sx) / 2, my = (a.sy + b.sy) / 2;
+      cam.z = Math.max(Z_MIN, Math.min(Z_MAX, P.z0 * Math.hypot(a.sx - b.sx, a.sy - b.sy) / P.d0));
+      cam.x = P.wx - mx / cam.z; cam.y = P.wy - my / cam.z; this.clamp(); // iki parmak birlikte kayarsa harita da kayar
+      return;
+    }
     const d = this.drag; if (!d) return;
     if (d.mm) { this.mmJump(p); return; }
     const dx = p.sx - d.sx, dy = p.sy - d.sy; if (Math.hypot(dx, dy) > 6) d.moved = true;
@@ -146,9 +204,11 @@ export class Input {
     else if (d.moved) this.r.box = { x0: d.sx, y0: d.sy, x1: p.sx, y1: p.sy };
   }
   private up(e: PointerEvent) {
+    this.ptrs.delete(e.pointerId);
+    if (this.pinch) { if (this.ptrs.size < 2) this.pinch = null; this.drag = null; return; } // kıstırmadan kalkan parmak dokunuş sayılmaz
     const p = this.pt(e), d = this.drag; this.drag = null; const box = this.r.box; this.r.box = null;
     if (!d || d.mm || d.pan) return;
-    if (!d.moved) { this.left(p, d.touch, d.shift); return; }
+    if (!d.moved) { if (d.touch && this.cs.placing) this.touchPlace(p); else this.left(p, d.touch, d.shift); return; }
     if (!d.touch && box) {
       const { cam } = this.cs, x0 = cam.x + Math.min(box.x0, box.x1) / cam.z, x1 = cam.x + Math.max(box.x0, box.x1) / cam.z, y0 = cam.y + Math.min(box.y0, box.y1) / cam.z, y1 = cam.y + Math.max(box.y0, box.y1) / cam.z;
       const list = this.cs.st.units.filter(u => !u.side && u.x >= x0 && u.x <= x1 && u.y >= y0 && u.y <= y1);
@@ -164,7 +224,7 @@ export class Input {
     if (mod) return; // tarayıcı kısayollarına (Ctrl+C vb.) dokunma
     if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { this.keys.add(k); if (k.startsWith('arrow')) e.preventDefault(); }
     if (e.code === 'Space' && !t.closest('button')) { e.preventDefault(); this.hooks.pause(); }
-    else if (k === 'escape') { if (this.cs.amove) this.cs.amove = false; else if (this.cs.placing) this.cs.placing = null; else { this.cs.sel.clear(); this.cs.selB = 0; this.cs.selN = 0; } }
+    else if (k === 'escape') this.cancel();
     else if (k === 'f') { if (this.hasSoldiers()) { this.cs.amove = !this.cs.amove; this.cs.placing = null; } }
     else if (e.code.startsWith('Key') && this.hooks.hotkey(e.code.slice(3).toLowerCase(), e.shiftKey)) e.preventDefault(); // fiziksel tuş: Shift ve TR "ı/İ" sorunu olmaz
     else if (k === '.') this.hooks.glob('idle'); else if (k === 'h') this.hooks.glob('hq'); else if (k === 'q') this.hooks.glob('army'); else if (k === 'm') this.hooks.mute(); else if (k === 'delete' || k === 'backspace') { if (this.cs.selB) { e.preventDefault(); this.hooks.demolish(); } }

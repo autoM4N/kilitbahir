@@ -8,6 +8,7 @@ import { T_LAKE, T_SEA, isNight, lit, nightLevel, rainAt, type Ship } from '../.
 import { tabyaRange } from '../../sim/naval';
 import { Fog } from './fog';
 import { topShip } from './ships';
+import { drawDebug } from './debug';
 
 interface Particle extends Fx { born: number }
 interface Corpse { x: number; y: number; k: UnitKind; side: 0 | 1; born: number }
@@ -52,6 +53,8 @@ export class Renderer {
     sprites.onReady(() => { if (this.terrain) this.terrain = renderTerrain(this.cs.st); });
   }
   readonly fog = new Fog();
+  /** F8 hata ayıklama katmanı: nesnelerin iç verisini üzerlerine yazar (debug.ts). */
+  debug = false;
   reset() { this.fog.reset(this.cs.st); this.terrain = renderTerrain(this.cs.st); this.fx = []; this.corpses = []; this.tracks.clear(); this.marks = []; this.decals = []; }
 
   /** İkon çiziliyor: etiket, seçim çerçevesi gibi harita ayrıntıları atlanır; tarla dolu gösterilir. */
@@ -223,6 +226,7 @@ export class Renderer {
       c.strokeStyle = ok ? '#9fe07a' : '#e04050'; c.lineWidth = 2; c.strokeRect(tx * TS, ty * TS, D.w * TS, D.h * TS);
       if (D.range) { c.strokeStyle = 'rgba(255,255,255,.35)'; c.setLineDash([6, 6]); c.beginPath(); c.arc((tx + D.w / 2) * TS, (ty + D.h / 2) * TS, D.range, 0, 7); c.stroke(); c.setLineDash([]); }
     }
+    if (this.debug && !this.iconMode) drawDebug(c, st, cam.z, u => this.anim(u, now, st, alpha), vis);
     c.restore();
     if (this.box) {
       const { x0, y0, x1, y1 } = this.box; c.strokeStyle = '#9fe07a'; c.lineWidth = 1.5; c.fillStyle = 'rgba(159,224,122,.12)';

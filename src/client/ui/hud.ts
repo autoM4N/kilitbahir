@@ -5,6 +5,8 @@ import { icon } from './icons';
 import { tabyaLv, tabyaNext, tabyaRange } from '../../sim/naval';
 
 const $ = (id: string) => document.getElementById(id)!;
+/** Ana giriş parmak mı (telefon, tablet). CSS’teki dokunmatik düğmelerle aynı koşul. */
+const TOUCH = matchMedia('(pointer: coarse)');
 /** Kısayol tuşları (fiziksel tuş, Q klavye). İşçi seçiliyken inşa, eğitim binası seçiliyken eğitim. WASD, Q, H, M, F boş bırakıldı. */
 export const BUILD_KEY: Partial<Record<BuildingKind, string>> = { cadir: 'c', sihhiye: 'u', tarla: 't', dalyan: 'y', depo: 'p', kisla: 'k', ahir: 'r', siper: 'v', topcu: 'b', siginak: 'n', kule: 'l', tabya: 'b', isildak: 'i' };
 /** Süngü tak: piyade seçiliyken. */
@@ -132,7 +134,11 @@ export class Hud {
       h = amoveBtn + bayBtn + medBtn + `<button class="act alt" data-stop="1">Dur<span>olduğu yerde bekle</span></button><button class="act alt" data-focus="1">Kamerayı götür</button><button class="act alt" data-desel="1">Seçimi bırak</button>`;
     } else if (!h) sub = n ? 'Kaynak' : 'Bir birim veya bina seç'; // karargâhın eğitim yazısını ezme
     if (h + sub !== this.sigC) { this.sigC = h + sub; $('cmds').innerHTML = h; $('cmdsub').textContent = sub; }
-    $('hint').textContent = cs.amove ? 'Hücumla ilerle: hedef noktaya tıkla · birlik yolda düşmanla çatışıp devam eder · Esc veya sağ tık iptal'
+    $('hint').textContent = TOUCH.matches
+      ? (cs.amove ? 'Hücumla ilerle: hedef noktaya dokun · İptal ile vazgeç'
+        : cs.placing ? `${CFG.B[cs.placing].name}: yere dokun, onaylamak için önizlemeye tekrar dokun · İptal ile vazgeç`
+        : 'Dokun: seç · seçiliyken dokun: komut · çift dokun: aynı türü seç · iki parmak: yakınlaştır')
+      : cs.amove ? 'Hücumla ilerle: hedef noktaya tıkla · birlik yolda düşmanla çatışıp devam eder · Esc veya sağ tık iptal'
       : cs.placing ? `${CFG.B[cs.placing].name}: yerleştirmek için tıkla · Shift ile birden fazla · Esc iptal`
       : 'Sol tık seç · sağ tık komut · F hücumla ilerle · Ctrl/Shift+1–9 grup ata, 1–9 çağır · WASD kamera';
     if (st.log.length !== this.logN || st.log.length === 80) {
