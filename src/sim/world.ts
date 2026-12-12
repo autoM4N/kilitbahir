@@ -126,6 +126,8 @@ export function queueWave(st: GameState, beach: number, n: number, e: number) {
   for (let y = B.y0; y <= B.y1; y++) for (let x = B.x0; x <= B.x1; x++) { const v = t[y * w + x]; if (v !== T_SEA && v !== T_FAR) cells.push({ x, y }); }
   cells.sort((a, b) => (t[a.y * w + a.x] === T_SAND ? 0 : 1) - (t[b.y * w + b.x] === T_SAND ? 0 : 1));
   const sand = cells.filter(c => t[c.y * w + c.x] === T_SAND), pool = sand.length ? sand : cells;
+  const Z = CFG.ZOR, m = Z.wave[st.zor ?? 1], ex = Math.floor(n * m * Z.elite[st.zor ?? 1]); // zorluk: dalgalar büyür, zorda bir kısmı hücum birliği olur
+  n = Math.round(n * m) - ex; e = Math.round(e * m) + ex;
   const ks: EnemyKind[] = []; for (let i = 0; i < n; i++) ks.push('inf');
   for (let i = 0; i < e; i++) ks.splice(Math.floor(rnd(st) * (ks.length + 1)), 0, 'elite');
   ks.forEach((k, i) => {
@@ -136,6 +138,7 @@ export function queueWave(st: GameState, beach: number, n: number, e: number) {
 }
 export function damageUnit(st: GameState, v: Unit, d: number) {
   if (!v.side && st.cover[Math.floor(v.y / TS) * st.map.w + Math.floor(v.x / TS)]) d *= .5;
+  if (v.side) d /= CFG.ZOR.tough[st.zor ?? 1]; // zorluk: düşman askeri daha dayanıklı
   v.hp -= d;
 }
 

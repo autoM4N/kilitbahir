@@ -1,5 +1,5 @@
 import '../style.css';
-import { CFG, FRONTS, TS, applyCmd, bRect, buildableFor, createGame, damaged, hq, isNight, rainAt, loadGame, rebuild, saveGame, step, type Command, type FrontId, type GameState } from '../sim';
+import { CFG, FRONTS, TS, applyCmd, bRect, buildableFor, createGame, damaged, hq, isNight, rainAt, loadGame, rebuild, saveGame, step, type Command, type FrontId, type GameState, type Zorluk } from '../sim';
 import { audio } from './audio';
 import { Input, type HoverKind } from './input';
 import { Renderer } from './render/world';
@@ -10,7 +10,7 @@ import { Timeline } from './ui/timeline';
 import { showGuide } from './ui/guide';
 import { setupTanri } from './ui/tanri';
 import { hideMenu, showMenu, type SaveInfo } from './ui/menu';
-import { Modal, showFrontSelect } from './ui/screens';
+import { Modal, loadZorluk, showFrontSelect } from './ui/screens';
 
 /** Sağ tık imleçleri (fare altındaki şeye göre). */
 const CURSOR: Record<Exclude<HoverKind, '' | 'select'>, string> = {
@@ -55,7 +55,7 @@ function paintResBar() {
 paintResBar(); onIconsChanged(() => { paintResBar(); hud.reset(); });
 const modal = new Modal(() => cs.st, {
   decide: i => { applyCmd(cs.st, { t: 'decide', i }); audio.play('click'); },
-  map: f => chooseFront(f), replay: () => startFront(cs.st.front), next: f => chooseFront(f), menu: () => openMenu(),
+  map: f => chooseFront(f), replay: () => startFront(cs.st.front, cs.st.zor), next: f => chooseFront(f), menu: () => openMenu(),
 });
 const input = new Input(cv, cs, renderer, send, { pause: () => setSpeed(0), glob, mute: toggleMute, demolish, hotkey });
 /** Harf kısayolları: eğitim binası seçiliyse birim eğit (Shift: 5 tane), işçi seçiliyse bina yerleştirme moduna geç. */
@@ -100,8 +100,8 @@ function setGame(st: GameState) {
   cs.sel.clear(); cs.selB = 0; cs.selN = 0; cs.placing = null; cs.amove = false; cs.groups = []; cmds = []; acc = 0;
   renderer.reset(); hud.reset(); modal.reset(); timeline.reset();
 }
-function startFront(f: FrontId) {
-  setGame(createGame(f, Date.now() & 0x7fffffff));
+function startFront(f: FrontId, z: Zorluk = loadZorluk()) {
+  setGame(createGame(f, Date.now() & 0x7fffffff, z));
   const H = hq(cs.st)!; const F = FRONTS[f];
   if (!F.beaches.length) { input.centerOn((F.base[0] - 4) * TS, (F.base[1] + 8) * TS); applyCmd(cs.st, { t: 'start' }); started = true; audio.unlock(); audio.play('bugle', .7); return; } // 18 Mart: dar boğaz
   const bx = F.beaches.reduce((s, b) => s + (b.x0 + b.x1) / 2, 0) / F.beaches.length, by = F.beaches.reduce((s, b) => s + (b.y0 + b.y1) / 2, 0) / F.beaches.length;

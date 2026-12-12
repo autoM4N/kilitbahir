@@ -143,9 +143,15 @@ export class ProceduralSkin implements UnitSkin {
     const leg = (lx: number, p: number) => { const sw = run ? Math.sin(ph + p) * 5 : 0, lift = run ? Math.max(0, Math.cos(ph + p)) * 2 : 0; c.beginPath(); c.moveTo(x + lx * f, y + 1 + bob); c.lineTo(x + (lx + sw) * f, y + 8.5 - lift); c.stroke(); };
     leg(-7, 0); leg(-5, .6); leg(6, Math.PI); leg(8, Math.PI + .6);
     c.fillStyle = '#6b4226'; c.beginPath(); c.ellipse(x, y - 1 + bob, 10, 5, 0, 0, 7); c.fill();
-    c.save(); c.translate(x + 8 * f, y - 4 + bob); c.rotate((run ? -.5 : -.9) * f); c.fillRect(f > 0 ? 0 : -4, -2.5, 4, 9); c.restore();
-    c.beginPath(); c.ellipse(x + 12 * f, y - 10 + bob + (run ? 2 : 0), 4.2, 2.4, -.4 * f, 0, 7); c.fill();
-    c.fillStyle = '#2e1c10'; c.beginPath(); c.moveTo(x + 7 * f, y - 8 + bob); c.lineTo(x + 10 * f, y - 12 + bob); c.lineTo(x + 9 * f, y - 5 + bob); c.fill();
+    // boyun ve kafa tek parça: dörtnalda baş biraz öne eğilir; ağız kapalı, burun aşağı bakar
+    c.save(); c.translate(x, y + bob); c.scale(f, 1); c.translate(6, -2); c.rotate(run ? .18 + Math.sin(ph * 2) * .05 : 0); c.translate(-6, 2);
+    c.beginPath(); c.moveTo(4.5, -3); c.lineTo(8, -12); c.quadraticCurveTo(10, -14.2, 12, -13);
+    c.lineTo(16.6, -8.6); c.quadraticCurveTo(17.6, -6.6, 15.6, -6); c.lineTo(13.4, -6.6);
+    c.quadraticCurveTo(11.4, -7.4, 11, -8.6); c.quadraticCurveTo(10.4, -4, 9.6, .5); c.closePath(); c.fill();
+    c.fillStyle = '#2e1c10'; c.beginPath(); c.moveTo(4, -3.5); c.lineTo(7.6, -12.6); c.quadraticCurveTo(8.6, -13.6, 9.6, -13.4); c.lineTo(6.6, -3.5); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(9.4, -12.8); c.lineTo(9.6, -16); c.lineTo(11.2, -13.1); c.fill();
+    c.beginPath(); c.arc(12.3, -11, .75, 0, 7); c.fill(); c.beginPath(); c.arc(16.2, -7.4, .55, 0, 7); c.fill();
+    c.restore();
     c.strokeStyle = '#2e1c10'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 10 * f, y - 2 + bob); c.quadraticCurveTo(x - 15 * f, y + (run ? -2 : 3) + bob, x - 14 * f, y + 5 + bob); c.stroke();
     c.fillStyle = '#a3242a'; c.fillRect(x - 4, y - 5 + bob, 8, 3);
     const ry = y - 10 + bob;

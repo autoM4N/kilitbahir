@@ -11,7 +11,7 @@ import { fireTabya, layMine, spawnFleet, tickNusret, tickShips, upgradeTabya } f
 import { BUILDABLE, BUILDABLE_NAVAL } from './config';
 import { daily, isNight, moraleEvent, senderFor, tickLagim, tickMorale } from './daily';
 import { tanri, tanriTick } from './tanri';
-import type { Command, FrontId, GameState } from './types';
+import type { Command, FrontId, GameState, Zorluk } from './types';
 
 /** Bu cephede kurulabilecek binalar. */
 export const buildableFor = (st: GameState) => FRONTS[st.front].naval ? BUILDABLE_NAVAL : BUILDABLE;
@@ -21,10 +21,10 @@ export function sheltered(st: GameState, x: number, y: number) {
   return false;
 }
 
-export function createGame(front: FrontId, seed: number): GameState {
+export function createGame(front: FrontId, seed: number, zor: Zorluk = 1): GameState {
   const F = FRONTS[front], map = buildMap(F), N = map.w * map.h;
   const st: GameState = {
-    front, map, seed: (seed >>> 0) || 1, t: 0, day: 0, status: 'intro',
+    front, zor, map, seed: (seed >>> 0) || 1, t: 0, day: 0, status: 'intro',
     res: { erzak: 200, cephane: 150, kereste: 200 },
     units: [], blds: [], nodes: [], uIdx: new Map(), nid: 1,
     block: new Uint8Array(N), flow: new Int32Array(N), cover: new Uint8Array(N), dirty: true,
@@ -67,7 +67,7 @@ function runScript(st: GameState) {
   while (st.si < F.script.length && F.script[st.si].d <= st.day && !st.pending && st.status === 'play') {
     const ev = F.script[st.si++];
     if (ev.type === 'msg') log(st, ev.text, 'info', ev.from ?? senderFor(st, ev.text));
-    else if (ev.type === 'fleet') { if (ev.msg) log(st, ev.msg, 'warn', 'Gözcü karakolu'); spawnFleet(st, ev.n, ev.k, !!ev.push); }
+    else if (ev.type === 'fleet') { if (ev.msg) log(st, ev.msg, 'warn', 'Gözcü karakolu'); spawnFleet(st, Math.max(1, ev.n + CFG.ZOR.fleet[st.zor]), ev.k, !!ev.push); }
     else if (ev.type === 'letter') { log(st, ev.text, 'letter', ev.from); st.fx.push({ t: 'letter', bx: 0, by: 0 }); }
     else if (ev.type === 'wave') { if (ev.msg) log(st, ev.msg, 'warn'); queueWave(st, ev.b, ev.n, ev.e ?? 0); }
     else if (ev.type === 'decision') st.pending = ev.id;
@@ -123,7 +123,7 @@ function newDay(st: GameState) {
     const bs = F.raidBeaches(st.day), b = bs[Math.floor(rnd(st) * bs.length)], k = st.day - F.landingDay;
     queueWave(st, b, 2 + Math.floor(k / 32), Math.floor(k / 90));
     log(st, `${F.beaches[b].name}: düşman baskın birlikleri karaya çıkıyor.`, 'warn');
-    st.nextRaid = st.day + 7 + Math.floor(rnd(st) * 5); // her gün şafakla başladığından baskınlar artık geceye takılıp ertelenmez
+    st.nextRaid = st.day + CFG.ZOR.raidGap[st.zor] + Math.floor(rnd(st) * 5); // her gün şafakla başladığından baskınlar artık geceye takılıp ertelenmez
   }
   st.extra = st.extra.filter(x => { if (x.d <= st.day) { queueWave(st, x.beach, x.n, x.e); log(st, `${F.beaches[x.beach].name}: düşman yeniden yükleniyor!`, 'warn'); return false; } return true; });
   runScript(st);

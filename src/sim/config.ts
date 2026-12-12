@@ -62,6 +62,16 @@ export const CFG = {
   MINE_R: 24,        // mayına çarpma mesafesi
   PASS_COL: 60,      // bu sütunun doğusuna çıkan gemi dar boğazı geçmiş (Marmara’ya ulaşmış) sayılır
   STAY_DAYS: 3,      // bombardıman gemisi ateş hattında kaç gün kalır
+  /** Zorluk ayarları; dizinin sırası kolay, orta, zor. */
+  ZOR: {
+    ad: ['Kolay', 'Orta', 'Zor'],
+    wave: [1, 1.8, 2.6],    // çıkarma ve baskın dalgalarındaki asker çarpanı
+    tough: [1, 1.2, 1.5],   // düşman askerinin aldığı hasar bu sayıya bölünür (dayanıklılık)
+    elite: [0, 0, .2],      // dalgadaki piyadenin bu oranı ayrıca hücum birliğine döner
+    raidGap: [7, 6, 5],     // iki baskın arasındaki en kısa gün
+    fleet: [-1, 0, 2],      // Boğaz: her filoya eklenen (ya da çıkarılan) gemi
+    score: [.8, 1, 1.3],    // puan çarpanı
+  },
   MOR_BREAK: 25,     // bu moralin altındaki asker çatışmayı bırakıp çekilir
   BAYONET_T: 80,     // süngü hücumu süresi (tick)
   BAYONET: { name: 'Süngü', hp: 40, spd: 3.4, range: 22, dmg: 9, cd: 8, hit: .8, cost: {}, time: 0, desc: 'Süngü hücumu' } as OurUnitDef,

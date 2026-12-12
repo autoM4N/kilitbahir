@@ -187,7 +187,7 @@ export function tickSoldier(st: GameState, u: Unit) {
         if (melee) {
           const charge = u.run > 110; // uzaktan koşarak gelen (sipahi ya da süngülü piyade) ilk darbeyi iki kat vurur
           st.fx.push({ t: charge ? 'charge' : 'slash', ax: u.x, ay: u.y, bx: t.x, by: t.y });
-          if (rnd(st) < P.hit) t.hp -= P.dmg * (charge ? 2.2 : 1);
+          if (rnd(st) < P.hit) damageUnit(st, t, P.dmg * (charge ? 2.2 : 1));
           u.run = 0;
         } else {
           st.fx.push({ t: u.k === 'mg' ? 'mg' : 'shot', ax: u.x, ay: u.y, bx: t.x, by: t.y });
@@ -292,10 +292,10 @@ export function tickBuilding(st: GameState, b: Building) {
       b.cd = D.cd!;
       if (D.splash) {
         st.fx.push({ t: 'shell', ax: cx, ay: cy, bx: best.x, by: best.y });
-        for (const e of st.units) if (e.side && Math.hypot(e.x - best.x, e.y - best.y) < D.splash) e.hp -= D.dmg!;
+        for (const e of st.units) if (e.side && Math.hypot(e.x - best.x, e.y - best.y) < D.splash) damageUnit(st, e, D.dmg!);
       } else {
         st.fx.push({ t: 'shot', ax: cx, ay: cy - 10, bx: best.x, by: best.y });
-        if (rnd(st) < D.hit!) best.hp -= D.dmg!;
+        if (rnd(st) < D.hit!) damageUnit(st, best, D.dmg!);
       }
     }
   }

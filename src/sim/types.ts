@@ -108,6 +108,8 @@ export type Command =
 export type TanriOp = 'kaynak' | 'olumsuz' | 'hizli' | 'asker' | 'temizle' | 'gun' | 'gece' | 'kazan' | 'kaybet';
 
 export type Status = 'intro' | 'play' | 'won' | 'lost';
+/** Zorluk: 0 kolay, 1 orta, 2 zor. */
+export type Zorluk = 0 | 1 | 2;
 
 export interface MapData {
   w: number; h: number;
@@ -124,6 +126,7 @@ export interface DaySample { d: number; army: number; workers: number; enemy: nu
 
 export interface GameState {
   front: FrontId;
+  zor: Zorluk;
   map: MapData;
   seed: number;
   t: number;

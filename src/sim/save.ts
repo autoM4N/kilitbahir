@@ -21,6 +21,7 @@ export function loadGame(s: string): GameState {
   if (o.v !== SAVE_VERSION || !o.front || !FRONTS[o.front] || !Array.isArray(o.units)) throw new Error('Kayıt uyumsuz');
   const map = buildMap(FRONTS[o.front]), N = map.w * map.h;
   delete o.v;
+  if (o.zor === undefined) o.zor = 0; // zorluk gelmeden önceki kayıtlar bugünkü “kolay” dengesiyle oynanıyordu
   const st = { ...o, map, uIdx: new Map(), block: new Uint8Array(N), flow: new Int32Array(N), cover: new Uint8Array(N), fx: [], dirty: true } as GameState;
   for (const u of st.units) st.uIdx.set(u.id, u);
   rebuild(st);

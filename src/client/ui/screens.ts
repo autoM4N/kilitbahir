@@ -1,4 +1,4 @@
-import { CFG, DECISIONS, FRONTS, FRONT_ORDER, STORIES, canPay, hq, type FrontId, type GameState } from '../../sim';
+import { CFG, DECISIONS, FRONTS, FRONT_ORDER, STORIES, canPay, hq, type FrontId, type GameState, type Zorluk } from '../../sim';
 import { audio } from '../audio';
 import { sprites } from '../render/sprites';
 import { dateOf, esc } from '../state';
@@ -33,6 +33,8 @@ export function scoreOf(st: GameState) {
   const g = S.gathered.erzak + S.gathered.kereste + S.gathered.cephane;
   lines.push({ label: `Toplanan kaynak (${Math.round(g)} / 50)`, v: Math.round(g / 50) });
   if (S.loot) lines.push({ label: `Ele geçirilen ganimet (${S.loot} / 2)`, v: Math.round(S.loot / 2) });
+  const sub = lines.reduce((a, l) => a + l.v, 0), zm = CFG.ZOR.score[st.zor ?? 1];
+  if (zm !== 1) lines.push({ label: `Zorluk: ${CFG.ZOR.ad[st.zor ?? 1]} (×${String(zm).replace('.', ',')})`, v: Math.round(sub * (zm - 1)) });
   const total = lines.reduce((a, l) => a + l.v, 0);
   const medal: Medal | null = !won ? null : total >= 1900 ? 'altin' : total >= 1400 ? 'gumus' : 'bronz';
   return { lines, total, medal };
@@ -91,8 +93,14 @@ export function unlocked(prog: Progress, id: FrontId) {
 export function nextFront(prog = loadProgress()): FrontId { return FRONT_ORDER.find(id => !prog[id]?.won && unlocked(prog, id)) ?? FRONT_ORDER[0]; }
 export const chapterOf = (id: FrontId) => FRONT_ORDER.indexOf(id) + 1;
 
-export function showFrontSelect(onStart: (f: FrontId) => void, onMenu: () => void, first?: FrontId) {
+const ZOR_KEY = 'kilitbahir.zorluk';
+const ZOR_DESC = ['Çıkarmalar küçük, öğrenmek için', 'Dengeli; önerilen', 'Kalabalık ve dayanıklı düşman'];
+/** Son seçilen zorluk (yoksa orta). */
+export function loadZorluk(): Zorluk { try { const v = localStorage.getItem(ZOR_KEY); return v === '0' ? 0 : v === '2' ? 2 : 1; } catch { return 1; } }
+
+export function showFrontSelect(onStart: (f: FrontId, z: Zorluk) => void, onMenu: () => void, first?: FrontId) {
   const prog = loadProgress();
+  let zor = loadZorluk();
   let sel: FrontId = first && unlocked(prog, first) ? first : nextFront(prog);
   const render = () => {
     const F = FRONTS[sel], won = FRONT_ORDER.filter(id => prog[id]?.won).length;
@@ -107,13 +115,15 @@ export function showFrontSelect(onStart: (f: FrontId) => void, onMenu: () => voi
         : `<li>Kırmızı kesikli alanlar çıkarma koylarıdır. Bombardıman bölgesi bir gün önceden işaretlenir; <b>sığınak</b> askerlerini korur. <b>Karargâh düşerse kaybedersin.</b></li>`}
       <li>Askerler her gün <b>tayın</b> (erzak) yer; aç kalan asker zayıflar. <b>Moral</b> kayıpla düşer, karargâh, sıhhiye ve siper yakınında toparlanır. Oyun her gün kendiliğinden kaydedilir.</li></ul>
       <p class="keys">Kısayollar: <kbd>WASD</kbd> kamera · <kbd>Boşluk</kbd> durdur · <kbd>.</kbd> boştaki işçi · <kbd>Q</kbd> tüm askerler · <kbd>H</kbd> karargâh · <kbd>M</kbd> ses · <kbd>F</kbd> hücumla ilerle · <kbd>G</kbd> süngü tak${F.naval ? ' · <kbd>N</kbd> Nusret: mayın dök' : ''} · <kbd>Esc</kbd> iptal</p>
+      <div class="zor" role="radiogroup" aria-label="Zorluk"><span>Zorluk</span>${CFG.ZOR.ad.map((a, i) => `<button data-zor="${i}" role="radio" aria-checked="${i === zor}" class="${i === zor ? 'on' : ''}"><strong>${a}</strong><small>${ZOR_DESC[i]}</small></button>`).join('')}</div>
       <div class="opts two"><button class="opt" id="tomenu"><strong>Ana menü</strong><span>Giriş ekranına dön</span></button><button class="opt main" id="go"><strong>Bölüm ${chapterOf(sel)}: ${F.name}</strong><span>${prog[sel]?.won ? 'Yeniden oyna' : 'Hazırlığa başla'}</span></button></div>`;
   };
   render(); $('modal').hidden = false;
   const close = () => { $('modal').hidden = true; $('box').onclick = null; $('box').onkeydown = null; };
   $('box').onclick = e => {
-    const t = (e.target as Element).closest('[data-front],#go,#tomenu') as HTMLElement | null; if (!t || (t as HTMLButtonElement).disabled) return;
-    if (t.id === 'go') { close(); onStart(sel); return; }
+    const t = (e.target as Element).closest('[data-front],[data-zor],#go,#tomenu') as HTMLElement | null; if (!t || (t as HTMLButtonElement).disabled) return;
+    if (t.id === 'go') { close(); onStart(sel, zor); return; }
+    if (t.dataset.zor) { zor = +t.dataset.zor as Zorluk; try { localStorage.setItem(ZOR_KEY, String(zor)); } catch { /* depolama yoksa sorun değil */ } render(); return; }
     if (t.id === 'tomenu') { close(); onMenu(); return; }
     const f = t.dataset.front as FrontId; if (!unlocked(prog, f)) return;
     sel = f; render();
