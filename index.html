@@ -2,7 +2,13 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- telefonda "Ana ekrana ekle" ile açılınca tarayıcı çubukları olmadan tam ekran -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Çanakkale 1915">
+<meta name="theme-color" content="#1c1f10">
 <title>Çanakkale 1915</title>
 <meta name="description" content="Tarayıcıda oynanan gerçek zamanlı strateji oyunu: 1915’te Çanakkale Boğazı’nı savun. 18 Mart’tan Arıburnu, Seddülbahir ve Anafartalar’a dört bölüm; işçilerle kaynak topla, tabya ve siper kur, askerlerini yönet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,6 +27,7 @@
     <div class="ctrls">
       <div class="sys"><button id="save" title="Oyunu kaydet (oyun her gün kendiliğinden de kaydedilir)">Kaydet</button><button id="tomenu" title="Kaydedip ana menüye dön">Menü</button><button id="guideb" title="Nasıl oynanır: Mehmet Onbaşı anlatsın (oyun durur)">Rehber</button></div>
       <div class="sound"><button id="mute" aria-pressed="true">Ses açık</button><input id="vol" type="range" min="0" max="100" value="70" aria-label="Ses düzeyi"></div>
+      <div class="mctl"><button type="button" id="mspeed" aria-label="Oyun hızı">1×</button><button type="button" id="mfull" aria-label="Tam ekran">⛶</button></div>
       <div class="speed" id="speed">
         <button data-sp="0" aria-pressed="false">Durdur</button><button data-sp="1" aria-pressed="true">1×</button><button data-sp="2" aria-pressed="false">2×</button><button data-sp="3" aria-pressed="false">3×</button>
       </div>

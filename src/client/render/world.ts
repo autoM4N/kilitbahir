@@ -55,6 +55,8 @@ export class Renderer {
   readonly fog = new Fog();
   /** F8 hata ayıklama katmanı: nesnelerin iç verisini üzerlerine yazar (debug.ts). */
   debug = false;
+  /** Köşedeki küçük harita (mobil arayüzde kapalı: oynanan alan büyüsün). */
+  minimapOn = true;
   reset() { this.fog.reset(this.cs.st); this.terrain = renderTerrain(this.cs.st); this.fx = []; this.corpses = []; this.tracks.clear(); this.marks = []; this.decals = []; }
 
   /** İkon çiziliyor: etiket, seçim çerçevesi gibi harita ayrıntıları atlanır; tarla dolu gösterilir. */
@@ -232,7 +234,7 @@ export class Renderer {
       const { x0, y0, x1, y1 } = this.box; c.strokeStyle = '#9fe07a'; c.lineWidth = 1.5; c.fillStyle = 'rgba(159,224,122,.12)';
       c.fillRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0)); c.strokeRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0));
     }
-    this.minimap();
+    if (this.minimapOn) this.minimap();
     if (cs.paused && st.status === 'play' && !st.pending) {
       c.fillStyle = 'rgba(20,20,12,.4)'; c.fillRect(0, 0, view.w, view.h);
       c.font = '700 38px Oswald, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#efe2c0'; c.fillText('Durduruldu', view.w / 2, view.h / 2);

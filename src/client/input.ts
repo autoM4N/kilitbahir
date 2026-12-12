@@ -156,7 +156,7 @@ export class Input {
     if (n) { cs.sel.clear(); cs.selB = 0; cs.selN = n.id; audio.play('click', .5); return; }
     cs.sel.clear(); cs.selB = 0; cs.selN = 0;
   }
-  private inMM(p: { sx: number; sy: number }) { const m = this.r.mmRect(); return p.sx >= m.x && p.sx <= m.x + m.w && p.sy >= m.y && p.sy <= m.y + m.h; }
+  private inMM(p: { sx: number; sy: number }) { if (!this.r.minimapOn) return false; const m = this.r.mmRect(); return p.sx >= m.x && p.sx <= m.x + m.w && p.sy >= m.y && p.sy <= m.y + m.h; }
   private mmJump(p: { sx: number; sy: number }) { const m = this.r.mmRect(); this.centerOn((p.sx - m.x) / m.s * TS, (p.sy - m.y) / m.s * TS); }
   /** Dokunmatik yerleştirme: ilk dokunuş önizleme koyar; önizlemenin üstüne ikinci dokunuş inşa ettirir, başka yere dokunmak önizlemeyi taşır. */
   private touchPlace(p: { sx: number; sy: number; x: number; y: number }) {

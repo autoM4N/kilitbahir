@@ -30,12 +30,18 @@ const cv = $('cv') as HTMLCanvasElement, ctx = cv.getContext('2d')!;
   const q = new URLSearchParams(location.search).get('mobil');
   document.body.classList.toggle('mob', q === '1' || (q !== '0' && matchMedia('(pointer: coarse)').matches));
 }
+const MOB = document.body.classList.contains('mob');
 
 const cs: ClientState = { st: createGame('ariburnu', 1), sel: new Set(), selB: 0, selN: 0, placing: null, confirmDemolish: 0, amove: false, groups: [], speed: 1, paused: false, cam: { x: 0, y: 0, z: 1 }, view: { w: 1, h: 1 } };
 let cmds: Command[] = [], acc = 0, last = performance.now(), dpr = 1, started = false;
 const send = (c: Command) => cmds.push(c);
 
 const renderer = new Renderer(ctx, cs);
+renderer.minimapOn = !MOB; // mobilde küçük harita yok: oynanan alan büyüsün
+if (MOB) { // mobil üst şerit: kısa düğme yazıları
+  $('tomenu').textContent = '☰'; $('tomenu').setAttribute('aria-label', 'Menü');
+  const p = document.querySelector<HTMLButtonElement>('#speed [data-sp="0"]')!; p.textContent = '⏸'; p.setAttribute('aria-label', 'Durdur / devam');
+}
 const hud = new Hud(cs);
 const timeline = new Timeline();
 // ikonlar: oyundaki çizimlerden üretilir; atlas yüklenince yenilenir
@@ -156,7 +162,8 @@ const spBtns = [...document.querySelectorAll<HTMLButtonElement>('#speed button')
 function setSpeed(v: number) {
   if (v === 0) cs.paused = !cs.paused; else { cs.speed = v; cs.paused = false; }
   spBtns.forEach(b => { const x = +b.dataset.sp!; b.setAttribute('aria-pressed', String(x === 0 ? cs.paused : (!cs.paused && x === cs.speed))); });
-  spBtns[0].textContent = cs.paused ? 'Devam' : 'Durdur';
+  spBtns[0].textContent = MOB ? (cs.paused ? '▶' : '⏸') : cs.paused ? 'Devam' : 'Durdur';
+  $('mspeed').textContent = `${cs.speed}×`;
 }
 function toggleMute() { audio.unlock(); audio.setMuted(!audio.muted); $('mute').textContent = audio.muted ? 'Ses kapalı' : 'Ses açık'; $('mute').setAttribute('aria-pressed', String(!audio.muted)); }
 $('speed').addEventListener('click', e => { const b = (e.target as Element).closest('button'); if (b) setSpeed(+b.dataset.sp!); });
@@ -194,6 +201,22 @@ new ResizeObserver(() => {
   if (first) cs.cam.z = document.body.classList.contains('mob') ? .8 : Math.max(.55, Math.min(1.15, cs.view.w / 1050)); // mobilde birimler parmakla seçilebilecek büyüklükte
   input.centerOn(cx, cy);
 }).observe(cv);
+
+// mobil hız: her dokunuşta 1× → 2× → 3× → 1×
+$('mspeed').addEventListener('click', () => { audio.unlock(); setSpeed(cs.speed % 3 + 1); });
+// tam ekran: Android ve masaüstü tarayıcılarında Fullscreen API; iPhone Safari desteklemez, orada "Ana Ekrana Ekle" ile tam ekran açılır
+$('mfull').addEventListener('click', async () => {
+  audio.unlock();
+  const d = document as Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => void };
+  const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
+  try {
+    if (d.fullscreenElement || d.webkitFullscreenElement) { if (d.exitFullscreen) await d.exitFullscreen(); else d.webkitExitFullscreen?.(); }
+    else if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: 'hide' });
+    else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    else toast('Bu tarayıcı tam ekranı desteklemiyor. iPhone’da: Paylaş → Ana Ekrana Ekle, oradan açınca tam ekran olur.');
+  } catch { toast('Tam ekran açılamadı. iPhone’da: Paylaş → Ana Ekrana Ekle.'); }
+});
+document.addEventListener('fullscreenchange', () => { $('mfull').textContent = document.fullscreenElement ? '✕' : '⛶'; });
 
 // dokunmatik düğmeler: yakınlaştır, uzaklaştır, iptal (Esc ile aynı)
 $('tbtns').addEventListener('click', e => {

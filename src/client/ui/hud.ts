@@ -43,6 +43,10 @@ export class Hud {
     const cs = this.cs, st = cs.st, F = FRONTS[st.front];
     const toLanding = F.landingDay - st.day;
     $('date').innerHTML = `<b title="Rumi takvim (dönemin resmî tarihi)">${dateOf(F.start, st.day)}<small class="rumi"> · ${rumiOf(F.start, st.day)}</small></b>${isNight(st) ? ' · <span class="night">gece</span>' : ''}${((r) => r > .7 ? ' · <span class="rain">sağanak</span>' : r > .05 ? ' · <span class="rain">yağmur</span>' : '')(rainAt(st, st.day, (st.t % CFG.DAY) / CFG.DAY))}${F.naval ? ` · <span class="${st.passed ? 'hungry' : ''}">geçen gemi ${st.passed}/${F.naval.passLimit}</span> · mayın ${st.mines.length}` : ''}${st.flags.hungry ? ' · <span class="hungry">aç</span>' : ''} · ${esc(F.name)} · ${toLanding > 0 ? `çıkarmaya ${toLanding} gün` : `${st.day - F.landingDay + 1}. muharebe günü`}`;
+    if (document.body.classList.contains('mob')) { // mobil: gece/gündüz şeridi yok, yerine kısa yazı
+      const rain = rainAt(st, st.day, (st.t % CFG.DAY) / CFG.DAY);
+      $('date').innerHTML = `<b>${dateOf(F.start, st.day)}</b> · ${isNight(st) ? '<span class="night">☾ gece</span>' : '<span class="day">☀ gündüz</span>'}${rain > .05 ? ' · <span class="rain">yağmur</span>' : ''}${F.naval ? ` · gemi ${st.passed}/${F.naval.passLimit}` : ''}${st.flags.hungry ? ' · <span class="hungry">aç</span>' : ''}${toLanding > 0 ? ` · çıkarmaya ${toLanding} gün` : ''}`;
+    }
     for (const r of ['erzak', 'kereste', 'cephane'] as const) $('r-' + r).textContent = String(Math.floor(st.res[r]));
     // günlük tayın: her şafakta askerlere dağıtılan erzak (işçi ve kağnı yemez)
     {
@@ -138,6 +142,7 @@ export class Hud {
       h = amoveBtn + bayBtn + medBtn + `<button class="act alt" data-stop="1">Dur<span>olduğu yerde bekle</span></button><button class="act alt" data-focus="1">Kamerayı götür</button><button class="act alt" data-desel="1">Seçimi bırak</button>`;
     } else if (!h) sub = n ? 'Kaynak' : 'Bir birim veya bina seç'; // karargâhın eğitim yazısını ezme
     if (h + sub !== this.sigC) { this.sigC = h + sub; $('cmds').innerHTML = h; $('cmdsub').textContent = sub; }
+    document.body.classList.toggle('hassel', !!(us.length || b || n));
     ($('mdesel') as HTMLButtonElement).hidden = !(us.length || b || n || cs.placing || cs.amove || cs.rallying);
     $('hint').textContent = tap
       ? (cs.rallying ? 'Toplanma noktası: haritada bir yere ya da kaynağa dokun · İptal ile vazgeç'

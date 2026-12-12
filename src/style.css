@@ -294,59 +294,96 @@ kbd{font:600 13px "Source Sans 3",sans-serif;background:var(--bg);border:1px sol
 @media (pointer:coarse){.tbtns{display:flex}}
 .mob .tbtns{display:flex}
 
-/* ---- Mobil arayüz (body.mob): sayfa kaymaz; üstte ince kaynak çubuğu, ortada harita, altta (yatayda sağda) kendi içinde kayan komuta paneli ---- */
-.mbar{display:none}
-body.mob{overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
-.mob .wrap{position:fixed;inset:0;max-width:none;padding:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
-.mob .note{display:none}
-.mob .top{flex-wrap:nowrap;gap:6px;padding:4px 6px;overflow-x:auto;scrollbar-width:none;background:var(--panel);border-bottom:1px solid var(--line)}
-.mob .top::-webkit-scrollbar{display:none}
-.mob .top>div:first-child{flex:none}
+/* ---- Mobil arayüz (body.mob): harita tüm ekranı kaplar, arayüz üstünde yarı saydam katmanlar ----
+   üstte ince şerit (kaynak · tarih · hız · tam ekran · menü), altta (yatayda sağda) seçim paneli yalnız bir şey seçiliyken açılır.
+   Mobil oyun kıvamı: koyu, yarı saydam paneller; açıklamalar gizli, komutlar ikonlu kareler. */
+.mbar,.mctl{display:none}
+body.mob{overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;background:#111}
+.mob .wrap{position:fixed;inset:0;max-width:none;padding:0}
+.mob .note,.mob .timeline{display:none!important}
+.mob .stage{position:absolute;inset:0;height:auto;border-radius:0;border:0;box-shadow:none}
+/* üst şerit */
+.mob .top{position:absolute;z-index:3;left:0;right:0;top:0;flex-wrap:nowrap;gap:6px;align-items:center;justify-content:space-between;
+  padding:max(4px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left));
+  background:linear-gradient(rgba(14,15,8,.82),rgba(14,15,8,.55));color:#efe7cf;pointer-events:none}
+.mob .top>*{pointer-events:auto}
 .mob .top h1{display:none}
-.mob .date{font-size:12px;line-height:1.2;white-space:nowrap;max-width:min(34vw,260px);overflow:hidden;text-overflow:ellipsis}
-.mob .date .rumi{display:none}
-.mob .bar-res,.mob .ctrls{flex-wrap:nowrap;gap:4px;flex:none}
-.mob .rs{padding:2px 6px;gap:3px;font-size:0;border-radius:6px}
-.mob .rs strong{font-size:15px}.mob .rs small{font-size:10px}
+.mob .top>div:first-child{order:2;flex:1 1 auto;text-align:center;min-width:0}
+.mob .date{font-size:12px;line-height:1.2;color:#d9d0b4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mob .date b{color:#fff}.mob .date .night{color:#9fb6ff}.mob .date .day{color:#f3d36b}
+.mob .bar-res{order:1;flex-wrap:nowrap;gap:2px;flex:none}
+.mob .rs{background:none;border:0;padding:0 5px 0 0;gap:2px;font-size:0;color:#efe7cf}
+.mob .rs strong{font-size:14px;color:#fff}.mob .rs strong.full{color:#ff7a7a}
+.mob .rs small{display:none}
 .mob .rs i.has{width:18px;height:18px}
-.mob .sound input{display:none}
-.mob .speed{gap:3px}
-.mob .speed button,.mob .sound button,.mob .sys button{min-height:32px;min-width:34px;padding:0 7px;font-size:13px;border-radius:6px}
-.mob .stage{height:auto;border-radius:0;border:0;box-shadow:none}
+.mob .ctrls{order:3;flex-wrap:nowrap;gap:4px;flex:none}
+.mob #save,.mob #guideb,.mob .sound,.mob .speed [data-sp="1"],.mob .speed [data-sp="2"],.mob .speed [data-sp="3"]{display:none}
+.mob .mctl{display:flex;gap:4px}
+.mob .speed button,.mob .sys button,.mob .mctl button{min-height:32px;min-width:36px;padding:0 8px;font-size:13px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(40,40,24,.75);color:#efe7cf;font-weight:600}
+.mob .speed button[aria-pressed=true]{background:var(--red);border-color:var(--red)}
+.mob #mfull{font-size:17px}
+/* ipucu: ortada, şeridin altında; boşken görünmez */
 .mob .hint:empty{display:none}
-.mob .hint{font-size:12px;padding:3px 8px;top:auto;bottom:10px;left:66px;max-width:calc(100% - 76px - 190px)}
-.mob .timeline{transform:translateX(-50%) scale(.82);transform-origin:top center;top:4px}
-.mob .hud{margin:0;display:flex;flex-direction:column;gap:6px;padding:0 6px 6px;background:var(--bg);border-top:1px solid var(--line);height:36dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
-.mob .mbar{display:flex;gap:6px;position:sticky;top:0;z-index:1;background:var(--bg);padding:6px 0;overflow-x:auto;scrollbar-width:none;flex:none}
-.mob .mbar .act{min-height:38px;flex:none;padding:4px 11px;white-space:nowrap}
+.mob .hint{top:46px;left:50%;transform:translateX(-50%);max-width:calc(100% - 140px);text-align:center;font-size:12px;padding:3px 10px}
+/* yakınlaştır / iptal: sol kenarda, şeridin altında */
+.mob .tbtns{display:flex;top:46px;bottom:auto;left:max(8px,env(safe-area-inset-left));gap:6px}
+.mob .tbtns button{width:40px;height:40px;font-size:20px;border-radius:10px;background:rgba(20,20,12,.6)}
+.mob .tbtns .tcancel{font-size:11px}
+/* seçim paneli */
+.mob .hud{position:absolute;z-index:3;margin:0;display:flex;flex-direction:column;gap:4px;padding:4px 6px max(6px,env(safe-area-inset-bottom));
+  left:0;right:0;bottom:0;max-height:44%;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;
+  background:rgba(14,15,8,.8);color:#efe7cf;border-top:1px solid rgba(255,255,255,.12)}
+.mob .hud::-webkit-scrollbar{display:none}
+.mob:not(.hassel):not(.showlog) .hud{background:none;border:0;pointer-events:none}
+.mob:not(.hassel):not(.showlog) .hud .mbar{pointer-events:auto}
+.mob:not(.hassel) #selc,.mob:not(.hassel) .hud>.card:has(#cmds){display:none}
+.mob .mbar{display:flex;order:9;gap:5px;overflow-x:auto;scrollbar-width:none;flex:none;padding-top:2px}
+.mob .mbar::-webkit-scrollbar{display:none}
+.mob .mbar .act{min-height:34px;flex:none;padding:3px 10px;white-space:nowrap;font-size:13px;background:rgba(40,40,24,.8);color:#efe7cf;border:1px solid rgba(255,255,255,.18);border-radius:8px}
+.mob .mbar .act.red{background:var(--red);border-color:var(--red)}
 .mob .mbar .act[hidden]{display:none}
-.mob .mbar .act[aria-pressed=true]{outline:3px solid var(--red)}
-.mob .glob{display:none}
-.mob .card{padding:6px 8px;border-radius:10px;flex:none}
-.mob .card h3{font-size:16px}
-.mob .card>.sub{font-size:12px;margin:1px 0 6px}
-.mob .selico{width:40px;height:40px;margin:0 0 2px 8px}
-.mob .cmds{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
-.mob .act{min-height:46px}
-.mob .act .hk{display:none}
-.mob .act:has(.ico){grid-template-columns:34px 1fr;padding-right:9px}
-.mob .act .ico{width:34px;height:34px}
+.mob .mbar .act[aria-pressed=true]{outline:2px solid var(--red)}
+.mob .glob,.mob .card:not(#selc)>h3,.mob #cmdsub:empty{display:none}
+.mob .card{background:none;border:0;padding:0;color:inherit;flex:none}
+/* seçili şeyin özeti: yalnız ad, can çubuğu, sıra; açıklamalar gizli */
+.mob #selc{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
+.mob #selc h3{font-size:15px;color:#fff;order:1}
+.mob #selc .selico,.mob #selc .sub,.mob #selc .kv:not(.mor),.mob #selc>div[style]{display:none}
+.mob #selc .bar{order:2;flex:1 1 80px;margin:0;height:6px;background:rgba(255,255,255,.18)}
+.mob #selc .kv.mor{order:3;border:0;padding:0;font-size:12px}.mob #selc .kv.mor span{display:none}
+.mob #selc .chips{order:3;margin:0;gap:4px}.mob #selc .chips span{background:rgba(255,255,255,.1);font-size:12px;padding:1px 6px}
+.mob #selc .chips .qi{width:14px;height:14px}
+.mob #selc .queue{order:4;width:100%;margin:2px 0 0}.mob #selc .queue span{background:rgba(255,255,255,.1);color:#efe7cf;font-size:11px;padding:1px 6px}
+.mob #cmdsub{color:#f3c56b;font-size:11px;margin:0}
+/* komutlar: ikonlu küçük kareler */
+.mob .cmds{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:4px}
+.mob .cmds .act{min-height:0;padding:4px 3px;border-radius:8px;text-align:center;font-size:11px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.mob .cmds .act .ico{width:28px;height:28px;margin:0}
+.mob .cmds .act span{font-size:10px;margin:0;opacity:.9}
+.mob .cmds .act.alt{background:rgba(255,255,255,.1);color:#efe7cf;border:0}
+.mob .cmds .act.alt span{display:none}
+.mob .cmds .act.on{outline:2px solid var(--red)}
+.mob .cmds .act .hk,.mob .cmds .act[data-desel]{display:none}
+.mob .cost{margin-right:3px}.mob .act .ri{width:12px;height:12px}
+/* telgraflar */
 .mob .logc{display:none}
-.mob.showlog .logc{display:block;order:-1}
-.mob .log{max-height:none}
+.mob.showlog .logc{display:block}
+.mob .logc>.sub{display:none}
+.mob .log{max-height:30vh;font-size:12px}.mob .log p{background:rgba(255,255,255,.08);color:#efe7cf}.mob .log p time{color:#b9b096}
+.mob #tomenu,.mob #speed [data-sp="0"]{font-size:16px;min-width:38px}
+/* dikey telefon: tarih şeridin altında ikinci satır */
+@media (orientation:portrait){
+  .mob .top{flex-wrap:wrap;row-gap:0}
+  .mob .top>div:first-child{order:4;flex:1 1 100%}
+  .mob .date{font-size:11px}
+  .mob .ctrls{margin-left:auto;gap:3px}.mob .mctl{gap:3px}
+  .mob .rs{padding-right:3px}.mob .rs strong{font-size:13px}.mob .rs i.has{width:16px;height:16px}
+  .mob .speed button,.mob .sys button,.mob .mctl button{min-width:32px;min-height:30px;padding:0 5px}
+  .mob .hint,.mob .tbtns{top:66px}
+}
 /* yatay telefon: panel sağda dar bir sütun */
 @media (orientation:landscape){
-  .mob .wrap{grid-template-columns:minmax(0,1fr) min(290px,40vw);grid-template-rows:auto minmax(0,1fr)}
-  .mob .top{grid-column:1/-1}
-  .mob .hud{height:auto;border-top:0;border-left:1px solid var(--line)}
-  .mob .hint{max-width:calc(100% - 76px - 190px)}
+  .mob .hud{left:auto;top:42px;width:min(210px,32vw);max-height:none;border-top:0;border-left:1px solid rgba(255,255,255,.12);padding-right:max(6px,env(safe-area-inset-right))}
+  .mob:not(.hassel):not(.showlog) .hud{top:auto;width:auto;max-width:70vw}
+  .mob .hint{max-width:calc(100% - 140px - min(210px,32vw))}
 }
-/* mobil üst çubuk: Kaydet (oyun her gün ve Menü'de kendiliğinden kaydeder), Rehber ve Ses ana menüde de var */
-.mob #save,.mob #guideb,.mob .sound{display:none}
-@media (orientation:portrait){
-  .mob .top{flex-wrap:wrap;row-gap:4px;overflow:visible}
-  .mob .bar-res{order:-1;width:100%}.mob .bar-res .rs{flex:1;justify-content:center}
-  .mob .top>div:first-child{flex:1 1 0}
-  .mob .date{max-width:none}
-}
-@media (orientation:landscape){.mob .date{max-width:min(22vw,200px)}}
