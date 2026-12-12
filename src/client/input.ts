@@ -49,7 +49,8 @@ export class Input {
   /** Esc ve İptal düğmesi: önce hücum modunu, sonra yerleştirmeyi, en son seçimi bırakır. */
   cancel() {
     const cs = this.cs; this.ghost = null;
-    if (cs.amove) cs.amove = false;
+    if (cs.rallying) cs.rallying = false;
+    else if (cs.amove) cs.amove = false;
     else if (cs.placing) { cs.placing = null; if (this.touchMode) this.r.hover = null; }
     else { cs.sel.clear(); cs.selB = 0; cs.selN = 0; }
   }
@@ -68,7 +69,7 @@ export class Input {
   private bldAt(x: number, y: number) { return this.cs.st.blds.find(b => { const R = bRect(b); return x >= R.x0 && x <= R.x1 && y >= R.y0 && y <= R.y1; }); }
   private nodeAt(x: number, y: number) { return this.cs.st.nodes.find(n => { const R = nRect(n); return x >= R.x0 - 4 && x <= R.x1 + 4 && y >= R.y0 - 4 && y <= R.y1 + 4; }); }
   private own() { return [...this.cs.sel].map(id => this.cs.st.uIdx.get(id)).filter((u): u is Unit => !!u && !u.side); }
-  select(list: Unit[], add = false) { const cs = this.cs; if (!add) cs.sel.clear(); cs.selB = 0; cs.selN = 0; for (const u of list) cs.sel.add(u.id); cs.placing = null; cs.amove = false; if (list.length) audio.play('click', .6); }
+  select(list: Unit[], add = false) { const cs = this.cs; if (!add) cs.sel.clear(); cs.selB = 0; cs.selN = 0; for (const u of list) cs.sel.add(u.id); cs.placing = null; cs.amove = false; cs.rallying = false; if (list.length) audio.play('click', .6); }
   /** Seçili birlikleri sıhhiye çadırının önüne yollar (çadır verilmezse en yakın bitmiş çadır). */
   toMedic(tent?: Building) {
     const us = this.own(); if (!us.length) return false;
@@ -94,7 +95,12 @@ export class Input {
   private mark(x: number, y: number, c: string) { this.r.marks.push({ x, y, c, t: performance.now() }); }
   /** Fare altındaki şeye sağ tıklanırsa ne olur: imleç bunu gösterir. Sıralama command() ile aynıdır. */
   hoverKind(): HoverKind {
-    const h = this.r.hover, cs = this.cs; if (!h || this.drag || this.inMM(h)) return '';
+    const h = this.r.hover; if (!h || this.drag || this.inMM(h)) return '';
+    return this.kindAt(h);
+  }
+  /** Verilen noktaya komut verilirse ne olur (hoverKind ve dokunmatik seçim kuralı için). */
+  private kindAt(h: { x: number; y: number }): HoverKind {
+    const cs = this.cs;
     const own = this.own();
     if (own.length) {
       if (this.unitAt(h.x, h.y, 1)) return 'attack';
@@ -140,7 +146,10 @@ export class Input {
       } else if (shift && cs.sel.has(own.id)) cs.sel.delete(own.id); else this.select([own], shift);
       this.lastClick = { t: now, id: own.id }; return;
     }
-    if (touch && cs.sel.size) { this.command(p); return; }
+    if (touch && cs.rallying && cs.selB) { this.right(p); cs.rallying = false; return; } // toplanma noktası: sağ tıkla aynı
+    // parmakla: seçim varken dokunmak komuttur. Ama komut anlamı olmayan kendi binamıza dokunmak (ör. askerler seçiliyken kışla) o binayı seçer;
+    // böylece önce seçimi bırakmak gerekmez.
+    if (touch && cs.sel.size && !(this.bldAt(p.x, p.y) && this.kindAt(p) === 'select')) { this.command(p); return; }
     const b = this.bldAt(p.x, p.y);
     if (b) { const n = b.k === 'tarla' ? cs.st.nodes.find(n => n.bid === b.id) : undefined; cs.sel.clear(); cs.selB = n ? 0 : b.id; cs.selN = n ? n.id : 0; cs.placing = null; audio.play('click', .5); return; }
     const n = this.nodeAt(p.x, p.y);

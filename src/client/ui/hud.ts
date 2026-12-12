@@ -7,6 +7,8 @@ import { tabyaLv, tabyaNext, tabyaRange } from '../../sim/naval';
 const $ = (id: string) => document.getElementById(id)!;
 /** Ana giriş parmak mı (telefon, tablet). CSS’teki dokunmatik düğmelerle aynı koşul. */
 const TOUCH = matchMedia('(pointer: coarse)');
+/** Dokunmatik yazılar mı gösterilsin: parmaklı cihaz ya da mobil arayüz açık. */
+const touchUI = () => TOUCH.matches || document.body.classList.contains('mob');
 /** Kısayol tuşları (fiziksel tuş, Q klavye). İşçi seçiliyken inşa, eğitim binası seçiliyken eğitim. WASD, Q, H, M, F boş bırakıldı. */
 export const BUILD_KEY: Partial<Record<BuildingKind, string>> = { cadir: 'c', sihhiye: 'u', tarla: 't', dalyan: 'y', depo: 'p', kisla: 'k', ahir: 'r', siper: 'v', topcu: 'b', siginak: 'n', kule: 'l', tabya: 'b', isildak: 'i' };
 /** Süngü tak: piyade seçiliyken. */
@@ -58,13 +60,13 @@ export class Hud {
     if (cs.selN && !nById(st, cs.selN)) cs.selN = 0;
     const us = [...cs.sel].map(id => st.uIdx.get(id)).filter((u): u is Unit => !!u && !u.side);
     const b = cs.selB ? bById(st, cs.selB) : undefined, n = cs.selN ? nById(st, cs.selN) : undefined;
-    const play = st.status === 'play' && !st.pending;
+    const play = st.status === 'play' && !st.pending, tap = touchUI();
     // seçim paneli
     let s = '';
     if (b) {
       const D = CFG.B[b.k];
       s = `${icon.building(b.k, 'selico')}<h3>${D.name}</h3><div class="sub">${b.done ? D.desc : 'İnşa ediliyor: %' + Math.floor(b.prog / D.time * 100)}</div>
-        <div class="bar"><i style="width:${b.hp / D.hp * 100}%"></i></div><div class="sub">Dayanıklılık ${Math.ceil(b.hp)} / ${D.hp}${D.trains ? ' · sağ tık: toplanma noktası' : ''}</div>
+        <div class="bar"><i style="width:${b.hp / D.hp * 100}%"></i></div><div class="sub">Dayanıklılık ${Math.ceil(b.hp)} / ${D.hp}${D.trains && !tap ? ' · sağ tık: toplanma noktası' : ''}</div>
         ${b.k === 'tabya' && b.done ? `<div class="kv"><span>Seviye</span><b>${'★'.repeat(tabyaLv(b))}${'☆'.repeat(3 - tabyaLv(b))} ${tabyaLv(b)} / 3</b></div><div class="kv"><span>Menzil · hasar</span><b>${Math.round(tabyaRange(b) / TS)} kare · ${CFG.TABYA_LV.dmg[tabyaLv(b) - 1]}</b></div><div class="kv"><span>Batırdığı gemi</span><b>${b.xp ?? 0}${tabyaLv(b) < 3 ? ` (${CFG.TABYA_LV.xp[tabyaLv(b)]} olunca seviye atlar)` : ''}</b></div>` : ''}
         ${b.q.length ? `<div class="queue">${b.q.map((it, i) => `<span>${icon.unit(it.k, 'qi')}${CFG.U[it.k].name}${i ? '' : `<b style="width:${it.p / CFG.U[it.k].time * 100}%"></b>`}</span>`).join('')}</div>` : ''}`;
     } else if (n) {
@@ -75,7 +77,7 @@ export class Hud {
         <div class="kv"><span>Kalan</span><b>${inf ? 'tükenmez' : `${Math.ceil(n.amt)} / ${n.max}`}</b></div>
         ${inf ? '' : `<div class="bar res-${n.res}"><i style="width:${n.amt / n.max * 100}%"></i></div><div class="kv"><span>Toplanan</span><b>${n.max - Math.ceil(n.amt)} (%${Math.round((1 - n.amt / n.max) * 100)})</b></div>`}
         <div class="kv"><span>Çalışan işçi</span><b>${workers}</b></div>
-        <div class="sub" style="margin-top:6px">İşçi seçip buraya sağ tıkla.</div>`;
+        <div class="sub" style="margin-top:6px">İşçi seçip buraya ${tap ? 'dokun' : 'sağ tıkla'}.</div>`;
     } else if (us.length === 1) {
       const u = us[0], D: OurUnitDef = CFG.U[u.k as 'isci'], ST: Record<string, string> = { idle: 'Bekliyor', move: 'İlerliyor', attack: u.bay > st.t ? 'Süngü hücumunda!' : 'Çatışmada', gather: `${u.ck ? RES_NAME[u.ck as ResKind] : ''} topluyor (${u.carry}/${D.carry ?? CFG.CARRY})`, return: `${u.ck ? RES_NAME[u.ck as ResKind] : ''} taşıyor`, build: 'İnşa ediyor' };
       const cover = st.cover[Math.floor(u.y / TS) * st.map.w + Math.floor(u.x / TS)];
@@ -86,8 +88,9 @@ export class Hud {
       const cnt: Record<string, number> = {}; for (const u of us) cnt[u.k] = (cnt[u.k] || 0) + 1;
       const main = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0][0] as 'isci';
       s = `${icon.unit(main, 'selico')}<h3>${us.length} birlik seçili</h3><div class="chips">${Object.entries(cnt).map(([k, v]) => `<span>${icon.unit(k as 'isci', 'qi')}${CFG.U[k as 'isci'].name} <b>${v}</b></span>`).join('')}</div>
-        <div class="sub" style="margin-top:8px">Sağ tık: yürü · düşmana sağ tık: saldır${cnt.isci ? ' · kaynağa sağ tık: topla' : ''}</div>`;
-    } else s = `<h3>Seçim yok</h3><div class="sub">Birimleri sürükleyerek ya da tıklayarak seç. Çift tık aynı türdeki görünür birimleri seçer. Ağaç, bostan ve iskeleye tıklayarak kalan miktarı görebilirsin.</div>`;
+        <div class="sub" style="margin-top:8px">${tap ? `Dokun: yürü · düşmana dokun: saldır${cnt.isci ? ' · kaynağa dokun: topla' : ''}` : `Sağ tık: yürü · düşmana sağ tık: saldır${cnt.isci ? ' · kaynağa sağ tık: topla' : ''}`}</div>`;
+    } else if (tap) s = `<h3>Seçim yok</h3><div class="sub">Birime dokunarak seç. Çift dokunuş aynı türdeki görünür birimleri seçer. Seçiliyken dokunduğun yer komuttur: yürü, topla, saldır. Haritayı tek parmakla kaydır, iki parmakla yakınlaştır.</div>`;
+    else s = `<h3>Seçim yok</h3><div class="sub">Birimleri sürükleyerek ya da tıklayarak seç. Çift tık aynı türdeki görünür birimleri seçer. Ağaç, bostan ve iskeleye tıklayarak kalan miktarı görebilirsin.</div>`;
     if (s !== this.sigS) { this.sigS = s; $('selc').innerHTML = s; }
     // komutlar
     let h = '', sub = '';
@@ -100,10 +103,11 @@ export class Hud {
     const pi = us.filter(u => u.k === 'piyade'), ready = pi.filter(u => u.mor >= CFG.BAYONET_MOR && u.bay <= st.t).length;
     const bayBtn = pi.length ? `<button class="act" data-bayonet="1" ${ready && play ? '' : 'disabled'} title="Morali ${CFG.BAYONET_MOR} üstündeki piyade en yakın düşmana süngüyle koşar; uzaktan koşan ilk darbeyi iki kat vurur. Moral harcar.">Süngü tak!<span>${ready}/${pi.length} hazır${kb(BAYONET_KEY)}</span></button>` : '';
     if (b && b.done && CFG.B[b.k].trains) {
-      sub = pu >= pc ? 'Nüfus dolu: çadır kur!' : 'Eğit · sağ tık ile toplanma noktası';
-      sub += ' · Shift ile 5 sıraya';
+      sub = pu >= pc ? 'Nüfus dolu: çadır kur!' : tap ? 'Eğit' : 'Eğit · sağ tık ile toplanma noktası';
+      if (!tap) sub += ' · Shift ile 5 sıraya';
       h = CFG.B[b.k].trains!.map(k => `<button class="act" data-train="${k}" ${can(CFG.U[k].cost) && b.q.length < 5 ? '' : 'disabled'}>${icon.unit(k)}${CFG.U[k].name}<span>${costTxt(CFG.U[k].cost)}${kb(TRAIN_KEY[k])}</span></button>`).join('')
-        + (b.q.length ? `<button class="act alt" data-cancel="1">Sıradan çıkar<span>son eklenen, iade</span></button>` : '');
+        + (b.q.length ? `<button class="act alt" data-cancel="1">Sıradan çıkar<span>son eklenen, iade</span></button>` : '')
+        + (tap ? `<button class="act alt${cs.rallying ? ' on' : ''}" data-rally="1">Toplanma noktası<span>${cs.rallying ? 'haritada bir yere dokun' : 'yeni birlikler oraya gider'}</span></button>` : '');
     }
     if (b && b.k === 'tabya' && b.done) { // seviye yükselt: menzil ve hasar artar
       const nx = tabyaNext(b);
@@ -120,24 +124,26 @@ export class Hud {
         ? `<button class="act red" data-demolish="${b.id}">Emin misin? Yık<span>${back} · Del</span></button><button class="act alt" data-nodemolish="1">Vazgeç</button>`
         : `<button class="act alt" data-demolish="${b.id}">${b.done ? 'Yık' : 'İnşaatı iptal et'}<span>${back} (${costTxt(Object.fromEntries(Object.entries(D.cost ?? {}).map(([k, v]) => [k, Math.floor(v! * (b.done ? .5 : 1))])))})</span></button>`;
     } else if (us.some(u => u.k === 'isci')) {
-      sub = cs.placing ? 'Haritaya yerleştir · Esc veya sağ tık iptal' : 'İnşa et';
+      sub = cs.placing ? (tap ? 'Haritaya yerleştir · İptal ile vazgeç' : 'Haritaya yerleştir · Esc veya sağ tık iptal') : 'İnşa et';
       h = buildableFor(st).map(k => { const D = CFG.B[k]; return `<button class="act${cs.placing === k ? ' on' : ''}" data-build="${k}" title="${D.name}: ${D.desc}" ${can(D.cost) ? '' : 'disabled'}>${icon.building(k)}${D.name.length > 9 ? D.name.split(' ')[0] : D.name}<span>${costTxt(D.cost)}${kb(BUILD_KEY[k])}</span></button>`; }).join('')
         + (us.some(u => u.k !== 'isci') ? amoveBtn : '') + bayBtn + medBtn
         + `<button class="act alt" data-stop="1">Dur</button><button class="act alt" data-desel="1">Seçimi bırak</button>`;
     } else if (us.length && us.every(u => u.k === 'nusret')) {
       const night = isNight(st);
-      sub = night ? 'Nusret · sağ tık: denizde yüz · gece: mayın dök' : 'Nusret · gündüz mayın dökülemez, geceyi bekle';
+      sub = night ? `Nusret · ${tap ? 'dokun' : 'sağ tık'}: denizde yüz · gece: mayın dök` : 'Nusret · gündüz mayın dökülemez, geceyi bekle';
       h = `<button class="act" data-mine="1" ${play && night && st.res.cephane >= CFG.MINE_COST && st.mines.length < CFG.MINE_MAX ? '' : 'disabled'} title="Nusret’in bulunduğu yere mayın döker. Gemiler çarparsa ağır yara alır.">Mayın dök<span>${CFG.MINE_COST} cephane · ${st.mines.length}/${CFG.MINE_MAX}${kb(MINE_KEY)}</span></button>`
         + `<button class="act alt" data-stop="1">Dur</button><button class="act alt" data-focus="1">Kamerayı götür</button><button class="act alt" data-desel="1">Seçimi bırak</button>`;
     } else if (us.length) {
-      sub = 'Birlik · Ctrl/Shift+1–9 grup ata';
+      sub = tap ? 'Birlik' : 'Birlik · Ctrl/Shift+1–9 grup ata';
       h = amoveBtn + bayBtn + medBtn + `<button class="act alt" data-stop="1">Dur<span>olduğu yerde bekle</span></button><button class="act alt" data-focus="1">Kamerayı götür</button><button class="act alt" data-desel="1">Seçimi bırak</button>`;
     } else if (!h) sub = n ? 'Kaynak' : 'Bir birim veya bina seç'; // karargâhın eğitim yazısını ezme
     if (h + sub !== this.sigC) { this.sigC = h + sub; $('cmds').innerHTML = h; $('cmdsub').textContent = sub; }
-    $('hint').textContent = TOUCH.matches
-      ? (cs.amove ? 'Hücumla ilerle: hedef noktaya dokun · İptal ile vazgeç'
+    ($('mdesel') as HTMLButtonElement).hidden = !(us.length || b || n || cs.placing || cs.amove || cs.rallying);
+    $('hint').textContent = tap
+      ? (cs.rallying ? 'Toplanma noktası: haritada bir yere ya da kaynağa dokun · İptal ile vazgeç'
+        : cs.amove ? 'Hücumla ilerle: hedef noktaya dokun · İptal ile vazgeç'
         : cs.placing ? `${CFG.B[cs.placing].name}: yere dokun, onaylamak için önizlemeye tekrar dokun · İptal ile vazgeç`
-        : 'Dokun: seç · seçiliyken dokun: komut · çift dokun: aynı türü seç · iki parmak: yakınlaştır')
+        : document.body.classList.contains('mob') ? '' : 'Dokun: seç · seçiliyken dokun: komut · çift dokun: aynı türü seç · iki parmak: yakınlaştır')
       : cs.amove ? 'Hücumla ilerle: hedef noktaya tıkla · birlik yolda düşmanla çatışıp devam eder · Esc veya sağ tık iptal'
       : cs.placing ? `${CFG.B[cs.placing].name}: yerleştirmek için tıkla · Shift ile birden fazla · Esc iptal`
       : 'Sol tık seç · sağ tık komut · F hücumla ilerle · Ctrl/Shift+1–9 grup ata, 1–9 çağır · WASD kamera';

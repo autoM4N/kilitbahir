@@ -25,6 +25,11 @@ const CURSOR: Record<Exclude<HoverKind, '' | 'select'>, string> = {
 
 const $ = (id: string) => document.getElementById(id)!;
 const cv = $('cv') as HTMLCanvasElement, ctx = cv.getContext('2d')!;
+// mobil arayüz: parmakla kullanılan cihazda kendiliğinden açılır; ?mobil=1 zorla açar, ?mobil=0 kapatır (yalnız düzen değişir, oyun aynı)
+{
+  const q = new URLSearchParams(location.search).get('mobil');
+  document.body.classList.toggle('mob', q === '1' || (q !== '0' && matchMedia('(pointer: coarse)').matches));
+}
 
 const cs: ClientState = { st: createGame('ariburnu', 1), sel: new Set(), selB: 0, selN: 0, placing: null, confirmDemolish: 0, amove: false, groups: [], speed: 1, paused: false, cam: { x: 0, y: 0, z: 1 }, view: { w: 1, h: 1 } };
 let cmds: Command[] = [], acc = 0, last = performance.now(), dpr = 1, started = false;
@@ -94,7 +99,8 @@ function startFront(f: FrontId) {
   const H = hq(cs.st)!; const F = FRONTS[f];
   if (!F.beaches.length) { input.centerOn((F.base[0] - 4) * TS, (F.base[1] + 8) * TS); applyCmd(cs.st, { t: 'start' }); started = true; audio.unlock(); audio.play('bugle', .7); return; } // 18 Mart: dar boğaz
   const bx = F.beaches.reduce((s, b) => s + (b.x0 + b.x1) / 2, 0) / F.beaches.length, by = F.beaches.reduce((s, b) => s + (b.y0 + b.y1) / 2, 0) / F.beaches.length;
-  input.centerOn(((H.tx + 1.5) * 2 + bx) / 3 * TS, ((H.ty + 1.5) * 2 + by) / 3 * TS);
+  if (document.body.classList.contains('mob')) input.centerOn((H.tx + 1.5) * TS, (H.ty + 1.5) * TS); // dar ekranda karargâh kaçmasın
+  else input.centerOn(((H.tx + 1.5) * 2 + bx) / 3 * TS, ((H.ty + 1.5) * 2 + by) / 3 * TS);
   applyCmd(cs.st, { t: 'start' }); started = true;
   audio.unlock(); audio.play('bugle', .7);
 }
@@ -163,6 +169,7 @@ document.querySelector('.hud')!.addEventListener('click', e => {
   audio.unlock(); audio.play('click', .5);
   const d = b.dataset, own = () => [...cs.sel];
   if (d.g) glob(d.g);
+  else if (d.log) { const on = document.body.classList.toggle('showlog'); b.setAttribute('aria-pressed', String(on)); if (on) (b.closest('.hud') as HTMLElement).scrollTop = 0; }
   else if (d.amove) { cs.amove = !cs.amove; cs.placing = null; }
   else if (d.bayonet) bayonet();
   else if (d.mine) mine();
@@ -171,7 +178,8 @@ document.querySelector('.hud')!.addEventListener('click', e => {
   else if (d.train) for (let i = 0; i < ((e as MouseEvent).shiftKey ? 5 : 1); i++) send({ t: 'train', bid: cs.selB, k: d.train as 'isci' }); // Shift+tık: 5 tane sıraya
   else if (d.cancel) send({ t: 'cancel', bid: cs.selB });
   else if (d.stop) send({ t: 'stop', ids: own() });
-  else if (d.desel) { cs.sel.clear(); cs.selB = 0; cs.selN = 0; cs.placing = null; }
+  else if (d.desel) { cs.sel.clear(); cs.selB = 0; cs.selN = 0; cs.placing = null; cs.amove = false; cs.rallying = false; }
+  else if (d.rally) { cs.rallying = !cs.rallying; cs.placing = null; cs.amove = false; }
   else if (d.repair) repair();
   else if (d.upgrade) send({ t: 'upgrade', bid: cs.selB });
   else if (d.demolish) demolish();
@@ -183,7 +191,7 @@ new ResizeObserver(() => {
   const cx = cs.cam.x + cs.view.w / cs.cam.z / 2, cy = cs.cam.y + cs.view.h / cs.cam.z / 2, first = cs.view.w <= 1;
   dpr = Math.min(2, window.devicePixelRatio || 1); cs.view.w = cv.clientWidth; cs.view.h = cv.clientHeight;
   cv.width = Math.round(cs.view.w * dpr); cv.height = Math.round(cs.view.h * dpr);
-  if (first) cs.cam.z = Math.max(.55, Math.min(1.15, cs.view.w / 1050));
+  if (first) cs.cam.z = document.body.classList.contains('mob') ? .8 : Math.max(.55, Math.min(1.15, cs.view.w / 1050)); // mobilde birimler parmakla seçilebilecek büyüklükte
   input.centerOn(cx, cy);
 }).observe(cv);
 
@@ -193,6 +201,13 @@ $('tbtns').addEventListener('click', e => {
   audio.unlock();
   if (z === 'in') input.zoomBy(1.25); else if (z === 'out') input.zoomBy(.8); else input.cancel();
 });
+
+// otomatik arayüz testleri için (yalnız geliştirme sunucusunda): ilk işçinin ve karargâhın ekran konumu, kamera
+if (import.meta.env.DEV) (window as unknown as { __test: () => unknown }).__test = () => {
+  const r = cv.getBoundingClientRect(), { cam } = cs, scr = (x: number, y: number) => ({ x: r.x + (x - cam.x) * cam.z, y: r.y + (y - cam.y) * cam.z });
+  const w = cs.st.units.find(u => !u.side && u.k === 'isci'), H = hq(cs.st);
+  return { worker: w ? scr(w.x, w.y - 4) : null, hq: H ? scr((H.tx + 1.5) * TS, (H.ty + 1.2) * TS) : null, cam: { ...cam }, sel: [...cs.sel], selB: cs.selB, rally: H?.rally ?? null };
+};
 
 // hata ayıklama katmanı (F8): birim, bina ve kaynakların iç verisini üzerlerine yazar
 document.addEventListener('keydown', e => { if (e.key === 'F8') { e.preventDefault(); renderer.debug = !renderer.debug; } });

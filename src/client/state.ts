@@ -9,6 +9,7 @@ export interface ClientState {
   placing: BuildingKind | null;
   confirmDemolish: number; // yıkma onayı bekleyen bina
   amove: boolean;          // hücumla ilerle: hedef noktası bekleniyor
+  rallying?: boolean;      // dokunmatik: seçili binanın toplanma noktası için dokunuş bekleniyor
   groups: number[][];      // kontrol grupları (1–9)
   speed: number;
   paused: boolean;
