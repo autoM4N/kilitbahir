@@ -202,6 +202,8 @@ new ResizeObserver(() => {
   input.centerOn(cx, cy);
 }).observe(cv);
 
+// mobil ana menü: ses kaynakları (atıf) katlanır yazının arkasında
+$('mcred').addEventListener('click', () => { const on = $('mcred').closest('.mpanel')!.classList.toggle('showcred'); $('mcred').setAttribute('aria-expanded', String(on)); });
 // mobil hız: her dokunuşta 1× → 2× → 3× → 1×
 $('mspeed').addEventListener('click', () => { audio.unlock(); setSpeed(cs.speed % 3 + 1); });
 // tam ekran: Android ve masaüstü tarayıcılarında Fullscreen API; iPhone Safari desteklemez, orada "Ana Ekrana Ekle" ile tam ekran açılır

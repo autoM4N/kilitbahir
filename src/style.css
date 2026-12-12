@@ -387,3 +387,77 @@ body.mob{overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-
   .mob:not(.hassel):not(.showlog) .hud{top:auto;width:auto;max-width:70vw}
   .mob .hint{max-width:calc(100% - 140px - min(210px,32vw))}
 }
+
+/* ---- Mobil: ana menü, cephe seçimi ve oyun içi pencereler ---- */
+.mcred{display:none}
+/* ana menü: kısa başlık, büyük ana düğme, diğerleri 2×2 küçük kareler; ses kaynakları katlanır */
+.mob .mpanel{width:min(440px,94vw);max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:16px 16px 12px;overscroll-behavior:contain}
+.mob .mtitle small{font-size:11px;letter-spacing:.14em}
+.mob .mtitle h1{font-size:clamp(34px,11vw,46px);margin:4px 0 2px}
+.mob .mtitle p{font-size:13px;margin-bottom:10px}
+.mob .mprog{gap:4px;margin-bottom:10px}.mob .mprog li{font-size:11px;padding:2px 7px 2px 3px}
+.mob .mbtns{grid-template-columns:1fr 1fr;gap:6px}
+.mob .mb{padding:8px 8px;border-radius:8px}
+.mob .mb.main{grid-column:1/-1;padding:12px 10px}
+.mob .mb.main strong{font-size:21px}.mob .mb.main span{font-size:12px}
+.mob .mb.small{display:flex;flex-direction:column;justify-content:center;min-height:54px}
+.mob .mb.small strong{font-size:14px}.mob .mb.small span{font-size:11px;line-height:1.2}
+.mob .mnote{font-size:11px;margin-top:10px}
+.mob .mcred{display:inline;margin-left:4px;border:0;background:none;padding:0;color:#6b4f2a;font:inherit;text-decoration:underline}
+.mob .mnote .credits{display:none}
+.mob .mpanel.showcred .mnote .credits{display:block;margin-top:6px}
+@media (orientation:landscape){
+  .mob .mpanel{width:min(760px,94vw);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-areas:"t b" "p b" "n b";column-gap:18px;align-items:center;text-align:center;padding:14px 18px}
+  .mob .mtitle{grid-area:t}.mob .mprog{grid-area:p;margin:0}.mob .mbtns{grid-area:b}.mob .mnote{grid-area:n;align-self:end}
+  .mob .mtitle h1{font-size:clamp(30px,6vw,44px)}
+}
+/* pencereler: tam ekran sayfa; başlık üstte, içerik kayar, düğmeler altta sabit */
+.mob .modal{padding:0;place-items:stretch}
+.mob .box,.mob .box.wide,.mob .box.story{max-width:none;width:100%;height:100dvh;max-height:none;border-radius:0;border-top-width:4px;overscroll-behavior:contain;
+  padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left))}
+.mob .box h2{font-size:24px}
+.mob .box .when{font-size:12px;margin-bottom:8px}
+.mob .box p{font-size:14px}
+.mob .box>.opts,.mob .box>.opts.two,.mob .box>.opts.three{position:sticky;bottom:0;z-index:2;margin:10px calc(-1 * max(14px,env(safe-area-inset-right))) 0;
+  padding:8px max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -8px 16px -10px rgba(0,0,0,.35);
+  grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:6px}
+.mob .box>.opts .opt{padding:7px 10px;min-height:44px}
+.mob .box>.opts .opt strong{font-size:15px}.mob .box>.opts .opt span{font-size:11px;line-height:1.2;display:block}
+/* karar penceresinde seçenekler çok ve açıklamalı: alt alta */
+.mob .box>.opts:not(.two):not(.three){grid-auto-flow:row;grid-template-columns:minmax(0,1fr)}
+/* cephe seçimi: fareye özgü bilgiler gizli, harita küçük, cepheler kompakt */
+.mob .box .keys,.mob .box .how li:first-child{display:none}
+.mob .box .how{font-size:13px;margin:8px 0 0;padding-left:18px}
+.mob .pick{grid-template-columns:minmax(0,1fr);gap:8px}
+.mob .ov{max-height:30vh;width:auto;max-width:100%;margin:0 auto}
+.mob .fcards{grid-template-columns:1fr 1fr;gap:6px}
+.mob .fc{padding:6px 9px;min-height:0}
+.mob .fc strong{font-size:15px}.mob .fc strong em{width:19px;height:19px;font-size:11px;margin-right:5px}
+.mob .fc span{font-size:11px;line-height:1.25;display:block}
+.mob .fc .lock{font-size:9px;margin-left:4px}
+.mob .fcards>p{grid-column:1/-1;margin:2px 0 0}
+.mob .box .blurb{font-size:13px;line-height:1.4}.mob .box .meta{font-size:12px}
+@media (orientation:landscape){
+  .mob .pick{grid-template-columns:minmax(0,.9fr) minmax(0,1fr);align-items:start}
+  .mob .ov{max-height:calc(100dvh - 150px)}
+  .mob .box .when{margin-bottom:6px}
+  .mob .box h2{font-size:20px}
+}
+/* karar: portre küçük; oyun sonu: istatistikler sık */
+.mob .dec{grid-template-columns:auto minmax(0,1fr);gap:10px}.mob .dec img{width:56px}
+.mob .endgrid{grid-template-columns:minmax(0,1fr)}.mob .endgrid .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.mob .stats div{padding:4px}.mob .stats b{font-size:18px}.mob .stats small{font-size:11px}
+/* rehber: tam ekran, portre küçük */
+.mob .guide{place-items:stretch}
+.mob .gbox{width:100%;max-height:none;height:100dvh;border-radius:0;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));gap:10px}
+.mob .gside{flex:none}.mob .gside canvas{width:64px;height:72px}
+.mob .gmain{padding:12px 14px 10px}.mob .gmain h2{font-size:20px}
+.mob .gtext{font-size:14px;min-height:0}
+@media (orientation:portrait){.mob .gbox{flex-direction:column;align-items:stretch}.mob .gside{flex-direction:row;justify-content:center}.mob .gmain::before,.mob .gmain::after{display:none}}
+/* kısa pencerede de düğmeler ekranın dibinde; üç düğmeli altlıkta yalnız başlık */
+.mob .box{display:flex;flex-direction:column}.mob .box>*{flex-shrink:0}
+.mob .box>.opts,.mob .box>.opts.two,.mob .box>.opts.three{margin-top:auto}
+.mob .box>.opts.three .opt{text-align:center;display:flex;align-items:center;justify-content:center}
+.mob .box>.opts.three .opt span{display:none}.mob .box>.opts.three .opt strong{font-size:14px;line-height:1.15}
+/* kısa pencereler (karar): tam ekran değil, alttan açılan kart; arkada oyun görünür */
+.mob .box:not(.wide):not(.story){height:auto;max-height:92dvh;align-self:end;border-radius:16px 16px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.45)}
