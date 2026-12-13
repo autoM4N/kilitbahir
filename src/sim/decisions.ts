@@ -2,7 +2,7 @@ import { dist } from './fmath';
 import { rnd } from './rng';
 import { CFG } from './config';
 import { mineLine } from './naval';
-import { log, spawnOurs } from './world';
+import { logM, spawnOurs } from './world';
 import type { Cost, GameState } from './types';
 
 export interface DecisionOpt { label: string; desc: string; cost?: Cost; apply: (st: GameState) => void }
@@ -38,7 +38,7 @@ export const DECISIONS: Record<string, Decision> = {
       { label: 'Kabul et', desc: '5 gün baskın ve bombardıman yok; moral yükselir', apply: st => {
         st.quietUntil = st.day + 5;
         for (const u of st.units) if (!u.side) u.mor = Math.min(100, u.mor + 15);
-        log(st, 'Beyaz bayraklar altında iki taraf ölülerini gömdü. Anlatılana göre askerler siperler arasında sigara ve yiyecek değiş tokuşu yaptı; akşam ateş yeniden başladı.', 'letter', 'Ateşkes günü');
+        logM(st, 'ateskes', {}, 'letter', 'ateskesGunu');
       } },
       { label: 'Reddet', desc: 'Siperlerde hastalık: tüm birimler canlarının %20’sini kaybeder', apply: st => hurtAll(st, .8) },
     ],
@@ -91,7 +91,7 @@ export const DECISIONS: Record<string, Decision> = {
         const f = st.blds.find(b => b.k === 'tabya'); for (const b of st.blds) if (b.k === 'tabya') b.cd = 0;
         if (!f) return; const fx = (f.tx + 1) * 32, fy = (f.ty + 1) * 32;
         const s = st.ships.filter(s => s.k === 'zirhli').sort((a, b) => dist(a.x - fx, a.y - fy) - dist(b.x - fx, b.y - fy))[0];
-        if (s) { s.hp -= 400; st.fx.push({ t: 'shiphit', bx: s.x, by: s.y }); log(st, `${s.name} ağır isabet aldı!`, 'good'); }
+        if (s) { s.hp -= 400; st.fx.push({ t: 'shiphit', bx: s.x, by: s.y }); logM(st, 'agirIsabet', { s: s.name }, 'good'); }
       } },
       { label: 'Vinci onarsınlar', desc: '40 kereste: bütün tabyalar +300 dayanıklılık', cost: { kereste: 40 }, apply: st => { for (const b of st.blds) if (b.k === 'tabya') b.hp = Math.min(CFG.B.tabya.hp, b.hp + 300); } },
     ],

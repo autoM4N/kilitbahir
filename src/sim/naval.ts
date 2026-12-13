@@ -12,7 +12,8 @@ import { FRONTS } from './fronts';
 import { T_SEA } from './map';
 import { rnd } from './rng';
 import { isNight } from './daily';
-import { bRect, canPay, end, log, pay, rdist } from './world';
+import { bRect, canPay, end, logM, pay, rdist } from './world';
+import { M, type MsgArgs, type MsgId } from './msg';
 import type { Building, GameState, Ship, Unit } from './types';
 
 const NAMES = ['Queen Elizabeth', 'Agamemnon', 'Lord Nelson', 'Inflexible', 'Irresistible', 'Ocean', 'Bouvet', 'Suffren', 'Gaulois', 'Charlemagne',
@@ -42,7 +43,7 @@ export function spawnFleet(st: GameState, n: number, k: Ship['k'], push: boolean
   for (let i = 0; i < n; i++) {
     const lane = (rnd(st) - .5) * (k === 'tarak' ? .3 : push ? .7 : .6), C = channel(st, 0);
     let ni = (st.nid * 7 + i * 3) % NAMES.length; for (let j = 0; j < NAMES.length && st.ships.some(o => o.name === NAMES[ni]); j++) ni = (ni + 1) % NAMES.length; // aynı adlı iki gemi olmasın
-    const s: Ship = { id: st.nid++, k, name: k === 'tarak' ? 'Tarak gemisi' : NAMES[ni], x: ((push ? 16 : -1.5) - i * 2.6) * TS, y: C.c + lane * C.half, // 18 Mart taarruz filosu sabah girişi geçmiş, Kumkale açığından başlar
+    const s: Ship = { id: st.nid++, k, name: k === 'tarak' ? M.tarak : NAMES[ni], x: ((push ? 16 : -1.5) - i * 2.6) * TS, y: C.c + lane * C.half, // 18 Mart taarruz filosu sabah girişi geçmiş, Kumkale açığından başlar
       hp: CFG.SHIP[k].hp, cd: 20 + i * 7, lane, push, stay: 0, back: false };
     st.ships.push(s);
   }
@@ -64,7 +65,7 @@ export function tickShips(st: GameState) {
     // gövde payı: gemi kıyıya taşmasın diye kanal kenarından bu kadar içeride kalır
     const marg = s.k === 'zirhli' ? 30 : 20;
     // ağır hasar alan taarruz gemisi geri döner
-    if (s.push && !s.back && s.hp < D.hp * .35) { s.back = true; log(st, `${s.name} ağır yaralı, geri dönüyor.`, 'good'); }
+    if (s.push && !s.back && s.hp < D.hp * .35) { s.back = true; logM(st, 'geriDonuyor', { s: s.name }, 'good'); }
     if (s.back) s.lane = Math.min(.8, s.lane + .04); // dönerken sancağa, Erenköy Koyu’na (güneye) sapar
     // rota: gidilecek yöndeki sütunların kanal ortasına göre (kanal daralıp kaydığında gemi önceden döner)
     const ahead = s.back ? col - 2 : col + 2, L = channel(st, ahead, marg), ty = L.c + s.lane * L.half, spd = D.spd * (s.push ? 1.15 : 1);
@@ -87,7 +88,7 @@ export function tickShips(st: GameState) {
     st.mines = st.mines.filter(m => {
       if (dist(m.x - s.x, m.y - s.y) >= CFG.MINE_R) return true;
       s.hp -= s.k === 'tarak' ? 999 : CFG.MINE_DMG; s.hitBy = 0; st.fx.push({ t: 'mine', bx: m.x, by: m.y }); // mayının batırdığı tabyaya yazılmaz
-      if (s.k === 'zirhli') log(st, `${s.name} mayına çarptı!`, 'good');
+      if (s.k === 'zirhli') logM(st, 'mayinaCarpti', { s: s.name }, 'good');
       return false;
     });
     // ateş: gündüz en yakın tabya ya da binaya, menzildeyse Nusret’e
@@ -104,11 +105,11 @@ export function tickShips(st: GameState) {
   }
   // batan, geçen ve dönüp çıkan gemiler
   st.ships = st.ships.filter(s => {
-    if (s.hp <= 0) { st.stats.kills++; credit(st, s); st.fx.push({ t: 'sink', bx: s.x, by: s.y, k: s.k }); if (s.k === 'zirhli') log(st, `${s.name} battı!`, 'good'); return false; }
+    if (s.hp <= 0) { st.stats.kills++; credit(st, s); st.fx.push({ t: 'sink', bx: s.x, by: s.y, k: s.k }); if (s.k === 'zirhli') logM(st, 'batti', { s: s.name }, 'good'); return false; }
     if (s.x > CFG.PASS_COL * TS) {
       st.passed++; st.stats.escaped++; st.fx.push({ t: 'pass', bx: s.x, by: s.y });
-      log(st, `${s.name} dar boğazı geçti!`, 'bad');
-      if (st.passed >= F.naval!.passLimit) end(st, 'lost', 'Müttefik donanması Çanakkale Boğazı’nı geçti; Marmara ve İstanbul yolu açıldı.');
+      logM(st, 'gecti', { s: s.name }, 'bad');
+      if (st.passed >= F.naval!.passLimit) end(st, 'lost', M.bogazGecildi);
       return false;
     }
     if (s.back && s.x < -3 * TS) return false;
@@ -132,7 +133,7 @@ function credit(st: GameState, s: Ship) {
   if (tabyaLv(b) < L.range.length && b.xp >= L.xp[tabyaLv(b)]) {
     b.lv = tabyaLv(b) + 1;
     const R = bRect(b); st.fx.push({ t: 'built', bx: (R.x0 + R.x1) / 2, by: (R.y0 + R.y1) / 2 });
-    log(st, `Tabya tecrübe kazandı (${b.xp} gemi batırdı): artık ${b.lv}. seviye, menzili ${Math.round(tabyaRange(b) / TS)} kare.`, 'good');
+    logM(st, 'tabyaTecrube', { xp: b.xp, lv: b.lv, n: Math.round(tabyaRange(b) / TS) }, 'good');
   }
 }
 
@@ -141,7 +142,7 @@ export function upgradeTabya(st: GameState, b: Building) {
   const c = b.k === 'tabya' && b.done ? tabyaNext(b) : null; if (!c || !canPay(st, c)) return false;
   pay(st, c); b.lv = tabyaLv(b) + 1; b.hp = Math.min(CFG.B.tabya.hp, b.hp + 300);
   const R = bRect(b); st.fx.push({ t: 'built', bx: (R.x0 + R.x1) / 2, by: (R.y0 + R.y1) / 2 });
-  log(st, `Tabya ${b.lv}. seviyeye yükseltildi: menzili ${Math.round(tabyaRange(b) / TS)} kare.`, 'good');
+  logM(st, 'tabyaYukseldi', { lv: b.lv, n: Math.round(tabyaRange(b) / TS) }, 'good');
   return true;
 }
 
@@ -170,12 +171,12 @@ export function tickNusret(st: GameState, u: Unit) {
 /** Mayın dök: gece, denizde, yakında başka mayın yokken; mayın başına cephane. */
 export function layMine(st: GameState, u: Unit) {
   // neden dökülemediğini söyle (günde bir kez, telgraf kalabalığı olmasın)
-  const no = (why: string) => { if (!st.flags['mw' + st.day]) log(st, why, 'warn'); st.flags['mw' + st.day] = true; return false; };
-  if (!isNight(st)) return no('Nusret gündüz mayın dökemez: düşman gözcüleri görür. Mayın hattının başında geceyi bekle.');
-  if (!isSea(st, u.x, u.y)) return no('Nusret burada mayın dökemez: açık denizde olmalı.');
-  if (st.mines.length >= CFG.MINE_MAX) return no(`Mayın stoku bitti: Boğaz’da en çok ${CFG.MINE_MAX} mayın olabilir.`);
-  if (st.res.cephane < CFG.MINE_COST) return no(`Mayın için cephane yetmiyor: mayın başına ${CFG.MINE_COST} cephane gerekir.`);
-  if (st.mines.some(m => dist(m.x - u.x, m.y - u.y) < 40)) return no('Burada zaten mayın var: Nusret’i biraz ilerlet, sonra yeniden N.');
+  const no = (why: MsgId, a: MsgArgs = {}) => { if (!st.flags['mw' + st.day]) logM(st, why, a, 'warn'); st.flags['mw' + st.day] = true; return false; };
+  if (!isNight(st)) return no('mayinGunduz');
+  if (!isSea(st, u.x, u.y)) return no('mayinKara');
+  if (st.mines.length >= CFG.MINE_MAX) return no('mayinStok', { n: CFG.MINE_MAX });
+  if (st.res.cephane < CFG.MINE_COST) return no('mayinCephane', { n: CFG.MINE_COST });
+  if (st.mines.some(m => dist(m.x - u.x, m.y - u.y) < 40)) return no('mayinVar');
   st.res.cephane -= CFG.MINE_COST;
   st.mines.push({ id: st.nid++, x: u.x, y: u.y + 6 });
   st.fx.push({ t: 'splash', bx: u.x, by: u.y + 6 });

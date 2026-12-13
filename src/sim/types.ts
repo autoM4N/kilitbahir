@@ -84,7 +84,8 @@ export interface Fx { t: FxKind; ax?: number; ay?: number; bx: number; by: numbe
 
 /** Düşman gemisi: zırhlı (bombardıman, geçmeye çalışır) ya da tarak (mayın tarama gemisi). */
 export interface Ship { id: number; k: 'zirhli' | 'tarak'; name: string; x: number; y: number; hp: number; cd: number; lane: number; push: boolean; stay: number; back: boolean; hitBy?: number /* son isabet eden tabya */ }
-export interface LogEntry { day: number; text: string; kind: 'info' | 'warn' | 'bad' | 'good' | 'letter'; from?: string; p?: Side /* PvP: yalnızca bu oyuncuya ait */ }
+/** text: Türkçesi. m/a: msg.ts’teki kalıp ve değişkenleri (istemci bunlardan çevirir). */
+export interface LogEntry { day: number; text: string; kind: 'info' | 'warn' | 'bad' | 'good' | 'letter'; from?: string; p?: Side /* PvP: yalnızca bu oyuncuya ait */; m?: string; a?: Record<string, string | number> }
 
 export interface Spawn { k: EnemyKind; beach: number; x: number; y: number; at: number }
 

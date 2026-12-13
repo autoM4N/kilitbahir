@@ -130,6 +130,7 @@ export function showMenu(save: SaveInfo | null, on: MenuActions) {
     <label class="mb small mlang"><strong>${t('menu.lang')}</strong><select id="mlang" aria-label="${t('menu.lang')}">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}"${k === lang() ? ' selected' : ''}>${v.name}</option>`).join('')}</select></label>`;
   ($('mlang') as HTMLSelectElement).onchange = e => { const v = (e.target as HTMLSelectElement).value; if (isLang(v) && v !== lang()) setLang(v); };
   $('mprog').innerHTML = medals;
+  for (const b of $('mbtns').querySelectorAll<HTMLElement>('.mb')) { const s = b.querySelector('span'); if (s) b.title = s.textContent ?? ''; } // tek satıra sığmayan alt yazının tamamı
   $('mbtns').onclick = e => {
     const b = (e.target as Element).closest('[data-m]') as HTMLElement | null; if (!b) return;
     const m = b.dataset.m;

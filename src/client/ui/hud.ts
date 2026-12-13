@@ -1,6 +1,6 @@
-import { CFG, FRONTS, buildableFor, RES_NAME, TS, bById, bSide, resOf, canPay, damaged, isNight, rainAt, reachable, repairLeft, nById, popCap, popUsed, type BuildingKind, type NodeKind, type OurUnitKind, type ResKind, type Unit } from '../../sim';
+import { CFG, FRONTS, M, buildableFor, RES_NAME, TS, bById, bSide, resOf, canPay, damaged, isNight, rainAt, reachable, repairLeft, nById, popCap, popUsed, type BuildingKind, type NodeKind, type OurUnitKind, type ResKind, type Unit } from '../../sim';
 import { dateOf, esc, rumiOf, type ClientState } from '../state';
-import { bDesc, bName, bShort, fName, nDesc, nName, rName, t, uDesc, uName } from '../names';
+import { bDesc, bName, bShort, fName, logText, nDesc, nName, rName, sx, t, uDesc, uName } from '../names';
 import type { OurUnitDef } from '../../sim/config';
 import { icon } from './icons';
 import { tabyaLv, tabyaNext, tabyaRange } from '../../sim/naval';
@@ -150,8 +150,8 @@ export class Hud {
     if (st.log.length !== this.logN || st.log.length === 80) {
       this.logN = st.log.length;
       $('log').innerHTML = st.log.filter(l => l.p === undefined || l.p === cs.me).slice(-40).reverse().map(l => l.kind === 'letter'
-        ? `<p class="letter"><time>${dateOf(F.start, l.day, true)}</time><b>✉ ${esc(l.from ?? t('log.letter'))}</b>${esc(l.text)}${l.from === 'Ateşkes günü' ? '' : `<em>${t('log.letterNote')}</em>`}</p>`
-        : `<p class="${l.kind}"><time>${dateOf(F.start, l.day, true)}</time>${l.from ? `<b class="tel">${esc(l.from)}:</b> ` : ''}${esc(l.text)}</p>`).join('');
+        ? `<p class="letter"><time>${dateOf(F.start, l.day, true)}</time><b>✉ ${esc(l.from ? sx(l.from) : t('log.letter'))}</b>${esc(logText(l))}${l.from === M.ateskesGunu ? '' : `<em>${t('log.letterNote')}</em>`}</p>`
+        : `<p class="${l.kind}"><time>${dateOf(F.start, l.day, true)}</time>${l.from ? `<b class="tel">${esc(sx(l.from))}:</b> ` : ''}${esc(logText(l))}</p>`).join('');
     }
   }
   reset() { this.sigS = this.sigC = ''; this.logN = -1; }

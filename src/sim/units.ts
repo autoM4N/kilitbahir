@@ -1,11 +1,11 @@
 import { dist } from './fmath';
-import { CFG, RES_NAME, TS, type OurUnitDef } from './config';
+import { CFG, TS, type OurUnitDef } from './config';
 import { T_HILL } from './map';
 import { fireTabya } from './naval';
 import { approach, follow, moveToward, pathToPoint, pathToRect } from './path';
 import { rnd } from './rng';
 import { FRONTS } from './fronts';
-import { addNode, bById, bRect, bSide, byId, canPay, damaged, damageUnit, freeAround, hq, hungry, isAI, logP, mkUnit, nById, nRect, pay, popCap, popUsed, rdist, repairFull, repairRate, resOf, unitDef } from './world';
+import { addNode, bById, bRect, bSide, byId, canPay, damaged, damageUnit, freeAround, hq, hungry, isAI, logPM, mkUnit, msgTR, nById, nRect, pay, popCap, popUsed, rdist, repairFull, repairRate, resOf, unitDef } from './world';
 import type { Building, Cost, GameState, ResKind, ResNode, Side, Unit } from './types';
 
 /** İşçinin yükünü bırakacağı, kendi tarafının en yakın bitmiş depo ya da karargâhı (kuş uçuşu). */
@@ -87,7 +87,7 @@ export function tickWorker(st: GameState, u: Unit) {
         if (B.hp - b.hp < 1) b.hp = B.hp; // inşaatta biriken kayan nokta artığını sil (799.9999… değil 800)
         if (b.k === 'tarla') addNode(st, 'tarla', b.tx, b.ty, b.id);
         st.fx.push({ t: 'built', bx: (R.x0 + R.x1) / 2, by: (R.y0 + R.y1) / 2, side: u.side }); if (!u.side) st.stats.built++; if (st.pst) st.pst.built[u.side]++;
-        logP(st, u.side, `${B.name} tamamlandı.`, 'good');
+        logPM(st, u.side, 'tamamlandi', { b: b.k }, 'good');
       }
       return;
     }
@@ -103,15 +103,15 @@ export function tickWorker(st: GameState, u: Unit) {
       const add = Math.min(B.hp - b.hp, repairRate(b)), full = repairFull(b), c: Cost = {};
       for (const k in full) c[k as keyof Cost] = full[k as keyof Cost]! * add / B.hp;
       if (!canPay(st, c, u.side)) {
-        const r = resOf(st, u.side), msg = `${B.name} tamiri durdu: ${(Object.keys(c) as ResKind[]).filter(k => r[k] < c[k]!).map(k => RES_NAME[k]).join(' ve ')} yetmiyor.`;
-        if (st.log[st.log.length - 1]?.text !== msg) logP(st, u.side, msg, 'warn');
+        const r = resOf(st, u.side), a = { b: b.k, r: (Object.keys(c) as ResKind[]).filter(k => r[k] < c[k]!).join(',') };
+        if (st.log[st.log.length - 1]?.text !== msgTR('tamirDurdu', a)) logPM(st, u.side, 'tamirDurdu', a, 'warn');
         u.s = 'idle'; u.path = []; return;
       }
       pay(st, c, u.side); b.hp += add;
       if (st.t % 6 === u.id % 6) { u.act = 'build'; u.actT = st.t; st.fx.push({ t: 'hammer', bx: u.x, by: u.y }); }
       if (b.hp >= B.hp - 1e-6) {
         b.hp = B.hp; st.fx.push({ t: 'repaired', bx: (R.x0 + R.x1) / 2, by: (R.y0 + R.y1) / 2 });
-        logP(st, u.side, `${B.name} onarıldı.`, 'good'); back();
+        logPM(st, u.side, 'onarildi', { b: b.k }, 'good'); back();
       }
       return;
     }

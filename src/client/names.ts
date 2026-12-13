@@ -1,6 +1,6 @@
 // Oyundaki adların çevirisi: birim, bina, kaynak, cephe. Simülasyondaki Türkçe adlar (config.ts, fronts.ts) yedek olarak kalır.
-import { CFG, FRONTS, type BuildingKind, type FrontId, type NodeKind, type ResKind, type UnitKind } from '../sim';
-import { t, tk } from '../i18n';
+import { CFG, FRONTS, M, type BuildingKind, type FrontId, type LogEntry, type MsgId, type NodeKind, type ResKind, type UnitKind } from '../sim';
+import { locale, sx, t, tk } from '../i18n';
 
 const U = CFG.U as Record<string, { name: string; desc?: string }>, E = CFG.E as Record<string, { name: string }>;
 export const uName = (k: UnitKind) => tk('u.' + k, U[k]?.name ?? E[k]?.name ?? k);
@@ -21,3 +21,22 @@ export const fBlurb = (id: FrontId) => tk('f.' + id + '.b', FRONTS[id].blurb);
 export const fEpilogue = (id: FrontId) => tk('f.' + id + '.e', FRONTS[id].epilogue);
 /** Harita yer adı: genel adı olanlar çevrilir (Adalar Denizi → Aegean Sea), özel adlar (Conkbayırı) olduğu gibi kalır. */
 export const place = (s: string) => tk('pl.' + s, s);
+
+/** msg.ts kalıbındaki değişkeni seçilen dile çevirir (anlamı adından: msg.ts başındaki not). */
+function arg(n: string, v: string | number): string {
+  if (n === 'b') return bName(v as BuildingKind);
+  if (n === 'r') return new Intl.ListFormat(locale(), { type: 'conjunction' }).format(String(v).split(',').map(k => rName(k as ResKind)));
+  if (n === 'y') return place(String(v));
+  if (typeof v === 'string') return sx(v);
+  return v.toLocaleString(locale());
+}
+/** Telgrafın metni, seçilen dilde. */
+export function logText(e: LogEntry): string {
+  if (e.m && Object.hasOwn(M, e.m)) {
+    const a: Record<string, string> = {};
+    for (const [n, v] of Object.entries(e.a ?? {})) a[n] = arg(n, v);
+    return sx(M[e.m as MsgId], a);
+  }
+  return sx(e.text);
+}
+export { sx };

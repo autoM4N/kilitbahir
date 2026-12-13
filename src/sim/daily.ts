@@ -5,7 +5,8 @@ import { CFG, TS } from './config';
 import { FRONTS } from './fronts';
 import { LETTERS } from './letters';
 import { rnd } from './rng';
-import { bRect, hq, hungry, log, logP, rdist, resOf } from './world';
+import { bRect, hq, hungry, log, logM, logPM, rdist, resOf } from './world';
+import { M } from './msg';
 import type { GameState, Side, Unit } from './types';
 
 /** Oyuncu askeri (yapay zekânın inf/elite birimleri sayılmaz). Tarafı u.side. */
@@ -28,9 +29,9 @@ export function nightLevel(_day: number, frac: number) {
 
 /** Mesajın kimden geldiği: telgraf başlığı gibi görünür. */
 export function senderFor(st: GameState, text = '') {
-  if (/casus|istihbarat/i.test(text)) return 'İstihbarat Şubesi';
-  if (/gözcü/i.test(text)) return 'Gözcü karakolu';
-  return ({ anafartalar: 'Anafartalar Grubu Kumandanlığı', ariburnu: '19. Fırka Karargâhı', seddulbahir: '9. Fırka Karargâhı', bogaz: 'Müstahkem Mevki Kumandanlığı' } as Record<string, string>)[st.front] ?? 'Karargâh';
+  if (/casus|istihbarat/i.test(text)) return M.istihbarat;
+  if (/gözcü/i.test(text)) return M.gozcu;
+  return ({ anafartalar: M.anafartaK, ariburnu: M.firka19, seddulbahir: M.firka9, bogaz: M.mustahkem } as Record<string, string>)[st.front] ?? M.karargah;
 }
 
 /** Her yeni günün başında: tayın dağıt, mektup getir, lağım kazdır. */
@@ -40,8 +41,8 @@ export function daily(st: GameState) {
     let eaters = 0; for (const u of st.units) if (SOLDIER(u) && u.side === side) eaters++;
     const need = Math.ceil(eaters * CFG.RATION), r = resOf(st, side), f = side ? 'hungry1' : 'hungry';
     if (!need) continue;
-    if (r.erzak >= need) { r.erzak -= need; if (st.flags[f]) logP(st, side, 'Tayın yeniden dağıtılabiliyor; askerler doydu.', 'good'); st.flags[f] = false; }
-    else { r.erzak = 0; if (!st.flags[f]) logP(st, side, `Erzak tükendi: ${need} tayın gerekiyordu. Aç askerler daha zayıf vuruşur ve morali düşer!`, 'bad'); st.flags[f] = true; }
+    if (r.erzak >= need) { r.erzak -= need; if (st.flags[f]) logPM(st, side, 'doydu', {}, 'good'); st.flags[f] = false; }
+    else { r.erzak = 0; if (!st.flags[f]) logPM(st, side, 'ac', { n: need }, 'bad'); st.flags[f] = true; }
   }
   if (st.mode) return; // PvP: mektup ve düşman lağımı yok
   // siper mektupları: belli aralıkla, sırayla
@@ -61,7 +62,7 @@ export function daily(st: GameState) {
       const b = pool[Math.floor(rnd(st) * pool.length)], R = bRect(b);
       const x = (R.x0 + R.x1) / 2 + (rnd(st) - .5) * TS, y = R.y1 + TS * .4;
       st.lagim.push({ id: st.nid++, x, y, at: st.t + CFG.LAGIM_DAYS * CFG.DAY, prog: 0 });
-      log(st, `İstihkâm: ${CFG.B[b.k].name} altında kazma sesleri! Düşman lağım kazıyor. Bir işçiyi işaretli yere gönder, ${CFG.LAGIM_DAYS} gün içinde söndürsün.`, 'warn', 'İstihkâm bölüğü');
+      logM(st, 'lagim', { b: b.k, n: CFG.LAGIM_DAYS }, 'warn', 'istihkam');
       st.fx.push({ t: 'alarm', bx: x, by: y });
     }
     st.nextLagim = pool.length ? st.day + CFG.LAGIM_EVERY + Math.floor(rnd(st) * 8) : st.day + 1;
@@ -73,12 +74,12 @@ export function tickLagim(st: GameState) {
   st.lagim = st.lagim.filter(l => {
     let w = 0; for (const u of st.units) if (u.side === 0 && u.k === 'isci' && dist(u.x - l.x, u.y - l.y) < CFG.LAGIM_R) w++;
     if (w) { l.prog += w; if (st.t % 6 === 0) st.fx.push({ t: 'pick', bx: l.x, by: l.y }); }
-    if (l.prog >= CFG.LAGIM_WORK) { st.fx.push({ t: 'defuse', bx: l.x, by: l.y }); log(st, 'Lağım bulundu ve karşı lağımla söndürüldü.', 'good', 'İstihkâm bölüğü'); return false; }
+    if (l.prog >= CFG.LAGIM_WORK) { st.fx.push({ t: 'defuse', bx: l.x, by: l.y }); logM(st, 'lagimSondu', {}, 'good', 'istihkam'); return false; }
     if (st.t < l.at) return true;
     st.fx.push({ t: 'lagim', bx: l.x, by: l.y });
     for (const b of st.blds) if (rdist(l.x, l.y, bRect(b)) < 48) b.hp -= 320;
     for (const u of st.units) if (dist(u.x - l.x, u.y - l.y) < 64) u.hp -= 22;
-    log(st, 'Düşman lağımı patladı!', 'bad');
+    logM(st, 'lagimPatladi', {}, 'bad');
     return false;
   });
 }

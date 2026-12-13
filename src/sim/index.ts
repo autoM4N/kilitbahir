@@ -15,3 +15,4 @@ export { LETTERS } from './letters';
 export { saveGame, loadGame, SAVE_VERSION } from './save';
 export { bRect, nRect, rdist, canPay, canPlace, popUsed, popCap, bById, nById, hq, rebuild, unitDef, damaged, repairLeft, reachable, bSide, resOf, isAI } from './world';
 export { dist, dsin, dcos } from './fmath';
+export { M, type MsgId } from './msg';

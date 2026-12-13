@@ -2,7 +2,7 @@ import { CFG, DECISIONS, FRONTS, FRONT_ORDER, STORIES, canPay, hq, type FrontId,
 import { audio } from '../audio';
 import { sprites } from '../render/sprites';
 import { dateOf, esc } from '../state';
-import { fBlurb, fEpilogue, fName, fSub, place, rName, zorName } from '../names';
+import { fBlurb, fEpilogue, fName, fSub, place, rName, sx, zorName } from '../names';
 import { locale, t, type Key } from '../../i18n';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -167,7 +167,7 @@ export class Modal {
         const stat = (v: number, k: Key | string) => `<div><b>${v}</b><small>${k}</small></div>`;
         box.innerHTML = `<div class="endhead">${sc.medal ? (mUrl ? `<img class="medal ${sc.medal}" src="${mUrl}" alt="${medalName(sc.medal)}">` : medalSvg(sc.medal)) : ''}<div><h2>${won ? t('end.held', { name: fn }) : F.naval ? t('end.passed') : t('end.hqDown')}</h2>
           <div class="when">${t('end.chap', { n: chapterOf(st.front) })} · ${fn} · ${dateOf(F.start, st.day)} · ${sc.medal ? medalName(sc.medal) : t('end.noMedal')} · <b>${t('end.pts', { n: sc.total })}</b></div></div></div>
-          <p>${esc(st.endText ?? '')}</p>
+          <p>${esc(sx(st.endText ?? ''))}</p>
           ${st.flags.tanri ? `<p class="tanrinot">${t('end.tanri')}</p>` : ''}
           ${chart(st)}
           <div class="endgrid">
@@ -186,15 +186,15 @@ export class Modal {
       } else if (key.startsWith('d:story:')) {
         const H = STORIES[st.pending!.slice(6)];
         box.className = 'box story';
-        box.innerHTML = `<div class="skick">${t('sty.kick')}</div><h2>${esc(H.title)}</h2><div class="when">${esc(H.when)} · ${esc(fn)}</div>${H.text.map(p => `<p>${esc(p)}</p>`).join('')}
-          <p class="ssrc"><span class="tag ${H.kind}">${H.kind === 'belge' ? t('sty.doc') : t('sty.lore')}</span> ${esc(H.src)}</p>
+        box.innerHTML = `<div class="skick">${t('sty.kick')}</div><h2>${esc(sx(H.title))}</h2><div class="when">${esc(sx(H.when))} · ${esc(fn)}</div>${H.text.map(p => `<p>${esc(sx(p))}</p>`).join('')}
+          <p class="ssrc"><span class="tag ${H.kind}">${H.kind === 'belge' ? t('sty.doc') : t('sty.lore')}</span> ${esc(sx(H.src))}</p>
           <div class="opts two"><button class="opt main" data-i="0"><strong>${t('sty.cont')}</strong><span>${t('sty.contSub')}</span></button><button class="opt" data-nostory="1"><strong>${t('sty.off')}</strong><span>${t('sty.offSub')}</span></button></div>`;
         audio.play('letter', .7);
       } else {
         const D = DECISIONS[st.pending!];
         const por = sprites.url('portre', 1.4);
-        box.innerHTML = `<div class="dec">${por ? `<figure><img src="${por}" alt=""><figcaption>${t('dec.staff')}</figcaption></figure>` : ''}<div><h2>${D.title}</h2><div class="when">${fn} · ${dateOf(F.start, st.day)}</div><p>${esc(D.text)}</p></div></div>
-          <div class="opts">${D.opts.map((o, i) => `<button class="opt" data-i="${i}"><strong>${o.label}</strong><span>${o.desc}</span></button>`).join('')}</div>`;
+        box.innerHTML = `<div class="dec">${por ? `<figure><img src="${por}" alt=""><figcaption>${t('dec.staff')}</figcaption></figure>` : ''}<div><h2>${esc(sx(D.title))}</h2><div class="when">${fn} · ${dateOf(F.start, st.day)}</div><p>${esc(sx(D.text))}</p></div></div>
+          <div class="opts">${D.opts.map((o, i) => `<button class="opt" data-i="${i}"><strong>${esc(sx(o.label))}</strong><span>${esc(sx(o.desc))}</span></button>`).join('')}</div>`;
       }
     }
     if (key.startsWith('d:') && !key.startsWith('d:story:')) box.querySelectorAll<HTMLButtonElement>('.opt').forEach(b => { const o = DECISIONS[st.pending!].opts[+b.dataset.i!]; b.disabled = !canPay(st, o.cost); });

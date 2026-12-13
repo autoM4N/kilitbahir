@@ -7,10 +7,11 @@ import { buildMap, T_FAR, T_GRASS, T_HILL, T_SAND, T_SEA } from './map';
 import { pathToPoint } from './path';
 import { localRng, rnd } from './rng';
 import { nearestEnemy, tickBuilding, tickEnemy, tickSoldier, tickWorker, separate } from './units';
-import { addBld, addNode, bById, bRect, bSide, byId, canPay, canPlace, damaged, end, hq, isAI, log, logP, reachable, mkUnit, nById, pay, queueWave, rdist, rebuild, refund, resOf, unstick } from './world';
+import { addBld, addNode, bById, bRect, bSide, byId, canPay, canPlace, damaged, end, hq, isAI, log, logM, logPM, reachable, mkUnit, nById, pay, queueWave, rdist, rebuild, refund, resOf, unstick } from './world';
 import { nodeFor } from './units';
 import { fireTabya, layMine, spawnFleet, tickNusret, tickShips, upgradeTabya } from './naval';
 import { BUILDABLE, BUILDABLE_NAVAL } from './config';
+import { M } from './msg';
 import { daily, isNight, moraleEvent, senderFor, tickLagim, tickMorale } from './daily';
 import { tanri, tanriTick } from './tanri';
 import type { Command, FrontId, GameState, Side, Zorluk } from './types';
@@ -118,7 +119,7 @@ function runScript(st: GameState) {
   while (st.si < F.script.length && F.script[st.si].d <= st.day && !st.pending && st.status === 'play') {
     const ev = F.script[st.si++];
     if (ev.type === 'msg') log(st, ev.text, 'info', ev.from ?? senderFor(st, ev.text));
-    else if (ev.type === 'fleet') { if (ev.msg) log(st, ev.msg, 'warn', 'Gözcü karakolu'); spawnFleet(st, Math.max(1, ev.n + CFG.ZOR.fleet[st.zor]), ev.k, !!ev.push); }
+    else if (ev.type === 'fleet') { if (ev.msg) log(st, ev.msg, 'warn', M.gozcu); spawnFleet(st, Math.max(1, ev.n + CFG.ZOR.fleet[st.zor]), ev.k, !!ev.push); }
     else if (ev.type === 'letter') { log(st, ev.text, 'letter', ev.from); st.fx.push({ t: 'letter', bx: 0, by: 0 }); }
     else if (ev.type === 'wave') { if (ev.msg) log(st, ev.msg, 'warn'); queueWave(st, ev.b, ev.n, ev.e ?? 0); }
     else if (ev.type === 'decision') st.pending = ev.id;
@@ -154,7 +155,7 @@ function newDay(st: GameState) {
   if (st.bomb && st.bomb.day <= st.day) {
     if (st.day > st.quietUntil) {
       for (let i = 0; i < 8; i++) st.shells.push({ x: st.bomb.x + (rnd(st) - .5) * 150, y: st.bomb.y + (rnd(st) - .5) * 150, at: st.t + i * 3 });
-      log(st, 'Donanma bombardımanı başladı!', 'bad');
+      logM(st, 'bombardiman', {}, 'bad');
     }
     st.bomb = null;
   }
@@ -165,7 +166,7 @@ function newDay(st: GameState) {
     if (pts.length) {
       const p = pts[Math.floor(rnd(st) * pts.length)];
       st.bomb = { x: p.x, y: p.y, day: st.day + 1 };
-      log(st, 'Gözcü: düşman zırhlıları menzile girdi. Yarın haritada işaretli bölge bombalanacak, birliklerini çek!', 'warn');
+      logM(st, 'bombaUyari', {}, 'warn');
       st.fx.push({ t: 'alarm', bx: p.x, by: p.y });
     }
     st.nextBomb = st.day + 10 + Math.floor(rnd(st) * 8);
@@ -174,10 +175,10 @@ function newDay(st: GameState) {
   if (st.day >= st.nextRaid && !isNight(st) && st.day > st.quietUntil && st.day < F.raidUntil && !st.flags.tahliye) {
     const bs = F.raidBeaches(st.day), b = bs[Math.floor(rnd(st) * bs.length)], k = st.day - F.landingDay;
     queueWave(st, b, 2 + Math.floor(k / 32), Math.floor(k / 90));
-    log(st, `${F.beaches[b].name}: düşman baskın birlikleri karaya çıkıyor.`, 'warn');
+    logM(st, 'baskin', { y: F.beaches[b].name }, 'warn');
     st.nextRaid = st.day + CFG.ZOR.raidGap[st.zor] + Math.floor(rnd(st) * 5); // her gün şafakla başladığından baskınlar artık geceye takılıp ertelenmez
   }
-  st.extra = st.extra.filter(x => { if (x.d <= st.day) { queueWave(st, x.beach, x.n, x.e); log(st, `${F.beaches[x.beach].name}: düşman yeniden yükleniyor!`, 'warn'); return false; } return true; });
+  st.extra = st.extra.filter(x => { if (x.d <= st.day) { queueWave(st, x.beach, x.n, x.e); logM(st, 'yeniden', { y: F.beaches[x.beach].name }, 'warn'); return false; } return true; });
   runScript(st);
 }
 
@@ -187,13 +188,13 @@ export function applyCmd(st: GameState, c: Command) {
   if (pvp && (c.t === 'decide' || c.t === 'tanri')) return; // düelloda karar penceresi ve hile yok
   if (c.t === 'decide') {
     if (st.pending?.startsWith('story:')) { // hikâye: hangi düğme olursa olsun kapanır, telgraflara başlığı düşer
-      const S = STORIES[st.pending.slice(6)]; if (S) log(st, `${S.title} (${S.when})`, 'info', 'Cepheden hikâye');
+      const S = STORIES[st.pending.slice(6)]; if (S) logM(st, 'hikayeBasligi', { t: S.title, w: S.when }, 'info', 'hikaye');
       st.pending = null; runScript(st); return;
     }
     const D = st.pending ? DECISIONS[st.pending] : undefined; if (!D) return;
     const o = D.opts[c.i]; if (!o || !canPay(st, o.cost)) return;
     pay(st, o.cost); o.apply(st); D.after?.(st);
-    log(st, `${D.title}: ${o.label}.`); st.pending = null; runScript(st); return;
+    logM(st, 'karar', { t: D.title, o: o.label }); st.pending = null; runScript(st); return;
   }
   if (st.status !== 'play' || st.pending) return;
   // sahiplik: oyuncu yalnızca kendi birimine ve binasına emir verebilir
@@ -243,7 +244,7 @@ export function applyCmd(st: GameState, c: Command) {
       const b = myB(c.bid); if (!b || !damaged(b)) break;
       const ws = own.filter(u => u.k === 'isci'); if (!ws.length) break;
       if (st.dirty) rebuild(st);
-      if (!reachable(st, b)) { logP(st, me, `${CFG.B[b.k].name}: işçiler oraya ulaşamıyor.`, 'warn'); break; }
+      if (!reachable(st, b)) { logPM(st, me, 'ulasamiyor', { b: b.k }, 'warn'); break; }
       for (const u of ws) { u.s = 'repair'; u.bid = b.id; u.path = []; u.re = 0; }
       break;
     }
@@ -278,7 +279,7 @@ export function applyCmd(st: GameState, c: Command) {
       const R = bRect(b); st.fx.push({ t: 'demolish', bx: (R.x0 + R.x1) / 2, by: (R.y0 + R.y1) / 2 });
       st.blds.splice(st.blds.indexOf(b), 1);
       const n = st.nodes.find(n => n.bid === b.id); if (n) st.nodes.splice(st.nodes.indexOf(n), 1);
-      rebuild(st); logP(st, me, `${D.name} yıkıldı (${b.done ? 'yarı malzeme' : 'tüm malzeme'} geri alındı).`); break;
+      rebuild(st); logPM(st, me, b.done ? 'yikildiYari' : 'yikildiTum', { b: b.k }); break;
     }
   }
 }
@@ -292,7 +293,7 @@ export function step(st: GameState, cmds: Command[]) {
   st.t++;
   if (st.t % CFG.DAY === 0) { st.day++; newDay(st); if (st.status !== 'play' || st.pending) return; }
   // ilk gece bir kez anlatılır: her günün sonu gecedir
-  if (!st.flags.firstNight && isNight(st)) { st.flags.firstNight = true; log(st, 'Gece çöktü. Donanma ateşi kesti, görüş azaldı. Her günün sonu gecedir; şafakla yeni gün başlar.', 'info', 'Gözcü karakolu'); }
+  if (!st.flags.firstNight && isNight(st)) { st.flags.firstNight = true; logM(st, 'gece', {}, 'info', 'gozcu'); }
   st.spawns = st.spawns.filter(s => { if (s.at <= st.t) { mkUnit(st, s.k, 1, s.x, s.y); return false; } return true; });
   st.shells = st.shells.filter(s => {
     if (s.at > st.t) return true;
@@ -329,9 +330,9 @@ export function step(st: GameState, cmds: Command[]) {
     if (b.k === 'karargah' && st.mode) {
       // düello: karargâhı düşen kaybeder (status oyuncu 0’ın gözünden)
       const win: Side = side ? 0 : 1;
-      end(st, win ? 'lost' : 'won', `${win ? 'Doğu' : 'Batı'} kuvvetleri karşı karargâhı düşürdü.`); st.winner = win;
-    } else if (b.k === 'karargah') end(st, 'lost', 'Karargâh düştü. Cephe komutası dağıldı ve düşman Boğaz’a doğru ilerliyor.');
-    else { logP(st, side, `${CFG.B[b.k].name} düşman ateşiyle yıkıldı!`, 'bad'); if (!side) st.stats.bldLost++; }
+      end(st, win ? 'lost' : 'won', M[win ? 'dogu' : 'bati']); st.winner = win;
+    } else if (b.k === 'karargah') end(st, 'lost', M.karargahDustu);
+    else { logPM(st, side, 'ateslaYikildi', { b: b.k }, 'bad'); if (!side) st.stats.bldLost++; }
   }
 }
 

@@ -10,7 +10,7 @@ import { Fog } from './fog';
 import { topShip } from './ships';
 import { drawDebug } from './debug';
 import { BAKED_FLAG, medFlag, natFlag, natOf } from '../nations';
-import { t as tr } from '../../i18n';
+import { sx, t as tr } from '../../i18n';
 
 interface Particle extends Fx { born: number }
 interface Corpse { x: number; y: number; k: UnitKind; side: 0 | 1; born: number }
@@ -246,7 +246,7 @@ export class Renderer {
     c.fillStyle = 'rgba(0,25,40,.25)'; c.beginPath(); c.ellipse(s.x + 3, s.y + len * .12, len * .48, len * .07, 0, 0, 7); c.fill();
     if (!sprites.draw(c, z ? (s.id % 2 ? 'gemi2' : 'gemi4') : 'gemi3', s.x, s.y + len * .2 + bob, len, east)) topShip(c, s.x, s.y, len * .7, east ? 0 : Math.PI, s.k, now, s.id, moving);
     hpBar(c, s.x, s.y - len * .36, z ? 40 : 22, s.hp / CFG.SHIP[s.k].hp);
-    if (z && this.cs.cam.z >= .8) { c.font = 'italic 600 11px "Source Sans 3", sans-serif'; c.textAlign = 'center'; c.fillStyle = 'rgba(240,240,250,.85)'; c.fillText(s.name, s.x, s.y + len * .26); }
+    if (z && this.cs.cam.z >= .8) { c.font = 'italic 600 11px "Source Sans 3", sans-serif'; c.textAlign = 'center'; c.fillStyle = 'rgba(240,240,250,.85)'; c.fillText(sx(s.name), s.x, s.y + len * .26); }
     if (s.back && Math.sin(now / 200) > 0) { c.fillStyle = 'rgba(120,120,120,.4)'; c.beginPath(); c.arc(s.x - back * len * .1, s.y - len * .3, 6, 0, 7); c.fill(); }
   }
   /** Yağmur: gri örtü, rüzgârla eğik düşen damlalar (ekrandaki görünür alana), denizde halkalar. */

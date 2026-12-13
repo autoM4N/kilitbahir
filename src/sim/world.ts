@@ -1,8 +1,9 @@
 import { dist } from './fmath';
-import { CFG, TS } from './config';
+import { CFG, RES_NAME, TS } from './config';
 import { T_SEA, T_FAR, T_SAND } from './map';
 import { FRONTS } from './fronts';
 import { rnd } from './rng';
+import { M, type MsgArgs, type MsgId } from './msg';
 import type { Building, BuildingKind, Cost, EnemyKind, GameState, LogEntry, NodeKind, OurUnitKind, Pt, Res, ResNode, Side, Unit, UnitKind } from './types';
 
 export interface Rect { x0: number; y0: number; x1: number; y1: number }
@@ -33,6 +34,28 @@ export function logP(st: GameState, side: Side, text: string, kind: LogEntry['ki
   if (!st.mode) { log(st, text, kind); return; }
   st.log.push({ day: st.day, text, kind, p: side }); if (st.log.length > 80) st.log.shift();
 }
+/** Kalıbın Türkçesi: b → bina adı, r → kaynak adları, öteki değişkenler olduğu gibi. */
+export function msgTR(id: MsgId, a: MsgArgs = {}) {
+  return M[id].replace(/\{(\w+)\}/g, (m, n: string) => {
+    const v = a[n]; if (v === undefined) return m;
+    if (n === 'b') return CFG.B[v as BuildingKind].name;
+    if (n === 'r') return String(v).split(',').map(k => RES_NAME[k as keyof typeof RES_NAME]).join(' ve ');
+    return String(v);
+  });
+}
+/** msg.ts kalıbından telgraf (herkese). */
+export function logM(st: GameState, id: MsgId, a: MsgArgs = {}, kind: LogEntry['kind'] = 'info', from?: MsgId) {
+  const e: LogEntry = { day: st.day, text: msgTR(id, a), kind, m: id };
+  if (Object.keys(a).length) e.a = a;
+  if (from) e.from = M[from];
+  st.log.push(e); if (st.log.length > 80) st.log.shift();
+}
+/** msg.ts kalıbından bir oyuncuya telgraf (PvP’de yalnızca ona). */
+export function logPM(st: GameState, side: Side, id: MsgId, a: MsgArgs = {}, kind: LogEntry['kind'] = 'info') {
+  logM(st, id, a, kind);
+  if (st.mode) st.log[st.log.length - 1].p = side;
+}
+/** text: senaryo metni ya da msgTR(...) ile kalıbın Türkçesi; istemci çevirir. */
 export function end(st: GameState, r: 'won' | 'lost', text: string) { if (st.status !== 'play') return; st.status = r; st.endText = text; }
 
 export function popUsed(st: GameState, side: Side = 0) { let n = 0; for (const u of st.units) if (u.side === side && !isAI(u)) n++; return n; }

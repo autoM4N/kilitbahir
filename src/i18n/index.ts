@@ -25,8 +25,10 @@ export const isLang = (s: unknown): s is Lang => typeof s === 'string' && Object
 
 const STORE = 'canakkale1915-dil';
 const packs = import.meta.glob<{ default: Partial<Dict> }>('./lang/*.ts');
+const simPacks = import.meta.glob<{ default: Record<string, string> }>('./sim/*.ts');
 let cur: Lang = 'tr';
 let dict: Partial<Dict> = {};
+let simDict: Record<string, string> = {};
 
 /** Şu anki dil. */
 export const lang = () => cur;
@@ -42,7 +44,10 @@ function pick(): Lang {
 /** Dili yükler (oyun başlamadan önce bir kez). */
 export async function initLang(l: Lang = pick()) {
   cur = l;
-  if (l !== 'tr') { const p = packs[`./lang/${l}.ts`]; dict = p ? (await p()).default : {}; }
+  if (l !== 'tr') {
+    const p = packs[`./lang/${l}.ts`], q = simPacks[`./sim/${l}.ts`];
+    [dict, simDict] = await Promise.all([p ? p().then(m => m.default) : {}, q ? q().then(m => m.default) : {}]);
+  }
   document.documentElement.lang = l;
   document.documentElement.dir = LANGS[l].rtl ? 'rtl' : 'ltr';
 }
@@ -75,4 +80,22 @@ export function applyI18n(root: ParentNode = document) {
   for (const el of root.querySelectorAll<HTMLElement>('[data-i18n-title]')) el.title = t(el.dataset.i18nTitle as Key);
   for (const el of root.querySelectorAll<HTMLElement>('[data-i18n-aria]')) el.setAttribute('aria-label', t(el.dataset.i18nAria as Key));
   for (const el of root.querySelectorAll<HTMLElement>('[data-i18n-ph]')) el.setAttribute('placeholder', t(el.dataset.i18nPh as Key));
+}
+
+/**
+ * Simülasyon metinlerinin kimliği: Türkçe kaynağın kısa özeti (FNV-1a, 36 tabanında).
+ * Senaryo, karar, hikâye ve mektup metinlerinin anahtarı budur (gettext gibi): Türkçe değişince çevirisi eksik sayılır.
+ */
+export function hid(s: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(36);
+}
+const hids = new Map<string, string>();
+/** Simülasyonun Türkçe metnini (src/sim) seçilen dile çevirir; çevirisi yoksa Türkçesi. {ad} yer tutucuları p’den. */
+export function sx(s: string, p?: Record<string, string | number>): string {
+  let id = hids.get(s); if (id === undefined) { id = hid(s); hids.set(s, id); }
+  let r = simDict[id] ?? s;
+  if (p) r = r.replace(/\{(\w+)\}/g, (m, n: string) => (n in p ? String(p[n]) : m));
+  return r;
 }

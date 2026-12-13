@@ -188,14 +188,14 @@ kbd{font:600 13px "Source Sans 3",sans-serif;background:var(--bg);border:1px sol
 .mprog li{font:600 12px Oswald,sans-serif;padding:3px 9px 3px 4px;border-radius:999px;background:rgba(107,79,42,.12);color:#6b5a3a;border:1px solid rgba(107,79,42,.25)}
 .mprog li b{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#8a7650;color:#f6ecd0;margin-right:5px;font-size:11px}
 .mprog li.won{background:rgba(200,16,46,.12);color:#8a1020;border-color:rgba(200,16,46,.4)}.mprog li.won b{background:var(--red)}
-.mbtns{display:grid;gap:8px}
-.mb{display:block;width:100%;text-align:center;padding:10px 16px;border-radius:8px;cursor:pointer;color:#f6ecd0;
+.mbtns{display:grid;gap:8px;grid-auto-rows:1fr}
+.mb{display:flex;flex-direction:column;justify-content:center;min-height:62px;width:100%;text-align:center;padding:10px 16px;border-radius:8px;cursor:pointer;color:#f6ecd0;
   background:linear-gradient(#8a5a2e,#6a4220);border:2px solid #3e2610;box-shadow:inset 0 1px 0 rgba(255,220,160,.35),0 2px 0 #3e2610}
 .mb:hover{filter:brightness(1.1)}.mb:active{transform:translateY(1px)}
-.mb strong{display:block;font:600 20px/1.2 Oswald,sans-serif;letter-spacing:.03em}
+.mb strong{display:block;font:600 18px/1.2 Oswald,sans-serif;letter-spacing:.03em}
+.mb strong,.mb span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mb span{display:block;font-size:13px;opacity:.85;margin-top:2px}
 .mb.main{background:linear-gradient(#b3243a,#8a1020);border-color:#4f0a14}
-.mb.small{padding:6px 12px}.mb.small strong{font-size:16px}
 .mb.sure{background:linear-gradient(#5a2a1a,#3e1a0e)}
 .mnote{margin:12px 0 0;font-size:12px;color:#7a6440}
 .credits{display:block;margin-top:4px;font-size:11px;opacity:.85}.credits a{color:inherit;text-decoration:underline dotted}
@@ -398,10 +398,8 @@ body.mob{overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-
 .mob .mprog{gap:4px;margin-bottom:10px}.mob .mprog li{font-size:11px;padding:2px 7px 2px 3px}
 .mob .mbtns{grid-template-columns:1fr 1fr;gap:6px}
 .mob .mb{padding:8px 8px;border-radius:8px}
-.mob .mb.main{grid-column:1/-1;padding:12px 10px}
-.mob .mb.main strong{font-size:21px}.mob .mb.main span{font-size:12px}
-.mob .mb.small{display:flex;flex-direction:column;justify-content:center;min-height:54px}
-.mob .mb.small strong{font-size:14px}.mob .mb.small span{font-size:11px;line-height:1.2}
+.mob .mb{min-height:54px}
+.mob .mb strong{font-size:14px}.mob .mb span{font-size:11px;line-height:1.2}
 .mob .mnote{font-size:11px;margin-top:10px}
 .mob .mcred{display:inline;margin-left:4px;border:0;background:none;padding:0;color:#6b4f2a;font:inherit;text-decoration:underline}
 .mob .mnote .credits{display:none}
@@ -489,7 +487,7 @@ body.mob{overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-
 .lobby .nats .act{flex:1 1 220px}
 .glob .act b{font-weight:inherit}
 /* dil seçici (ana menü) */
-.mlang{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:default}
+.mb.mlang{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;cursor:default}
 .mlang select{font:inherit;font-size:.95em;padding:4px 8px;border-radius:6px;border:1px solid rgba(0,0,0,.3);background:#fffaf0;color:#2a2418;max-width:60%}
 /* çok dilli: uzun bina adı kısayol rozetinin altına taşmasın; sağdan sola dillerde rozet sola geçer */
 .act .nm{font-weight:inherit;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
