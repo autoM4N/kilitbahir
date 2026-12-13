@@ -483,3 +483,7 @@ body.mob{overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-
 .lobby .dstat th{text-align:left;font-weight:400;opacity:.8;padding:3px 8px 3px 0}
 .lobby .dstat td{text-align:right;font-weight:700;padding:3px 0 3px 12px;font-variant-numeric:tabular-nums}
 .lobby .dstat tr:first-child td{font-weight:400;opacity:.7}
+.lobby h3{margin:10px 0 0;font-size:1em;opacity:.8}
+.lobby .act.nat{display:grid;grid-template-columns:40px 1fr;column-gap:10px;align-items:center;text-align:left}
+.lobby .act.nat img{grid-row:span 2;border:1px solid rgba(0,0,0,.35);border-radius:2px}
+.lobby .nats .act{flex:1 1 220px}

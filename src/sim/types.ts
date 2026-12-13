@@ -13,6 +13,8 @@ export type NodeKind = 'tree' | 'zeytin' | 'bogurtlen' | 'koyun' | 'ikmal' | 'ta
 export type FrontId = 'anafartalar' | 'ariburnu' | 'seddulbahir' | 'bogaz' | 'duello';
 /** Oyuncu: 0 Osmanlı (hikâyede tek oyuncu), 1 karşı taraf (hikâyede yapay zekâ, PvP’de ikinci oyuncu). */
 export type Side = 0 | 1;
+/** Düelloda oyuncunun ülkesi. tr: Osmanlı; ötekiler İtilaf. Yalnızca görünümü değiştirir, kurallar aynıdır. */
+export type Nation = 'tr' | 'gb' | 'fr' | 'au' | 'nz';
 
 /** Birimin o anki işi. Çizim tarafı animasyonu buna göre seçer. */
 export type UnitState = 'idle' | 'move' | 'attack' | 'gather' | 'return' | 'build' | 'repair';
@@ -140,6 +142,8 @@ export interface GameState {
   winner?: Side;
   /** PvP: oyuncu başına istatistik ([oyuncu 0, oyuncu 1]); oyun sonu tablosu için. */
   pst?: DuelStats;
+  /** PvP: oyuncuların ülkeleri ([oyuncu 0, oyuncu 1]). Yalnızca çizim için; simülasyon kullanmaz. */
+  nat?: [Nation, Nation];
   zor: Zorluk;
   map: MapData;
   seed: number;

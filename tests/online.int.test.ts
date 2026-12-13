@@ -11,8 +11,8 @@ const code = () => Array.from({ length: CODE_LEN }, () => CODE_ABC[Math.floor(Ma
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 /** Odaya bağlanır; gelen mesajları biriktirir. */
-function connect(c: string, v = PROTO_V, tok = '') {
-  const ws = new WebSocket(`${URL0}/api/oda/${c}?v=${v}${tok ? '&tok=' + tok : ''}`), inbox: ServerMsg[] = [];
+function connect(c: string, v = PROTO_V, tok = '', nat = '') {
+  const ws = new WebSocket(`${URL0}/api/oda/${c}?v=${v}${tok ? '&tok=' + tok : ''}${nat ? '&nat=' + nat : ''}`), inbox: ServerMsg[] = [];
   const on: { msg?: (m: ServerMsg) => void } = {};
   ws.addEventListener('message', e => { const m = JSON.parse(String(e.data)) as ServerMsg; inbox.push(m); on.msg?.(m); });
   const open = new Promise<void>((ok, no) => { ws.addEventListener('open', () => ok()); ws.addEventListener('error', () => no(new Error('bağlanamadı'))); });
@@ -22,12 +22,16 @@ function connect(c: string, v = PROTO_V, tok = '') {
 
 describe.skipIf(!URL0)('online düello (gerçek sunucu)', () => {
   it('iki oyuncu bağlanır, aynı tohumla başlar, botlar ağ üzerinden oynar ve durumlar aynı kalır', async () => {
-    const c = code(), A = connect(c); await A.open;
+    const c = code(), A = connect(c, PROTO_V, '', 'tr'); await A.open;
     expect(await A.until(m => m.t === 'hello')).toMatchObject({ p: 0, code: c });
     const B = connect(c); await B.open;
-    expect(await B.until(m => m.t === 'hello')).toMatchObject({ p: 1 });
+    expect(await B.until(m => m.t === 'hello')).toMatchObject({ p: 1, foe: 'tr' }); // rakip Osmanlı: ülkesini seçmeli
+    B.ws.send(JSON.stringify({ t: 'nat', nat: 'tr' })); // aynı cephe: yok sayılır
+    await wait(300); expect(B.inbox.some(m => m.t === 'start')).toBe(false);
+    B.ws.send(JSON.stringify({ t: 'nat', nat: 'au' }));
     const sa = await A.until(m => m.t === 'start') as Extract<ServerMsg, { t: 'start' }>, sb = await B.until(m => m.t === 'start') as typeof sa;
     expect(sb.seed).toBe(sa.seed);
+    expect(sa.nat).toEqual(['tr', 'au']); expect(sb.nat).toEqual(['tr', 'au']);
 
     // üçüncü kişi giremez
     const C = connect(c); await C.open;
@@ -84,7 +88,7 @@ describe.skipIf(!URL0)('online düello (gerçek sunucu)', () => {
     // B sayfayı yeniledi: anahtarıyla döner, boş oyun kurar, durumu A’dan gelir
     const B2 = connect(c, PROTO_V, tok); await B2.open;
     expect(await B2.until(m => m.t === 'hello')).toMatchObject({ p: 1, re: true });
-    expect(await B2.until(m => m.t === 'start')).toMatchObject({ seed: sa.seed, re: true });
+    expect(await B2.until(m => m.t === 'start')).toMatchObject({ seed: sa.seed, nat: ['tr', 'au'], re: true });
     expect(await A.until(m => m.t === 'back')).toMatchObject({ p: 1 });
     clients[1] = new LockstepClient(createGame(sa.front, sa.seed), 1, m => B2.ws.send(JSON.stringify(m)));
     B2.on.msg = m => clients[1].receive(m);
@@ -99,6 +103,14 @@ describe.skipIf(!URL0)('online düello (gerçek sunucu)', () => {
     B2.ws.send(JSON.stringify({ t: 'bye' }));
     expect(await A.until(m => m.t === 'left')).toMatchObject({ p: 1 });
   }, 40000);
+
+  it('kurucu İtilaf’tan seçerse katılan kendiliğinden Osmanlı olur', async () => {
+    const c = code(), A = connect(c, PROTO_V, '', 'fr'); await A.open; await A.until(m => m.t === 'hello');
+    const B = connect(c); await B.open;
+    expect(await B.until(m => m.t === 'hello')).toMatchObject({ p: 1, foe: 'fr' });
+    expect(await B.until(m => m.t === 'start')).toMatchObject({ nat: ['fr', 'tr'] });
+    A.ws.send(JSON.stringify({ t: 'bye' })); B.ws.close();
+  });
 
   it('sürümü farklı istemci reddedilir', async () => {
     const X = connect(code(), PROTO_V + 99); await X.open;

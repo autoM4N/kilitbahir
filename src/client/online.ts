@@ -1,8 +1,9 @@
 // Çevrimiçi düello: sunucuya WebSocket bağlantısı ve lobi penceresi (oda kur, koda katıl, bekle, sonuç).
 // Oyunun kendisi LockstepClient’ta (src/net/lockstep.ts); bu dosya yalnızca bağlantıyı ve ekranı yönetir.
-import { CFG, createGame, type CommandBody, type GameState, type Side } from '../sim';
+import { CFG, createGame, type CommandBody, type GameState, type Nation, type Side } from '../sim';
+import { NATION_NAME, NATION_SHORT, natFlag } from './nations';
 import { LockstepClient } from '../net/lockstep';
-import { CODE_ABC, CODE_LEN, PROTO_V, isCode, type ServerMsg } from '../net/protocol';
+import { CODE_ABC, CODE_LEN, NATIONS, PROTO_V, allied, isCode, isNation, type ServerMsg } from '../net/protocol';
 import { esc } from './state';
 
 export interface OnlineEvents {
@@ -25,8 +26,15 @@ function table(st: GameState, me: Side) {
   const S = st.pst; if (!S) return '';
   const o = me ? 0 : 1, min = Math.floor(st.t * CFG.TICK_MS / 60000);
   const row = (ad: string, v: [number, number]) => `<tr><th>${ad}</th><td>${v[me]}</td><td>${v[o]}</td></tr>`;
-  return `<table class="dstat"><tr><th>${min} dakika</th><td>Sen</td><td>Rakip</td></tr>${row('Toplanan kaynak', S.gathered)}${row('Yetiştirilen birlik', S.trained)}${row('Kaybedilen birlik', S.lost)}${row('Kurulan bina', S.built)}${row('Kaybedilen bina', S.bldLost)}</table>`;
+  const n = st.nat ?? ['tr', 'tr'];
+  return `<table class="dstat"><tr><th>${min} dakika</th><td>Sen · ${NATION_SHORT[n[me]]}</td><td>Rakip · ${NATION_SHORT[n[o]]}</td></tr>${row('Toplanan kaynak', S.gathered)}${row('Yetiştirilen birlik', S.trained)}${row('Kaybedilen birlik', S.lost)}${row('Kurulan bina', S.built)}${row('Kaybedilen bina', S.bldLost)}</table>`;
 }
+
+/** Bayrak küçük resmi (lobi düğmeleri için). */
+const flagUrl = (n: Nation) => { const cv = document.createElement('canvas'); cv.width = 40; cv.height = 26; natFlag(cv.getContext('2d')!, n, 0, 0, 2); return cv.toDataURL(); };
+const natBtn = (n: Nation, sub: string) => `<button class="act nat" data-on="nat" data-nat="${n}"><img src="${flagUrl(n)}" alt="" width="40" height="26">${NATION_NAME[n]}<span>${sub}</span></button>`;
+
+const ALLY_SUB: Partial<Record<Nation, string>> = { gb: 'İngiliz piyadesi, Brodie miğferli', fr: 'Doğu Seferi Kolordusu', au: 'Avustralya ve Yeni Zelanda Kolordusu', nz: 'Avustralya ve Yeni Zelanda Kolordusu' };
 
 const newCode = () => { const r = crypto.getRandomValues(new Uint32Array(CODE_LEN)); return Array.from(r, x => CODE_ABC[x % CODE_ABC.length]).join(''); };
 
@@ -57,6 +65,10 @@ export class Online {
   private tok = '';
   private tries = 0;
   private retry: number | null = null;
+  /** Seçilen ülke (oda kurarken ya da katılınca seçildiyse). */
+  private nat: Nation | null = null;
+  /** Ülke seçimi ne için: oda kurmak mı, katıldığımız odada mı. */
+  private picking: 'create' | 'join' = 'create';
   constructor(private on: OnlineEvents) {
     this.lobby = new Lobby((a, el) => this.click(a, el));
   }
@@ -78,7 +90,12 @@ export class Online {
   }
 
   private click(a: string, el: HTMLElement) {
-    if (a === 'create') this.connect(newCode());
+    if (a === 'create') this.pick('create');
+    else if (a === 'nat') {
+      const n = el.dataset.nat; if (!isNation(n)) return;
+      if (this.picking === 'create') this.connect(newCode(), '', n);
+      else { this.nat = n; this.ws?.send(JSON.stringify({ t: 'nat', nat: n })); this.lobby.show(`<h2>Maç başlıyor…</h2><p>${NATION_NAME[n]} komutanısın.</p>`); }
+    }
     else if (a === 'join') {
       const v = (document.getElementById('ocode') as HTMLInputElement).value.trim().toUpperCase();
       if (!isCode(v)) { document.getElementById('oerr')!.textContent = `Kod ${CODE_LEN} harf ya da rakam olmalı.`; return; }
@@ -87,18 +104,34 @@ export class Online {
       const link = `${location.origin}${location.pathname}?oda=${this.code}`;
       navigator.clipboard?.writeText(link).then(() => { el.querySelector('span')!.textContent = 'kopyalandı'; }, () => { el.querySelector('span')!.textContent = link; });
     } else if (a === 'quit') this.quit();
-    else if (a === 'again') { this.close(); this.open(); }
+    else if (a === 'again' || a === 'back') { this.close(); this.open(); }
   }
 
-  /** Odaya bağlan. tok verilirse maçtaki koltuğa geri dönülür. */
-  private connect(code: string, tok = '') {
-    this.close(); this.code = code; this.tok = tok; this.over = false; this.lc = null; this.tries = 0;
+  /**
+   * Ülke seçimi. Oda kurarken her ülke seçilebilir; katılırken (rakip Osmanlı’ysa) yalnızca İtilaf ülkeleri.
+   * Kurallar ve birlikler iki tarafta aynıdır; yalnızca kıyafetler ve bayraklar değişir.
+   */
+  private pick(why: 'create' | 'join') {
+    this.picking = why;
+    const ally = NATIONS.filter(allied).map(n => natBtn(n, ALLY_SUB[n] ?? '')).join('');
+    this.lobby.show(why === 'create'
+      ? `<h2>Tarafını seç</h2><p>Arkadaşın karşı cepheden oynar. Kurallar ve birlikler iki tarafta aynı; askerlerin kıyafeti ve bayraklar değişir.</p>
+        <div class="lrow">${natBtn('tr', 've destekçileri')}</div>
+        <h3>İtilaf Devletleri</h3><div class="lrow nats">${ally}</div>
+        <div class="lrow"><button class="act alt" data-on="back">Geri</button></div>`
+      : `<h2>Rakibin Osmanlı</h2><p>İtilaf Devletleri’nden ülkeni seç.</p><div class="lrow nats">${ally}</div>
+        <div class="lrow"><button class="act alt" data-on="quit">Vazgeç</button></div>`);
+  }
+
+  /** Odaya bağlan. tok verilirse maçtaki koltuğa geri dönülür; nat: oda kurarken seçilen ülke. */
+  private connect(code: string, tok = '', nat: Nation | null = null) {
+    this.close(); this.code = code; this.tok = tok; this.nat = nat; this.over = false; this.lc = null; this.tries = 0;
     this.lobby.show(`<h2>${tok ? 'Maça dönülüyor…' : 'Bağlanılıyor…'}</h2><p>Oda <b class="ocode">${esc(code)}</b></p><div class="lrow"><button class="act alt" data-on="quit">Vazgeç</button></div>`);
     this.dial();
   }
 
   private dial() {
-    const tok = this.tok ? `&tok=${encodeURIComponent(this.tok)}` : '';
+    const tok = this.tok ? `&tok=${encodeURIComponent(this.tok)}` : this.nat ? `&nat=${this.nat}` : '';
     const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/oda/${this.code}?v=${PROTO_V}${tok}`);
     this.ws = ws;
     ws.addEventListener('message', e => { if (this.ws === ws) this.msg(JSON.parse(String(e.data)) as ServerMsg); });
@@ -117,7 +150,10 @@ export class Online {
     if (m.t === 'hello') {
       this.me = m.p; this.tok = m.tok; saveSeat({ code: this.code, tok: m.tok });
       if (m.re) return; // maça dönüş: ardından start gelir
+      if (!this.nat && m.foe === 'tr') { this.pick('join'); return; } // rakip Osmanlı: ülkeni seç
+      if (!this.nat && m.foe) { this.lobby.show(`<h2>Maç başlıyor…</h2><p>Rakibin ${NATION_NAME[m.foe]}; sen Osmanlı komutanısın.</p>`); return; }
       this.lobby.show(`<h2>Rakip bekleniyor</h2>
+        <p>${this.nat ? `Tarafın: <b>${NATION_NAME[this.nat]}</b>. ` : ''}Arkadaşın ${this.nat && !allied(this.nat) ? 'İtilaf ülkelerinden birini seçerek' : 'Osmanlı tarafında'} katılacak.</p>
         <p>Oda kodu: <b class="ocode">${esc(m.code)}</b></p>
         <p>Kodu ya da bağlantıyı arkadaşına gönder. Katıldığı anda oyun başlar.</p>
         <div class="lrow"><button class="act" data-on="copy">Bağlantıyı kopyala<span>${esc(location.host)}/?oda=${esc(m.code)}</span></button><button class="act alt" data-on="quit">Vazgeç</button></div>`);
@@ -125,6 +161,7 @@ export class Online {
       this.tries = 0;
       if (m.re && this.lc) { this.lobby.hide(); return; } // ağ kopmuştu, oyun elimizde: durumu rakipten gelince düzelir
       const me = this.me, st = createGame(m.front, m.seed); // geri dönüşte boş oyun: rakibin durumu (snap) birazdan yüklenir
+      st.nat = m.nat; this.nat = m.nat[me];
       this.lc = new LockstepClient(st, me, c => this.ws?.send(JSON.stringify(c)));
       this.lobby.hide(); history.replaceState(null, '', location.pathname + location.hash); // ?oda= adresten silinsin: yenileyince eski odaya girmesin
       this.on.start(st, me);

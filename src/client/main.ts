@@ -12,6 +12,7 @@ import { setupTanri } from './ui/tanri';
 import { hideMenu, showMenu, type SaveInfo } from './ui/menu';
 import { Modal, loadZorluk, showFrontSelect } from './ui/screens';
 import { Online } from './online';
+import { FACTION, NATION_NAME, natOf } from './nations';
 
 /** Sağ tık imleçleri (fare altındaki şeye göre). */
 const CURSOR: Record<Exclude<HoverKind, '' | 'select'>, string> = {
@@ -118,7 +119,7 @@ function startDuel(st: GameState, me: 0 | 1) {
   setGame(st, me, true);
   const H = hq(st, me)!; input.centerOn((H.tx + 1.5) * TS, (H.ty + 1.5) * TS);
   started = true; audio.unlock(); audio.play('bugle', .7);
-  toast(me ? 'Doğu komutanısın: karşı karargâh batıda.' : 'Batı komutanısın: karşı karargâh doğuda.');
+  const n = natOf(st, me); toast(`${NATION_NAME[n]} komutanısın (${FACTION(n)}). Karşı karargâh ${me ? 'batıda' : 'doğuda'}.`);
 }
 const online = new Online({ start: startDuel, quit: () => { cs.online = false; started = false; openMenu(); } });
 function chooseFront(f?: FrontId) { if (started) autosave(); started = false; showFrontSelect(startFront, openMenu, f); }

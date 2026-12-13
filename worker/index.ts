@@ -2,10 +2,10 @@
 // Her oda bir Durable Object’tir (DuelRoom): aynı koddaki iki oyuncu dünyanın neresinde olursa olsun aynı nesneye bağlanır.
 // Oda simülasyonu koşturmaz; yalnızca komutları 100 ms’lik karelere toplar ve iki oyuncuya yayınlar (src/net/room.ts).
 import { DurableObject } from 'cloudflare:workers';
-import { PROTO_V, isCode, parseClientMsg, type ServerMsg } from '../src/net/protocol';
+import { PROTO_V, allied, isCode, isNation, parseClientMsg, type ServerMsg } from '../src/net/protocol';
 import { Room } from '../src/net/room';
 import { CFG } from '../src/sim/config';
-import type { Side } from '../src/sim/types';
+import type { Nation, Side } from '../src/sim/types';
 
 export interface Env {
   ROOMS: DurableObjectNamespace<DuelRoom>;
@@ -25,6 +25,8 @@ export class DuelRoom extends DurableObject<Env> {
   private socks: [WebSocket | null, WebSocket | null] = [null, null];
   /** Koltuk anahtarları: bağlantısı kopan oyuncu aynı koltuğa bununla döner. */
   private toks: [string, string] = ['', ''];
+  /** Oyuncuların ülkeleri. İkisi karşı cephelerden olmalı (biri Osmanlı, öteki İtilaf). */
+  private nats: [Nation | null, Nation | null] = [null, null];
   private room: Room | null = null;
   private seed = 0;
   private timer: number | null = null;
@@ -50,10 +52,13 @@ export class DuelRoom extends DurableObject<Env> {
     if (p === -1) return refuse('Oda dolu.');
 
     this.seat(p, ws); this.toks[p] = newTok();
-    this.post(ws, { t: 'hello', p, code: this.code, tok: this.toks[p] });
+    // ülke: kurucu adreste seçip gelir (?nat=). Katılan seçmeden gelir: rakip İtilaf’sa Osmanlı olur, rakip Osmanlı’ysa ülkesini seçer (nat mesajı).
+    const q = url.searchParams.get('nat'), o = this.nats[p ? 0 : 1];
+    this.nats[p] = isNation(q) && (!o || allied(q) !== allied(o)) ? q : o ? (allied(o) ? 'tr' : null) : 'tr';
+    if (o === null && this.socks[p ? 0 : 1] && !allied(this.nats[p]!)) this.post(this.socks[p ? 0 : 1]!, { t: 'hello', p: p ? 0 : 1, code: this.code, tok: this.toks[p ? 0 : 1], foe: 'tr' }); // bekleyen seçmemişse artık seçsin
+    this.post(ws, { t: 'hello', p, code: this.code, tok: this.toks[p], ...(o ? { foe: o } : {}) });
 
-    if (this.socks[0] && this.socks[1]) this.begin();
-    else { this.clear('guard'); this.guard = setTimeout(() => this.reset('Rakip gelmedi, oda kapandı.'), WAIT_MS); }
+    if (!this.ready()) { this.clear('guard'); this.guard = setTimeout(() => this.reset('Rakip gelmedi, oda kapandı.'), WAIT_MS); }
     return reply();
   }
 
@@ -61,12 +66,23 @@ export class DuelRoom extends DurableObject<Env> {
   private seat(p: Side, ws: WebSocket) {
     this.socks[p] = ws;
     ws.addEventListener('message', e => {
-      if (this.socks[p] !== ws || !this.room || typeof e.data !== 'string') return;
+      if (this.socks[p] !== ws || typeof e.data !== 'string') return;
       const m = parseClientMsg(e.data); if (!m) return;
-      if (m.t === 'bye') this.quit(p); else this.room.receive(p, m);
+      if (m.t === 'bye') { if (this.room) this.quit(p); else ws.close(1000, 'çıktı'); }
+      else if (m.t === 'nat') { // maç öncesi ülke seçimi: rakibin karşı cephesinden olmalı
+        const o = this.nats[p ? 0 : 1];
+        if (!this.room && !this.nats[p] && o && allied(m.nat) !== allied(o)) { this.nats[p] = m.nat; this.ready(); }
+      } else this.room?.receive(p, m);
     });
     const gone = () => this.leave(p, ws);
     ws.addEventListener('close', gone); ws.addEventListener('error', gone);
+  }
+
+  /** İki oyuncu da geldi ve ülkeleri belliyse maçı başlatır. Başladıysa true. */
+  private ready() {
+    if (this.room) return true;
+    if (!this.socks[0] || !this.socks[1] || !this.nats[0] || !this.nats[1]) return false;
+    this.begin(); return true;
   }
 
   /** İki oyuncu da geldi: tohumu seç, oyunu başlat, kareleri yayınlamaya başla. */
@@ -76,10 +92,12 @@ export class DuelRoom extends DurableObject<Env> {
       const s = JSON.stringify(m);
       for (const p of to === 'all' ? [0, 1] as const : [to]) { try { this.socks[p]?.send(s); } catch { /* kapanmış */ } }
     });
-    for (const ws of this.socks) if (ws) this.post(ws, { t: 'start', front: 'duello', seed: this.seed });
+    for (const ws of this.socks) if (ws) this.post(ws, { t: 'start', front: 'duello', seed: this.seed, nat: this.nations() });
     this.run();
     this.clear('guard'); this.guard = setTimeout(() => this.reset('Maç süresi doldu.'), MAX_GAME_MS);
   }
+
+  private nations(): [Nation, Nation] { return [this.nats[0] ?? 'tr', this.nats[1] ?? 'gb']; }
 
   private run() { if (this.timer === null) this.timer = setInterval(() => this.room?.tick(), CFG.TICK_MS); }
 
@@ -91,7 +109,7 @@ export class DuelRoom extends DurableObject<Env> {
     const old = this.socks[p]; this.socks[p] = null; try { old?.close(4002, 'yeni bağlantı'); } catch { /* zaten kapalı */ }
     this.seat(p, ws);
     this.post(ws, { t: 'hello', p, code: this.code, tok: this.toks[p], re: true });
-    this.post(ws, { t: 'start', front: 'duello', seed: this.seed, re: true });
+    this.post(ws, { t: 'start', front: 'duello', seed: this.seed, nat: this.nations(), re: true });
     const other = this.socks[p ? 0 : 1];
     if (!other) return; // rakip de kopmuş: o dönünce ikisi de devam eder
     this.clear('back'); this.post(other, { t: 'back', p });
@@ -103,7 +121,7 @@ export class DuelRoom extends DurableObject<Env> {
     if (this.socks[p] !== ws) return;
     this.socks[p] = null;
     if (!this.socks[0] && !this.socks[1]) { this.reset(); return; }
-    if (!this.room) { this.toks[p] = ''; return; } // maç başlamadan çıktı: koltuk boşalır
+    if (!this.room) { this.toks[p] = ''; this.nats[p] = null; return; } // maç başlamadan çıktı: koltuk boşalır
     this.clear('timer');
     this.post(this.socks[p ? 0 : 1]!, { t: 'wait', p, ms: BACK_MS });
     this.clear('back'); this.back = setTimeout(() => this.quit(p), BACK_MS);
@@ -125,7 +143,7 @@ export class DuelRoom extends DurableObject<Env> {
   /** Odayı kapatır: kalan bağlantılara (varsa) sebebi yazar, durumu temizler. Aynı kod sonra yeniden kullanılabilir. */
   private reset(msg?: string) {
     this.clear('timer'); this.clear('guard'); this.clear('back');
-    const socks = this.socks; this.socks = [null, null]; this.toks = ['', '']; this.room = null;
+    const socks = this.socks; this.socks = [null, null]; this.toks = ['', '']; this.nats = [null, null]; this.room = null;
     for (const ws of socks) if (ws) { if (msg) this.post(ws, { t: 'error', msg }); try { ws.close(4001, 'kapandı'); } catch { /* zaten kapalı */ } }
   }
 

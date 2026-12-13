@@ -1,4 +1,4 @@
-import type { Unit, UnitKind } from '../../sim';
+import type { Nation, Side, Unit, UnitKind } from '../../sim';
 import { sprites } from './sprites';
 
 /**
@@ -22,7 +22,7 @@ export function animName(u: Unit, a: AnimInfo): AnimName {
   return a.moving ? 'walk' : 'idle';
 }
 
-type Hat = 'kabalak' | 'fez' | 'brodie' | 'slouch' | 'kalpak';
+type Hat = 'kabalak' | 'fez' | 'brodie' | 'slouch' | 'kalpak' | 'kepi';
 interface Look { coat: string; legs: string; skin: string; hat: Hat; hatCol: string; band?: string }
 const LOOK: Record<UnitKind, Look> = {
   piyade: { coat: '#7d7449', legs: '#5d5838', skin: '#d6b089', hat: 'kabalak', hatCol: '#8b8053' },
@@ -35,14 +35,47 @@ const LOOK: Record<UnitKind, Look> = {
   elite: { coat: '#36424f', legs: '#2b3440', skin: '#e3be96', hat: 'slouch', hatCol: '#4a3d2b', band: '#b23a2a' },
 };
 
+/**
+ * Düelloda İtilaf tarafının görünümü (birlik türleri Osmanlı’yla aynı, kıyafet ülkeye göre).
+ * Piyade hikâyedeki düşmanlardan: İngiliz Brodie miğferi (inf), ANZAC geniş kenarlı şapka (elite).
+ */
+const ALLY: Record<Exclude<Nation, 'tr'>, Partial<Record<UnitKind, Look>>> = {
+  gb: {
+    piyade: LOOK.inf, mg: { ...LOOK.inf, coat: '#46566a' },
+    isci: { coat: '#6f6a58', legs: '#4a4638', skin: '#e3be96', hat: 'brodie', hatCol: '#4a5240' },
+    sipahi: { coat: '#4f5f73', legs: '#3d4a5a', skin: '#e3be96', hat: 'kalpak', hatCol: '#3b4654', band: '#c8102e' },
+  },
+  fr: {
+    piyade: { coat: '#5f7fa8', legs: '#a3342a', skin: '#e3be96', hat: 'kepi', hatCol: '#3d5a86' }, mg: { coat: '#56739a', legs: '#a3342a', skin: '#e3be96', hat: 'kepi', hatCol: '#3d5a86' },
+    isci: { coat: '#7a7464', legs: '#4c463a', skin: '#e3be96', hat: 'kepi', hatCol: '#a3342a' },
+    sipahi: { coat: '#5f7fa8', legs: '#a3342a', skin: '#e3be96', hat: 'kalpak', hatCol: '#3d5a86', band: '#e8dcc0' },
+  },
+  au: {
+    piyade: LOOK.elite, mg: { ...LOOK.elite, coat: '#3a4552' },
+    isci: { coat: '#7d6f52', legs: '#4c463a', skin: '#e3be96', hat: 'slouch', hatCol: '#6a5a3a' },
+    sipahi: { coat: '#4a5442', legs: '#3a4032', skin: '#e3be96', hat: 'kalpak', hatCol: '#4a3d2b', band: '#b23a2a' },
+  },
+  nz: {
+    piyade: { ...LOOK.elite, coat: '#4a5243', hatCol: '#5e5236', band: '#2f6b3a' }, mg: { ...LOOK.elite, coat: '#434a3c', hatCol: '#5e5236', band: '#2f6b3a' },
+    isci: { coat: '#7d6f52', legs: '#4c463a', skin: '#e3be96', hat: 'slouch', hatCol: '#5e5236', band: '#2f6b3a' },
+    sipahi: { coat: '#4a5243', legs: '#3a4032', skin: '#e3be96', hat: 'kalpak', hatCol: '#5e5236', band: '#2f6b3a' },
+  },
+};
+
 /** Kodla çizilen, iskelet benzeri animasyonlu figürler. Dosya gerektirmez. */
 export class ProceduralSkin implements UnitSkin {
+  /** Tarafın ülkesi (düello). Hikâyede herkes Osmanlı; düşman türleri (inf, elite) kendi görünümünü korur. */
+  nat: (side: Side) => Nation = () => 'tr';
+  private look(k: UnitKind, side: Side): Look {
+    const n = this.nat(side);
+    return (n !== 'tr' && ALLY[n][k]) || LOOK[k];
+  }
   draw(c: CanvasRenderingContext2D, u: Unit, a: AnimInfo) {
     if (u.k === 'mg') return this.mg(c, u, a);
     if (u.k === 'sipahi') return this.sipahi(c, u, a);
     if (u.k === 'kagni') return this.kagni(c, u, a);
     if (u.k === 'nusret') return this.nusret(c, u, a);
-    const L = LOOK[u.k], f = u.face, an = animName(u, a), x = u.x;
+    const L = this.look(u.k, u.side), f = u.face, an = animName(u, a), x = u.x;
     const bob = an === 'walk' || an === 'carry' ? -Math.abs(Math.sin(a.phase)) * 1.6 : Math.sin(a.now / 520 + u.id) * .35;
     const y = u.y + bob;
     // gölge
@@ -96,11 +129,12 @@ export class ProceduralSkin implements UnitSkin {
     else if (L.hat === 'fez') { c.moveTo(x - 2.6, y - 10); c.lineTo(x - 2, y - 14); c.lineTo(x + 2.6, y - 14); c.lineTo(x + 3, y - 10); c.fill(); }
     else if (L.hat === 'brodie') { c.ellipse(x, y - 10.2, 6.2, 1.9, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(x, y - 10.8, 3.2, 2.3, 0, Math.PI, 0); c.fill(); }
     else if (L.hat === 'kalpak') { c.fillRect(x - 3.4 + .4 * f, y - 14, 7.6, 4.5); }
+    else if (L.hat === 'kepi') { c.moveTo(x - 2.8, y - 10); c.lineTo(x - 2.2, y - 14.2); c.lineTo(x + 2.6, y - 13.4); c.lineTo(x + 3, y - 10); c.fill(); c.fillStyle = '#2a2a2a'; c.fillRect(x + (f > 0 ? 1.6 : -5.2), y - 10.4, 3.6, 1.3); } // Fransız kepi: siperlik öne
     else { c.ellipse(x, y - 10.4, 6.4, 1.6, -.15 * f, 0, 7); c.fill(); c.beginPath(); c.ellipse(x, y - 11.2, 3.3, 2.6, 0, Math.PI, 0); c.fill(); }
   }
   /** Makineli tüfek ekibi. Kurulu/taşınıyor kararı tick bazlı hareketten ve son atıştan verilir: titreme yok. */
   private mg(c: CanvasRenderingContext2D, u: Unit, a: AnimInfo) {
-    const f = u.face, x = u.x, y = u.y, L = LOOK.mg;
+    const f = u.face, x = u.x, y = u.y, L = this.look('mg', u.side);
     const firing = u.act === 'fire' && a.actAge < 240, deployed = !a.moving || (u.act === 'fire' && a.actAge < 700);
     c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(x, y + 9, 11, 3, 0, 0, 7); c.fill();
     if (!deployed) {
@@ -136,7 +170,7 @@ export class ProceduralSkin implements UnitSkin {
   }
   /** Sipahi: dörtnala koşan at, kalpaklı süvari, kılıç savurma. */
   private sipahi(c: CanvasRenderingContext2D, u: Unit, a: AnimInfo) {
-    const f = u.face, x = u.x, y = u.y, L = LOOK.sipahi, run = a.moving, ph = a.phase * .8;
+    const f = u.face, x = u.x, y = u.y, L = this.look('sipahi', u.side), run = a.moving, ph = a.phase * .8;
     const bob = run ? Math.sin(ph * 2) * 1.6 : Math.sin(a.now / 700 + u.id) * .4;
     c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(x, y + 9, 14, 3.2, 0, 0, 7); c.fill();
     c.strokeStyle = '#4a2e1a'; c.lineWidth = 2.2; c.lineCap = 'round';
@@ -190,7 +224,7 @@ export class ProceduralSkin implements UnitSkin {
     if (u.carry) { c.fillStyle = '#5a6040'; c.fillRect(x - 6, y - 10 - jolt, 10, 7); c.strokeStyle = '#2e3020'; c.lineWidth = 1; c.strokeRect(x - 5.5, y - 9.5 - jolt, 9, 6); }
   }
   drawCorpse(c: CanvasRenderingContext2D, x: number, y: number, k: UnitKind, side: 0 | 1, age: number) {
-    const L = LOOK[k], al = Math.max(0, 1 - age / 4000), fall = Math.min(1, age / 220);
+    const L = this.look(k, side), al = Math.max(0, 1 - age / 4000), fall = Math.min(1, age / 220);
     if (al <= 0) return;
     if (k === 'kagni') { c.save(); c.globalAlpha = al * .8; c.fillStyle = '#4a3420'; c.fillRect(x - 12, y + 2, 20, 5); c.beginPath(); c.arc(x + 9, y + 6, 4, 0, 7); c.fill(); c.restore(); return; }
     if (k === 'sipahi') { c.save(); c.globalAlpha = al * .9; c.fillStyle = '#6b4226'; c.beginPath(); c.ellipse(x, y + 5, 11, 4.5, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(x + 12, y + 7, 4, 2.4, .3, 0, 7); c.fill(); c.restore(); }

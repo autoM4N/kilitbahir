@@ -4,11 +4,12 @@ import type { ClientState } from '../state';
 import { renderTerrain } from './terrain';
 import { ProceduralSkin, type AnimInfo, type UnitSkin } from './skins';
 import { sprites, type SpriteName } from './sprites';
-import { T_LAKE, T_SEA, isNight, lit, nightLevel, rainAt, type Ship } from '../../sim';
+import { T_LAKE, T_SEA, isNight, lit, nightLevel, rainAt, type Nation, type Ship } from '../../sim';
 import { tabyaRange } from '../../sim/naval';
 import { Fog } from './fog';
 import { topShip } from './ships';
 import { drawDebug } from './debug';
+import { BAKED_FLAG, medFlag, natFlag, natOf } from '../nations';
 
 interface Particle extends Fx { born: number }
 interface Corpse { x: number; y: number; k: UnitKind; side: 0 | 1; born: number }
@@ -19,20 +20,8 @@ export type IconSubject = { b: BuildingKind } | { n: NodeKind } | { u: UnitKind 
 /** İkon için uydurulan nesnelerin kimliği: gerçek nesnelerle (ve seçimle) asla çakışmaz. */
 const ICON_ID = 1e9;
 
-export const flagImg = (c: CanvasRenderingContext2D, x: number, y: number, s = 1) => {
-  c.save(); c.translate(x, y); c.scale(s, s);
-  c.fillStyle = '#c8102e'; c.fillRect(0, 0, 20, 13); c.fillStyle = '#fff'; c.beginPath(); c.arc(8, 6.5, 4.2, 0, 7); c.fill();
-  c.fillStyle = '#c8102e'; c.beginPath(); c.arc(9.4, 6.5, 3.4, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(13.5, 6.5, 1.6, 0, 7); c.fill();
-  c.restore();
-};
-/** Hilal-i Ahmer bayrağı: beyaz zemin, kızıl ay (Osmanlı tarafında kızıl haç değil). Çadır görseli: assets/sihhiye.png (haçı kapatılmış). */
-const crescentFlag = (c: CanvasRenderingContext2D, x: number, y: number, s = 1) => {
-  c.save(); c.translate(x, y); c.scale(s, s);
-  c.fillStyle = '#f2e7c9'; c.fillRect(0, 0, 20, 13); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = .8; c.strokeRect(0, 0, 20, 13);
-  c.fillStyle = '#c8102e'; c.beginPath(); c.arc(9, 6.5, 4.6, 0, 7); c.fill();
-  c.fillStyle = '#f2e7c9'; c.beginPath(); c.arc(10.6, 6.5, 3.8, 0, 7); c.fill();
-  c.restore();
-};
+/** Türk bayrağı (menü ve hikâye). Düelloda binalar natFlag ile tarafın bayrağını taşır. */
+export const flagImg = (c: CanvasRenderingContext2D, x: number, y: number, s = 1) => natFlag(c, 'tr', x, y, s);
 const hpBar =(c: CanvasRenderingContext2D, x: number, y: number, w: number, f: number) => {
   c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(x - w / 2, y, w, 4);
   c.fillStyle = f > .5 ? '#7bc34f' : f > .25 ? '#e0b030' : '#d8323c'; c.fillRect(x - w / 2, y, w * Math.max(0, Math.min(1, f)), 4);
@@ -59,7 +48,7 @@ export class Renderer {
   minimapOn = true;
   /** Düelloda rakibin binası yalnızca keşfedilmiş yerde çizilir. */
   private bVis(b: Building) { if (bSide(b) === this.cs.me || this.iconMode) return true; const R = bRect(b); return this.fog.known((R.x0 + R.x1) / 2, (R.y0 + R.y1) / 2); }
-  reset() { this.fog.me = this.cs.me; this.fog.reset(this.cs.st); this.terrain = renderTerrain(this.cs.st); this.fx = []; this.corpses = []; this.tracks.clear(); this.marks = []; this.decals = []; }
+  reset() { const st = this.cs.st; if (this.skin instanceof ProceduralSkin) this.skin.nat = side => natOf(st, side); this.fog.me = this.cs.me; this.fog.reset(this.cs.st); this.terrain = renderTerrain(this.cs.st); this.fx = []; this.corpses = []; this.tracks.clear(); this.marks = []; this.decals = []; }
 
   /** İkon çiziliyor: etiket, seçim çerçevesi gibi harita ayrıntıları atlanır; tarla dolu gösterilir. */
   private iconMode = false;
@@ -504,9 +493,12 @@ export class Renderer {
     c.strokeStyle = '#2b2b2b'; c.lineWidth = 2; c.beginPath(); c.moveTo(cx - 6, by - 12); c.lineTo(cx, by - 20); c.lineTo(cx + 6, by - 12); c.stroke();
     c.fillStyle = '#3a3d42'; c.save(); c.translate(cx, by - 23); c.rotate(Math.sin(now / 1800) * .3); c.fillRect(-7, -6, 14, 12); c.fillStyle = '#f5edc8'; c.beginPath(); c.ellipse(7, 0, 2.5, 5.5, 0, 0, 7); c.fill(); c.restore();
   }
-  private medTent(x: number, y: number, w: number, h: number, now: number, atlas: boolean) {
+  private medTent(x: number, y: number, w: number, h: number, now: number, atlas: boolean, nat: Nation = 'tr') {
     const c = this.c, cx = x + w / 2, by = y + h + 2;
-    if (atlas && sprites.draw(c, 'y_sihhiye', cx, by + 6, w * 1.75)) return; // yeni atlas: kızıl aylı çadır, masa ve sedye
+    if (atlas && sprites.draw(c, 'y_sihhiye', cx, by + 6, w * 1.75)) { // yeni atlas: kızıl aylı çadır, masa ve sedye
+      if (nat !== 'tr') this.overFlag('y_sihhiye', cx, by + 6, w * 1.75, (k, fw, fh) => { k.fillStyle = '#f2ece0'; k.fillRect(-2, -2, fw + 4, fh + 4); k.fillStyle = '#c8102e'; k.fillRect(fw * .38, fh * .08, fw * .24, fh * .84); k.fillRect(fw * .1, fh * .36, fw * .8, fh * .28); }); // İtilaf: kızıl haç
+      return;
+    }
     if (!atlas || !sprites.draw(c, 'sihhiye', cx - 2, by, w * .95)) {
       c.fillStyle = '#ecdfc0'; c.beginPath(); c.moveTo(x + 4, y + h - 6); c.lineTo(cx, y + 10); c.lineTo(x + w - 4, y + h - 6); c.fill();
       c.fillStyle = '#d4cbb4'; c.beginPath(); c.moveTo(cx, y + 10); c.lineTo(x + w - 4, y + h - 6); c.lineTo(cx + 4, y + h - 6); c.fill();
@@ -518,24 +510,39 @@ export class Renderer {
     // bayrak direği
     const px = x + w - 8, py = y + 8;
     c.strokeStyle = '#3a2a1a'; c.lineWidth = 2; c.beginPath(); c.moveTo(px, py + 18); c.lineTo(px, py - 14); c.stroke();
-    c.save(); c.translate(px, py - 14); c.transform(1, Math.sin(now / 300 + px) * .06, 0, 1, 0, 0); crescentFlag(c, 0, 0, .9); c.restore();
+    c.save(); c.translate(px, py - 14); c.transform(1, Math.sin(now / 300 + px) * .06, 0, 1, 0, 0); medFlag(c, nat, 0, 0, .9); c.restore();
+  }
+  /**
+   * Görselin içine çizilmiş bayrağın (BAKED_FLAG) üstüne çizer. draw: bayrak alanının sol üstünde, alanın w×h boyutunda çizim yapar.
+   * (x, y, w): sprites.draw ile aynı (alt orta nokta, hedef genişlik).
+   */
+  private overFlag(n: SpriteName, x: number, y: number, w: number, draw: (c: CanvasRenderingContext2D, w: number, h: number) => void) {
+    const F = BAKED_FLAG[n], S = sprites.size(n); if (!F || !S.w) return;
+    const k = w / S.w, c = this.c;
+    c.save(); c.translate(x - w / 2 + F[0] * k, y - S.h * k + F[1] * k); draw(c, F[2] * k, F[3] * k); c.restore();
   }
   /** Binaları atlas sprite’larıyla çizer (3/4 bakış, taban alanının altına hizalı). */
   private bldSprite(b: Building, x: number, y: number, w: number, h: number, now: number) {
     if (!sprites.ready) return false;
     const c = this.c, cx = x + w / 2, by = y + h + 2;
-    const pole = (px: number, py: number, s = 1) => { c.strokeStyle = '#3a2a1a'; c.lineWidth = 2; c.beginPath(); c.moveTo(px, py); c.lineTo(px, py - 26 * s); c.stroke(); c.save(); c.translate(px, py - 26 * s); c.transform(1, Math.sin(now / 300 + px) * .06, 0, 1, 0, 0); flagImg(c, 0, 0, .9 * s); c.restore(); };
+    const nat = natOf(this.cs.st, bSide(b));
+    /** Bayraklı görseli çizer; İtilaf binasında görseldeki Türk bayrağının üstüne tarafın bayrağını çizer. */
+    const flagged = (n: SpriteName, x0: number, y0: number, w0: number) => {
+      sprites.draw(c, n, x0, y0, w0);
+      if (nat !== 'tr') this.overFlag(n, x0, y0, w0, (k, fw, fh) => { k.fillStyle = '#2a2018'; k.fillRect(-1, -1, fw + 2, fh + 2); k.scale(fw / 20, fh / 13); natFlag(k, nat, 0, 0); });
+      return true;
+    };
     switch (b.k) {
-      case 'karargah': sprites.draw(c, 'y_karargah', cx, by + 6, w * 1.5); return true; // bayrak görselde
+      case 'karargah': return flagged('y_karargah', cx, by + 6, w * 1.5); // bayrak görselde
       case 'cadir': sprites.draw(c, (['y_cadir', 'y_cadir2', 'y_cadir3'] as const)[b.id % 3], cx, by + 2, w * (b.id % 3 === 2 ? .8 : 1.2)); return true;
-      case 'kisla': sprites.draw(c, 'y_kisla', cx, by + 6, w * 1.45); return true;
+      case 'kisla': return flagged('y_kisla', cx, by + 6, w * 1.45);
       case 'ahir': sprites.draw(c, 'baraka', x + 24, by - 4, 46); sprites.draw(c, 'y_araba', x + w - 18, by - 8, 34); sprites.draw(c, 'y_at', x + 36, by + 4, 40); sprites.draw(c, 'y_at2', x + w - 34, by + 6, 38, true); return true;
       case 'depo': sprites.draw(c, 'y_kumsandik', cx, by - 2, w * 1.2); sprites.draw(c, 'y_cuval', x + 12, by + 2, 26); sprites.draw(c, 'y_fici', x + w - 8, by + 2, 18); return true;
       case 'topcu': sprites.draw(c, 'y_topcu', cx, by + 6, w * 1.45); return true;
-      case 'sihhiye': this.medTent(x, y, w, h, now, true); return true;
+      case 'sihhiye': this.medTent(x, y, w, h, now, true, nat); return true;
       case 'siginak': sprites.draw(c, 'y_siginak', cx, by + 2, w * 1.15); return true;
-      case 'kule': sprites.draw(c, 'y_kule', cx, by + 4, 44); return true; // bayrak görselde
-      case 'tabya': { const big = (b.lv ?? 1) >= 3; sprites.draw(c, big ? 'y_tabya3' : 'y_tabya1', cx, by + 8, w * (big ? 1.85 : 1.7)); return true; } // 3. seviyede dört toplu büyük kale; bayrak görselde
+      case 'kule': return flagged('y_kule', cx, by + 4, 44); // bayrak görselde
+      case 'tabya': { const big = (b.lv ?? 1) >= 3; return flagged(big ? 'y_tabya3' : 'y_tabya1', cx, by + 8, w * (big ? 1.85 : 1.7)); } // 3. seviyede dört toplu büyük kale; bayrak görselde
       case 'isildak': this.searchlight(x, y, w, h, now); return true;
       case 'dalyan': this.pier(x, y, 2, 2); sprites.draw(c, 'tas_kulube', cx - 4, by - 4, w * .7); sprites.draw(c, 'y_fici', x + w - 10, by - 2, 14); return true; // balıkçı kulübesi + balık fıçısı (kayık iskelenin ucunda)
       case 'siper': { // kodla çizilen hendek + atlas kum torbaları
@@ -564,7 +571,7 @@ export class Renderer {
         c.fillStyle = '#6e3a20'; c.beginPath(); c.moveTo(x + w / 2, y + 6); c.lineTo(x + w - 2, y + 30); c.lineTo(x + w / 2, y + 30); c.fill();
         c.fillStyle = '#3a2a1a'; c.fillRect(x + w / 2 - 6, y + h - 24, 12, 18); c.fillStyle = '#8fb4c8'; c.fillRect(x + 16, y + 40, 10, 9); c.fillRect(x + w - 26, y + 40, 10, 9);
         c.strokeStyle = '#3a2a1a'; c.lineWidth = 2; c.beginPath(); c.moveTo(x + w / 2, y + 6); c.lineTo(x + w / 2, y - 20); c.stroke();
-        c.save(); c.translate(x + w / 2, y - 20); c.transform(1, Math.sin(now / 300) * .06, 0, 1, 0, 0); flagImg(c, 0, 0, 1.1); c.restore(); break;
+        c.save(); c.translate(x + w / 2, y - 20); c.transform(1, Math.sin(now / 300) * .06, 0, 1, 0, 0); natFlag(c, natOf(cs.st, bSide(b)), 0, 0, 1.1); c.restore(); break;
       case 'cadir':
         for (const [dx, dy] of [[4, 12], [30, 26]]) {
           c.fillStyle = '#e6dcbd'; c.beginPath(); c.moveTo(x + dx, y + dy + 26); c.lineTo(x + dx + 14, y + dy); c.lineTo(x + dx + 28, y + dy + 26); c.fill();
@@ -574,7 +581,7 @@ export class Renderer {
       case 'kisla':
         c.fillStyle = '#b99a6a'; c.fillRect(x + 6, y + 30, w - 12, h - 36); c.fillStyle = '#6d4a2c'; c.fillRect(x + 2, y + 16, w - 4, 18); c.fillStyle = '#57391f'; c.fillRect(x + 2, y + 28, w - 4, 6);
         c.fillStyle = '#3a2a1a'; for (let i = 0; i < 3; i++) c.fillRect(x + 16 + i * 26, y + 48, 10, 14);
-        c.strokeStyle = '#3a2a1a'; c.lineWidth = 2; c.beginPath(); c.moveTo(x + w - 10, y + 16); c.lineTo(x + w - 10, y - 6); c.stroke(); flagImg(c, x + w - 10, y - 6, .8); break;
+        c.strokeStyle = '#3a2a1a'; c.lineWidth = 2; c.beginPath(); c.moveTo(x + w - 10, y + 16); c.lineTo(x + w - 10, y - 6); c.stroke(); natFlag(c, natOf(cs.st, bSide(b)), x + w - 10, y - 6, .8); break;
       case 'ahir': {
         c.fillStyle = '#a5844f'; c.fillRect(x + 4, y + 18, w - 8, h - 22);
         c.fillStyle = '#5e3f22'; c.beginPath(); c.moveTo(x, y + 22); c.lineTo(x + 12, y + 6); c.lineTo(x + w - 12, y + 6); c.lineTo(x + w, y + 22); c.fill();
@@ -609,7 +616,7 @@ export class Renderer {
         c.stroke(); c.fillStyle = '#c4ae7b';
         for (let yy = y + 4; yy < y + h - 4; yy += 8) { c.beginPath(); c.ellipse(x + w - 4, yy, 4, 3, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(x + 3, yy + 4, 3.5, 2.8, 0, 0, 7); c.fill(); }
         break;
-      case 'sihhiye': this.medTent(x, y, w, h, now, false); break;
+      case 'sihhiye': this.medTent(x, y, w, h, now, false, natOf(cs.st, bSide(b))); break;
       case 'siginak': {
         c.fillStyle = '#7f7768'; c.beginPath(); c.ellipse(x + w / 2, y + h / 2 + 6, w / 2 - 2, h / 2 - 6, 0, Math.PI, 0); c.fill();
         c.fillStyle = '#2b2620'; c.fillRect(x + w / 2 - 8, y + h / 2 - 2, 16, 10); c.fillStyle = '#c4ae7b';
@@ -653,7 +660,7 @@ export class Renderer {
         const r = D.shelter; c.strokeStyle = 'rgba(200,200,220,.7)'; c.fillStyle = 'rgba(200,200,220,.08)'; c.setLineDash([3, 5]);
         c.beginPath(); c.roundRect(x - r, y - r, w + 2 * r, h + 2 * r, r); c.fill(); c.stroke(); c.setLineDash([]);
       }
-      if (b.rally) { c.strokeStyle = 'rgba(240,208,96,.7)'; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(x + w / 2, y + h / 2); c.lineTo(b.rally.x, b.rally.y); c.stroke(); c.setLineDash([]); flagImg(c, b.rally.x, b.rally.y - 14, .6); }
+      if (b.rally) { c.strokeStyle = 'rgba(240,208,96,.7)'; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(x + w / 2, y + h / 2); c.lineTo(b.rally.x, b.rally.y); c.stroke(); c.setLineDash([]); natFlag(c, natOf(cs.st, bSide(b)), b.rally.x, b.rally.y - 14, .6); }
     }
     if (b.q.length) { const it = b.q[0]; hpBar(c, x + w / 2, y + h + 2, w - 12, it.p / CFG.U[it.k].time); }
   }

@@ -10,10 +10,16 @@
 // - Bağlantısı kopan oyuncu, koltuk anahtarıyla (tok) aynı odaya geri döner. O sırada kareler durur.
 //   Sunucu oyunu tutmaz: dönen oyuncunun durumu karşı oyuncudan istenir (need → snap) ve aradaki kareler geçmişten yeniden yollanır.
 import { CFG } from '../sim/config';
-import type { CommandBody, FrontId, Side } from '../sim/types';
+import type { CommandBody, FrontId, Nation, Side } from '../sim/types';
 
 /** Protokol sürümü. Simülasyon ya da mesajlar değişince artırılır: farklı sürümlü iki istemci aynı odaya giremez (ayrışırlardı). */
-export const PROTO_V = 2;
+export const PROTO_V = 3;
+
+/** Düello ülkeleri. Osmanlı bir cephe, ötekiler İtilaf; iki oyuncu karşı cephelerden olmalı. */
+export const NATIONS: readonly Nation[] = ['tr', 'gb', 'fr', 'au', 'nz'];
+export const isNation = (s: unknown): s is Nation => typeof s === 'string' && (NATIONS as readonly string[]).includes(s);
+/** İtilaf’tan mı (Osmanlı değil). */
+export const allied = (n: Nation) => n !== 'tr';
 /** Kaç karede bir checksum karşılaştırılır (5 sn). */
 export const HASH_EVERY = 50;
 /** Oda kodu: karıştırılması kolay harfler (0/O, 1/I/L) yok. */
@@ -28,12 +34,13 @@ export type ClientMsg =
   | { t: 'cmd'; cmd: CommandBody }
   | { t: 'hash'; n: number; h: number; e: number }
   | { t: 'snap'; n: number; data: string } // istenen tam durum (n: o ana kadar uygulanan kare)
+  | { t: 'nat'; nat: Nation }              // ülkemi seçtim (odaya ülkesiz katılan, kurucu Osmanlı’ysa)
   | { t: 'bye' };                          // bilerek çıkıyorum: geri dönmem beklenmesin
 
 /** Sunucudan istemciye. */
 export type ServerMsg =
-  | { t: 'hello'; p: Side; code: string; tok: string; re?: boolean } // bağlandın, oyuncu p’sin (re: maça geri döndün); tok ile geri dönülür
-  | { t: 'start'; front: FrontId; seed: number; re?: boolean }       // oyunu bu tohumla kur (re: ardından snap gelecek)
+  | { t: 'hello'; p: Side; code: string; tok: string; re?: boolean; foe?: Nation } // bağlandın, oyuncu p’sin (re: maça geri döndün); tok ile geri dönülür. foe: rakibin ülkesi (seçtiyse)
+  | { t: 'start'; front: FrontId; seed: number; nat: [Nation, Nation]; re?: boolean } // oyunu bu tohumla, bu ülkelerle kur (re: ardından snap gelecek)
   | { t: 'frame'; f: Frame }
   | { t: 'desync'; n: number }
   | { t: 'need' }                                     // tam durumunu yolla (rakip geri döndü ya da ayrışma oldu)
@@ -81,5 +88,6 @@ export function parseClientMsg(raw: string): ClientMsg | null {
   if (m.t === 'hash') return int(m.n) && int(m.h) && int(m.e) ? { t: 'hash', n: m.n, h: m.h, e: m.e } : null;
   if (m.t === 'snap') return int(m.n) && typeof m.data === 'string' ? { t: 'snap', n: m.n, data: m.data } : null;
   if (m.t === 'bye') return { t: 'bye' };
+  if (m.t === 'nat') return isNation(m.nat) ? { t: 'nat', nat: m.nat } : null;
   return null;
 }
