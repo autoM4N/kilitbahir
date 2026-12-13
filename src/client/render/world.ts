@@ -10,6 +10,7 @@ import { Fog } from './fog';
 import { topShip } from './ships';
 import { drawDebug } from './debug';
 import { BAKED_FLAG, medFlag, natFlag, natOf } from '../nations';
+import { t as tr } from '../../i18n';
 
 interface Particle extends Fx { born: number }
 interface Corpse { x: number; y: number; k: UnitKind; side: 0 | 1; born: number }
@@ -192,14 +193,14 @@ export class Renderer {
       const left = Math.max(0, Math.ceil((l.at - st.t) / CFG.DAY)), pulse = .55 + .35 * Math.sin(now / 160);
       c.strokeStyle = `rgba(230,150,30,${pulse})`; c.lineWidth = 2.5; c.setLineDash([6, 4]); c.beginPath(); c.arc(l.x, l.y, CFG.LAGIM_R, 0, 7); c.stroke(); c.setLineDash([]);
       c.fillStyle = 'rgba(90,60,30,.55)'; c.beginPath(); c.ellipse(l.x, l.y + 4, 12, 5, 0, 0, 7); c.fill();
-      c.font = '600 12px "Source Sans 3", sans-serif'; c.textAlign = 'center'; const lbl = `Lağım · ${left} gün`, tw = c.measureText(lbl).width + 12;
+      c.font = '600 12px "Source Sans 3", sans-serif'; c.textAlign = 'center'; const lbl = tr('map.lagim', { n: left }), tw = c.measureText(lbl).width + 12;
       c.fillStyle = '#a0600f'; c.fillRect(l.x - tw / 2, l.y - CFG.LAGIM_R - 20, tw, 17); c.fillStyle = '#fff'; c.fillText(lbl, l.x, l.y - CFG.LAGIM_R - 7);
       if (l.prog) hpBar(c, l.x, l.y + 14, 30, l.prog / CFG.LAGIM_WORK);
     }
     if (st.bomb) {
       const b = st.bomb; c.strokeStyle = `rgba(200,16,46,${.55 + .35 * Math.sin(now / 180)})`; c.lineWidth = 3; c.setLineDash([10, 7]);
       c.beginPath(); c.arc(b.x, b.y, 105, 0, 7); c.stroke(); c.setLineDash([]); c.fillStyle = 'rgba(200,16,46,.12)'; c.fill();
-      c.font = '600 14px "Source Sans 3", sans-serif'; c.textAlign = 'center'; c.fillStyle = '#c8102e'; c.fillRect(b.x - 78, b.y - 122, 156, 20); c.fillStyle = '#fff'; c.fillText('Yarın bombardıman!', b.x, b.y - 107);
+      c.font = '600 14px "Source Sans 3", sans-serif'; c.textAlign = 'center'; c.fillStyle = '#c8102e'; c.fillRect(b.x - 78, b.y - 122, 156, 20); c.fillStyle = '#fff'; c.fillText(tr('map.bombard'), b.x, b.y - 107);
     }
     this.particles(now);
     this.marks = this.marks.filter(m => now - m.t < 650);
@@ -233,7 +234,7 @@ export class Renderer {
     if (this.minimapOn) this.minimap();
     if (cs.paused && st.status === 'play' && !st.pending) {
       c.fillStyle = 'rgba(20,20,12,.4)'; c.fillRect(0, 0, view.w, view.h);
-      c.font = '700 38px Oswald, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#efe2c0'; c.fillText('Durduruldu', view.w / 2, view.h / 2);
+      c.font = '700 38px Oswald, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#efe2c0'; c.fillText(tr('map.paused'), view.w / 2, view.h / 2);
     }
   }
   /** Düşman gemisi: zırhlı büyük, tarak küçük; can çubuğu ve adı. */
@@ -397,7 +398,7 @@ export class Renderer {
       for (const [dx, dy] of [[10, 12], [24, 12], [10, 26], [38, 30]]) { c.fillStyle = '#a8875a'; c.fillRect(x + dx, y + dy, 12, 11); c.strokeStyle = '#5a3d22'; c.strokeRect(x + dx + .5, y + dy + .5, 11, 10); }
       c.fillStyle = '#8a7b60'; c.beginPath(); c.ellipse(x + 46, y + 16, 7, 5, 0, 0, 7); c.fill();
       c.fillStyle = '#2a1d10'; c.beginPath(); c.arc(x + 30, y + 48, 4, 0, 7); c.arc(x + 44, y + 48, 4, 0, 7); c.fill(); c.fillStyle = '#6b4a2a'; c.fillRect(x + 26, y + 40, 22, 7);
-      if (!this.iconMode) { c.font = '600 12px "Source Sans 3", sans-serif'; c.textAlign = 'center'; c.fillStyle = 'rgba(25,24,15,.8)'; c.fillRect(x - 6, y + 62, 76, 16); c.fillStyle = '#efe2c0'; c.fillText('Cephane ikmali', x + 32, y + 74); }
+      if (!this.iconMode) { c.font = '600 12px "Source Sans 3", sans-serif'; c.textAlign = 'center'; const lw = c.measureText(tr('map.ikmal')).width + 10; c.fillStyle = 'rgba(25,24,15,.8)'; c.fillRect(x + 32 - lw / 2, y + 62, lw, 16); c.fillStyle = '#efe2c0'; c.fillText(tr('map.ikmal'), x + 32, y + 74); }
     }
     if (sel) { const R = { x0: x, y0: y, x1: x + n.w * TS, y1: y + n.h * TS }; c.strokeStyle = '#f0d060'; c.lineWidth = 2; c.setLineDash([5, 4]); c.strokeRect(R.x0 - 2, R.y0 - 2, R.x1 - R.x0 + 4, R.y1 - R.y0 + 4); c.setLineDash([]); if (n.max < 1e8) hpBar(c, (R.x0 + R.x1) / 2, R.y0 - 9, 26, n.amt / n.max); }
   }
@@ -437,7 +438,7 @@ export class Renderer {
       case 'ikmal': {
         this.pier(x, y, 2, 2);
         sprites.draw(c, 'askeri_sandik', x + 22, y + 44, 44); sprites.draw(c, 'kagni', x + 44, y + 62, 40); sprites.draw(c, 'sandik_yigin', x + 18, y + 64, 34);
-        if (!this.iconMode) { c.font = '600 12px "Source Sans 3", sans-serif'; c.textAlign = 'center'; c.fillStyle = 'rgba(25,24,15,.8)'; c.fillRect(x - 6, y + 66, 76, 16); c.fillStyle = '#efe2c0'; c.fillText('Cephane ikmali', x + 32, y + 78); }
+        if (!this.iconMode) { c.font = '600 12px "Source Sans 3", sans-serif'; c.textAlign = 'center'; const lw = c.measureText(tr('map.ikmal')).width + 10; c.fillStyle = 'rgba(25,24,15,.8)'; c.fillRect(x + 32 - lw / 2, y + 66, lw, 16); c.fillStyle = '#efe2c0'; c.fillText(tr('map.ikmal'), x + 32, y + 78); }
         return true;
       }
       default: return false;
@@ -718,7 +719,7 @@ export class Renderer {
         c.strokeStyle = `rgba(255,255,255,${k * .7})`; c.lineWidth = 1.2; c.beginPath(); c.ellipse(f.bx, f.by + 3, 4 + p * 14, 2 + p * 4, 0, 0, 7); c.stroke();
         if (f.k === 'big') c.restore();
       } else if (f.t === 'rout') { // morali çöken asker: beyaz mendil değil, geri çekilme işareti
-        c.font = '700 13px Oswald, sans-serif'; c.textAlign = 'center'; c.fillStyle = `rgba(240,230,200,${Math.min(1, k * 2)})`; c.fillText('geri!', f.bx, f.by - 26 - (1 - k) * 10);
+        c.font = '700 13px Oswald, sans-serif'; c.textAlign = 'center'; c.fillStyle = `rgba(240,230,200,${Math.min(1, k * 2)})`; c.fillText(tr('map.back'), f.bx, f.by - 26 - (1 - k) * 10);
       } else if (f.t === 'bayonet') {
         c.font = '700 18px Oswald, sans-serif'; c.textAlign = 'center'; c.fillStyle = `rgba(255,236,170,${Math.min(1, k * 2)})`; c.strokeStyle = `rgba(40,30,10,${k})`; c.lineWidth = 3;
         c.strokeText('Allah Allah!', f.bx, f.by - 30 - (1 - k) * 18); c.fillText('Allah Allah!', f.bx, f.by - 30 - (1 - k) * 18);

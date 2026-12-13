@@ -2,7 +2,7 @@
 // Her oda bir Durable Object’tir (DuelRoom): aynı koddaki iki oyuncu dünyanın neresinde olursa olsun aynı nesneye bağlanır.
 // Oda simülasyonu koşturmaz; yalnızca komutları 100 ms’lik karelere toplar ve iki oyuncuya yayınlar (src/net/room.ts).
 import { DurableObject } from 'cloudflare:workers';
-import { PROTO_V, allied, isCode, isNation, parseClientMsg, type ServerMsg } from '../src/net/protocol';
+import { PROTO_V, allied, isCode, isNation, parseClientMsg, type ErrCode, type ServerMsg } from '../src/net/protocol';
 import { Room } from '../src/net/room';
 import { CFG } from '../src/sim/config';
 import type { Nation, Side } from '../src/sim/types';
@@ -41,15 +41,15 @@ export class DuelRoom extends DurableObject<Env> {
     const [client, ws] = Object.values(new WebSocketPair());
     ws.accept();
     const reply = () => new Response(null, { status: 101, webSocket: client });
-    const refuse = (msg: string) => { this.post(ws, { t: 'error', msg }); ws.close(4000, 'reddedildi'); return reply(); };
+    const refuse = (msg: string, code: ErrCode) => { this.post(ws, { t: 'error', msg, code }); ws.close(4000, 'reddedildi'); return reply(); };
 
-    if (Number(url.searchParams.get('v')) !== PROTO_V) return refuse('Oyunun sürümü rakibinkinden farklı. Sayfayı yenileyin.');
+    if (Number(url.searchParams.get('v')) !== PROTO_V) return refuse('Oyunun sürümü rakibinkinden farklı. Sayfayı yenileyin.', 'version');
     const tok = url.searchParams.get('tok') ?? '';
     const re: Side | -1 = tok && tok === this.toks[0] ? 0 : tok && tok === this.toks[1] ? 1 : -1;
     if (re !== -1 && this.room) return this.rejoin(re, ws), reply();
-    if (this.room) return refuse('Bu odada oyun sürüyor. Yeni bir oda kurun.');
+    if (this.room) return refuse('Bu odada oyun sürüyor. Yeni bir oda kurun.', 'running');
     const p: Side | -1 = !this.socks[0] ? 0 : !this.socks[1] ? 1 : -1;
-    if (p === -1) return refuse('Oda dolu.');
+    if (p === -1) return refuse('Oda dolu.', 'full');
 
     this.seat(p, ws); this.toks[p] = newTok();
     // ülke: kurucu adreste seçip gelir (?nat=). Katılan seçmeden gelir: rakip İtilaf’sa Osmanlı olur, rakip Osmanlı’ysa ülkesini seçer (nat mesajı).
@@ -58,7 +58,7 @@ export class DuelRoom extends DurableObject<Env> {
     if (o === null && this.socks[p ? 0 : 1] && !allied(this.nats[p]!)) this.post(this.socks[p ? 0 : 1]!, { t: 'hello', p: p ? 0 : 1, code: this.code, tok: this.toks[p ? 0 : 1], foe: 'tr' }); // bekleyen seçmemişse artık seçsin
     this.post(ws, { t: 'hello', p, code: this.code, tok: this.toks[p], ...(o ? { foe: o } : {}) });
 
-    if (!this.ready()) { this.clear('guard'); this.guard = setTimeout(() => this.reset('Rakip gelmedi, oda kapandı.'), WAIT_MS); }
+    if (!this.ready()) { this.clear('guard'); this.guard = setTimeout(() => this.reset('Rakip gelmedi, oda kapandı.', 'noFoe'), WAIT_MS); }
     return reply();
   }
 
@@ -94,7 +94,7 @@ export class DuelRoom extends DurableObject<Env> {
     });
     for (const ws of this.socks) if (ws) this.post(ws, { t: 'start', front: 'duello', seed: this.seed, nat: this.nations() });
     this.run();
-    this.clear('guard'); this.guard = setTimeout(() => this.reset('Maç süresi doldu.'), MAX_GAME_MS);
+    this.clear('guard'); this.guard = setTimeout(() => this.reset('Maç süresi doldu.', 'timeUp'), MAX_GAME_MS);
   }
 
   private nations(): [Nation, Nation] { return [this.nats[0] ?? 'tr', this.nats[1] ?? 'gb']; }
@@ -141,10 +141,10 @@ export class DuelRoom extends DurableObject<Env> {
   }
 
   /** Odayı kapatır: kalan bağlantılara (varsa) sebebi yazar, durumu temizler. Aynı kod sonra yeniden kullanılabilir. */
-  private reset(msg?: string) {
+  private reset(msg?: string, code?: ErrCode) {
     this.clear('timer'); this.clear('guard'); this.clear('back');
     const socks = this.socks; this.socks = [null, null]; this.toks = ['', '']; this.nats = [null, null]; this.room = null;
-    for (const ws of socks) if (ws) { if (msg) this.post(ws, { t: 'error', msg }); try { ws.close(4001, 'kapandı'); } catch { /* zaten kapalı */ } }
+    for (const ws of socks) if (ws) { if (msg) this.post(ws, { t: 'error', msg, code }); try { ws.close(4001, 'kapandı'); } catch { /* zaten kapalı */ } }
   }
 
   private post(ws: WebSocket, m: ServerMsg) { try { ws.send(JSON.stringify(m)); } catch { /* kapanmış */ } }

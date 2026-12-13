@@ -26,7 +26,7 @@ button{font:inherit;cursor:pointer}
 .act .ri{width:16px;height:16px;margin-right:1px}
 .cost{font-style:normal;white-space:nowrap;display:inline-flex;align-items:center;margin-right:6px}
 .act{position:relative}
-.act:has(.ico){display:grid;grid-template-columns:42px 1fr;column-gap:8px;align-items:center;padding-right:22px}
+.act:has(.ico){display:grid;grid-template-columns:42px minmax(0,1fr);column-gap:8px;align-items:center;padding-right:22px}
 .act .ico{grid-row:span 2;width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
 .act .hk{position:absolute;top:4px;right:4px;font-size:11px;line-height:15px;padding:0 4px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.25);color:#f0e4c4;border-radius:4px}
 .act:disabled .ico{filter:grayscale(.8)}
@@ -55,7 +55,7 @@ button{font:inherit;cursor:pointer}
 .queue span{background:var(--bg);border-radius:6px;padding:3px 8px;font-size:13px;position:relative;overflow:hidden}
 .queue span b{position:absolute;left:0;bottom:0;height:3px;background:var(--red)}
 .cmds{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px}
-.act{min-height:44px;border:0;border-radius:8px;background:var(--btn);color:#f0e4c4;padding:6px 9px;text-align:left;line-height:1.15}
+.act{min-height:44px;border:0;border-radius:8px;background:var(--btn);color:#f0e4c4;padding:6px 9px;text-align:start;line-height:1.15}
 .act span{display:block;font-size:12px;opacity:.82;margin-top:2px}
 .act:disabled{opacity:.38;cursor:not-allowed}
 .act.alt{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
@@ -141,17 +141,17 @@ kbd{font:600 13px "Source Sans 3",sans-serif;background:var(--bg);border:1px sol
   .selico{width:46px;height:46px}
   .kv{font-size:13px;padding:1px 0}
   /* komut kartı: başlık ve açıklama tek satırda, butonlar altta, genel kısayollar en altta */
-  .hud > .card:nth-child(2){display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:10px;align-content:start}
-  .hud > .card:nth-child(2) > h3{align-self:baseline}
-  .hud > .card:nth-child(2) > .sub{align-self:baseline;margin:0 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .hud > .card:nth-child(2) > .cmds{grid-column:1 / -1;grid-row:2}
-  .hud > .card:nth-child(2) > .glob{grid-column:3;grid-row:1;margin:0 0 5px;flex-wrap:nowrap}
+  .hud > .card:has(#cmds){display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:10px;align-content:start}
+  .hud > .card:has(#cmds) > h3{align-self:baseline}
+  .hud > .card:has(#cmds) > .sub{align-self:baseline;margin:0 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hud > .card:has(#cmds) > .cmds{grid-column:1 / -1;grid-row:2}
+  .hud > .card:has(#cmds) > .glob{grid-column:3;grid-row:1;margin:0 0 5px;flex-wrap:nowrap}
   .cmds{grid-template-columns:repeat(auto-fill,minmax(106px,1fr));gap:4px;align-content:start}
   .cmds .act{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:34px}
   .cmds .act span{overflow:hidden;text-overflow:ellipsis}
   .act{min-height:36px;padding:4px 8px;font-size:14px;line-height:1.1}
   .act span{font-size:11px;margin-top:1px}
-  .act:has(.ico){grid-template-columns:30px 1fr;column-gap:6px;padding-right:20px}
+  .act:has(.ico){grid-template-columns:30px minmax(0,1fr);column-gap:6px;padding-right:20px}
   .act .ico{width:30px;height:30px}
   .act .ri{width:14px;height:14px}
   .act .hk{top:3px;right:3px;font-size:10px;line-height:13px;padding:0 3px}
@@ -484,6 +484,14 @@ body.mob{overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-
 .lobby .dstat td{text-align:right;font-weight:700;padding:3px 0 3px 12px;font-variant-numeric:tabular-nums}
 .lobby .dstat tr:first-child td{font-weight:400;opacity:.7}
 .lobby h3{margin:10px 0 0;font-size:1em;opacity:.8}
-.lobby .act.nat{display:grid;grid-template-columns:40px 1fr;column-gap:10px;align-items:center;text-align:left}
+.lobby .act.nat{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:10px;align-items:center;text-align:start}
 .lobby .act.nat img{grid-row:span 2;border:1px solid rgba(0,0,0,.35);border-radius:2px}
 .lobby .nats .act{flex:1 1 220px}
+.glob .act b{font-weight:inherit}
+/* dil seçici (ana menü) */
+.mlang{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:default}
+.mlang select{font:inherit;font-size:.95em;padding:4px 8px;border-radius:6px;border:1px solid rgba(0,0,0,.3);background:#fffaf0;color:#2a2418;max-width:60%}
+/* çok dilli: uzun bina adı kısayol rozetinin altına taşmasın; sağdan sola dillerde rozet sola geçer */
+.act .nm{font-weight:inherit;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[dir=rtl] .act .hk{right:auto;left:4px}
+[dir=rtl] .act:has(.ico){padding-right:9px;padding-left:22px}

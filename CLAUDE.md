@@ -9,3 +9,5 @@
 - Denge sayıları `config.ts` ve `fronts.ts` içinde. Değiştirdikten sonra mutlaka `npm test` çalıştır. Bot testleri her cephenin kazanılabilir kaldığını doğrular.
 - Değişiklikten sonra: `npm run typecheck && npm test`. Görsel değişiklikte `npm run dev` ile elle bak.
 - Tek dosyalık sürüm (paylaşım için): `npm run build:single` → `dist-single/index.html`.
+- Çok dilli: arayüz metni koda gömülmez. Yeni metin Türkçe kaynağa anahtarla eklenir: arayüz için `src/i18n/tr.ts`, ekranlar (rehber, harekât haritası, bitiş ekranı, cephe tanıtımları, yer adları) için `src/i18n/ekran/tr.ts`. Sonra aynı anahtar 10 dile de çevrilir (`src/i18n/lang/*.ts` ve `src/i18n/ekran/*.ts`). Kodda `t('anahtar', { n })`; birim/bina/kaynak/cephe/yer adları için `src/client/names.ts`. HTML’de `data-i18n*` öznitelikleri. `tests/i18n.test.ts` eksik anahtarı, kayıp `{yer tutucu}` ve HTML etiketini yakalar. Arapça sağdan soladır (`[dir=rtl]`): yön için `left/right` yerine `start/end`.
+- `src/sim` hâlâ Türkçe metin üretiyor (telgraflar, kararlar, hikâyeler, bitiş metni `endText`): çevirisi 3. aşamada. Geliştirici araçları (god modu paneli, hata ayıklama katmanı) bilerek Türkçe.

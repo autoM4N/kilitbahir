@@ -17,6 +17,8 @@ export const PROTO_V = 3;
 
 /** Düello ülkeleri. Osmanlı bir cephe, ötekiler İtilaf; iki oyuncu karşı cephelerden olmalı. */
 export const NATIONS: readonly Nation[] = ['tr', 'gb', 'fr', 'au', 'nz'];
+/** Sunucu hata kodu: istemci kendi dilinde gösterir (msg Türkçe yedektir). */
+export type ErrCode = 'version' | 'running' | 'full' | 'noFoe' | 'timeUp';
 export const isNation = (s: unknown): s is Nation => typeof s === 'string' && (NATIONS as readonly string[]).includes(s);
 /** İtilaf’tan mı (Osmanlı değil). */
 export const allied = (n: Nation) => n !== 'tr';
@@ -49,7 +51,7 @@ export type ServerMsg =
   | { t: 'wait'; p: Side; ms: number }                // p’nin bağlantısı koptu: ms boyunca dönmesi beklenir, oyun durur
   | { t: 'back'; p: Side }                             // p geri döndü, oyun sürüyor
   | { t: 'left'; p: Side }                             // rakip ayrıldı (dönmedi)
-  | { t: 'error'; msg: string };
+  | { t: 'error'; msg: string; code?: ErrCode };
 
 // ---- gelen mesajların doğrulanması (sunucuda) ----
 // Kötü niyetli ya da bozuk bir istemci, karşı tarafın simülasyonunu çökertecek bir komut yollayabilir

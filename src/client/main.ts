@@ -13,6 +13,7 @@ import { hideMenu, showMenu, type SaveInfo } from './ui/menu';
 import { Modal, loadZorluk, showFrontSelect } from './ui/screens';
 import { Online } from './online';
 import { FACTION, NATION_NAME, natOf } from './nations';
+import { t } from '../i18n';
 
 /** Sağ tık imleçleri (fare altındaki şeye göre). */
 const CURSOR: Record<Exclude<HoverKind, '' | 'select'>, string> = {
@@ -42,7 +43,7 @@ const send = (c: Command) => { if (cs.online) online.issue(c); else cmds.push(c)
 const renderer = new Renderer(ctx, cs);
 renderer.minimapOn = !MOB; // mobilde küçük harita yok: oynanan alan büyüsün
 if (MOB) { // mobil üst şerit: kısa düğme yazıları
-  $('tomenu').textContent = '☰'; $('tomenu').setAttribute('aria-label', 'Menü');
+  $('tomenu').textContent = '☰'; $('tomenu').setAttribute('aria-label', t('btn.menu'));
   const p = document.querySelector<HTMLButtonElement>('#speed [data-sp="0"]')!; p.textContent = '⏸'; p.setAttribute('aria-label', 'Durdur / devam');
 }
 const hud = new Hud(cs);
@@ -119,7 +120,7 @@ function startDuel(st: GameState, me: 0 | 1) {
   setGame(st, me, true);
   const H = hq(st, me)!; input.centerOn((H.tx + 1.5) * TS, (H.ty + 1.5) * TS);
   started = true; audio.unlock(); audio.play('bugle', .7);
-  const n = natOf(st, me); toast(`${NATION_NAME[n]} komutanısın (${FACTION(n)}). Karşı karargâh ${me ? 'batıda' : 'doğuda'}.`);
+  const n = natOf(st, me); toast(t('toast.commander', { nation: NATION_NAME(n), faction: FACTION(n), dir: t(me ? 'dir.west' : 'dir.east') }));
 }
 const online = new Online({ start: startDuel, quit: () => { cs.online = false; started = false; openMenu(); } });
 function chooseFront(f?: FrontId) { if (started) autosave(); started = false; showFrontSelect(startFront, openMenu, f); }
@@ -143,9 +144,9 @@ function saveInfo(): SaveInfo | null {
 }
 function continueSave() {
   try { setGame(loadGame(localStorage.getItem(SAVE_KEY) ?? '')); }
-  catch { localStorage.removeItem(SAVE_KEY); toast('Kayıt açılamadı'); openMenu(); return; }
+  catch { localStorage.removeItem(SAVE_KEY); toast(t('toast.badSave')); openMenu(); return; }
   const H = hq(cs.st); if (H) input.centerOn((H.tx + 1.5) * TS, (H.ty + 1.5) * TS); else input.centerOn(cs.st.map.w / 2 * TS, cs.st.map.h / 2 * TS);
-  started = true; audio.unlock(); audio.play('bugle', .5); toast('Kayıtlı oyun yüklendi');
+  started = true; audio.unlock(); audio.play('bugle', .5); toast(t('toast.loaded'));
 }
 function openMenu() {
   autosave(); started = false; $('modal').hidden = true;
@@ -156,8 +157,8 @@ function openMenu() {
     mute: toggleMute, muted: () => audio.muted,
   });
 }
-$('save').addEventListener('click', () => { audio.unlock(); toast(writeSave() ? `Kaydedildi · ${dateOf(FRONTS[cs.st.front].start, cs.st.day)}` : 'Şu an kaydedilecek oyun yok'); });
-$('tomenu').addEventListener('click', () => { audio.play('click', .5); if (cs.online) { online.quit(); return; } if (writeSave()) toast('Kaydedildi'); openMenu(); });
+$('save').addEventListener('click', () => { audio.unlock(); toast(writeSave() ? t('toast.savedAt', { date: dateOf(FRONTS[cs.st.front].start, cs.st.day) }) : t('toast.noSave')); });
+$('tomenu').addEventListener('click', () => { audio.play('click', .5); if (cs.online) { online.quit(); return; } if (writeSave()) toast(t('toast.saved')); openMenu(); });
 addEventListener('pagehide', autosave);
 document.addEventListener('visibilitychange', () => { if (document.hidden) autosave(); });
 
@@ -172,13 +173,13 @@ function glob(g: string) {
 }
 const spBtns = [...document.querySelectorAll<HTMLButtonElement>('#speed button')];
 function setSpeed(v: number) {
-  if (cs.online && v !== 1) { toast('Çevrimiçi düelloda hız değişmez, oyun durmaz.'); v = 1; } // iki oyuncu aynı saatte ilerler
+  if (cs.online && v !== 1) { toast(t('toast.onlineSpeed')); v = 1; } // iki oyuncu aynı saatte ilerler
   if (v === 0) cs.paused = !cs.paused; else { cs.speed = v; cs.paused = false; }
   spBtns.forEach(b => { const x = +b.dataset.sp!; b.setAttribute('aria-pressed', String(x === 0 ? cs.paused : (!cs.paused && x === cs.speed))); });
-  spBtns[0].textContent = MOB ? (cs.paused ? '▶' : '⏸') : cs.paused ? 'Devam' : 'Durdur';
+  spBtns[0].textContent = MOB ? (cs.paused ? '▶' : '⏸') : cs.paused ? t('speed.resume') : t('speed.pause');
   $('mspeed').textContent = `${cs.speed}×`;
 }
-function toggleMute() { audio.unlock(); audio.setMuted(!audio.muted); $('mute').textContent = audio.muted ? 'Ses kapalı' : 'Ses açık'; $('mute').setAttribute('aria-pressed', String(!audio.muted)); }
+function toggleMute() { audio.unlock(); audio.setMuted(!audio.muted); $('mute').textContent = t(audio.muted ? 'snd.off' : 'snd.on'); $('mute').setAttribute('aria-pressed', String(!audio.muted)); }
 $('speed').addEventListener('click', e => { const b = (e.target as Element).closest('button'); if (b) setSpeed(+b.dataset.sp!); });
 $('mute').addEventListener('click', toggleMute);
 // rehber: açıkken oyun durur, kapanınca önceki hâline döner
@@ -228,8 +229,8 @@ $('mfull').addEventListener('click', async () => {
     if (d.fullscreenElement || d.webkitFullscreenElement) { if (d.exitFullscreen) await d.exitFullscreen(); else d.webkitExitFullscreen?.(); }
     else if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: 'hide' });
     else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
-    else toast('Bu tarayıcı tam ekranı desteklemiyor. iPhone’da: Paylaş → Ana Ekrana Ekle, oradan açınca tam ekran olur.');
-  } catch { toast('Tam ekran açılamadı. iPhone’da: Paylaş → Ana Ekrana Ekle.'); }
+    else toast(t('toast.noFull'));
+  } catch { toast(t('toast.fullFail')); }
 });
 document.addEventListener('fullscreenchange', () => { $('mfull').textContent = document.fullscreenElement ? '✕' : '⛶'; });
 

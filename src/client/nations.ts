@@ -1,13 +1,12 @@
 // Düello ülkeleri: adlar, bayraklar (kodla çizilir) ve İtilaf askerlerinin görünümü.
 // Kurallar iki taraf için aynıdır; ülke yalnızca görünümü değiştirir (bkz. GameState.nat).
 import type { GameState, Nation, Side } from '../sim';
+import { t } from '../i18n';
 
-export const NATION_NAME: Record<Nation, string> = {
-  tr: 'Osmanlı İmparatorluğu', gb: 'Britanya İmparatorluğu', fr: 'Fransa', au: 'Avustralya (ANZAC)', nz: 'Yeni Zelanda (ANZAC)',
-};
-/** Kısa ad (tablo başlıkları, bildirimler). */
-export const NATION_SHORT: Record<Nation, string> = { tr: 'Osmanlı', gb: 'İngiliz', fr: 'Fransız', au: 'Avustralyalı', nz: 'Yeni Zelandalı' };
-export const FACTION = (n: Nation) => n === 'tr' ? 'Osmanlı İmparatorluğu ve destekçileri' : 'İtilaf Devletleri';
+/** Ülkenin tam adı, kısa adı (sıfat) ve cephesi; seçilen dilde. */
+export const NATION_NAME = (n: Nation) => t(`nat.${n}`);
+export const NATION_SHORT = (n: Nation) => t(`nats.${n}`);
+export const FACTION = (n: Nation) => t(n === 'tr' ? 'fac.tr' : 'fac.ally');
 
 /** Oyuncunun ülkesi: düello değilse (hikâye) taraf 0 Osmanlı. */
 export const natOf = (st: GameState, side: Side): Nation => st.nat?.[side] ?? 'tr';

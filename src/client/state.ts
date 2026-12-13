@@ -1,3 +1,4 @@
+import { locale } from '../i18n';
 import type { BuildingKind, GameState, Side } from '../sim';
 
 /** İstemciye özel durum: seçim, kamera, hız. Simülasyona girmez (online’da her oyuncunun kendi seçimi olur). */
@@ -21,11 +22,15 @@ export interface ClientState {
   view: { w: number; h: number };
 }
 
-const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+/** Tarih biçimleri seçilen dile göre (Intl). Arapçada rakamlar Batı rakamı kalır (haritadaki sayılarla uyumlu). */
+const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale() === 'ar' ? 'ar-u-nu-latn' : locale(), o);
+let F_LONG: Intl.DateTimeFormat | null = null, F_SHORT: Intl.DateTimeFormat | null = null;
 export function dateOf(start: [number, number, number], d: number, short = false) {
   const x = new Date(start[0], start[1] - 1, start[2] + d);
-  return short ? `${x.getDate()} ${MONTHS[x.getMonth()].slice(0, 3)}` : `${x.getDate()} ${MONTHS[x.getMonth()]} ${x.getFullYear()}`;
+  return short ? (F_SHORT ??= fmt({ day: 'numeric', month: 'short' })).format(x) : (F_LONG ??= fmt({ day: 'numeric', month: 'long', year: 'numeric' })).format(x);
 }
+/** Ayın günü (sayı): zaman şeridi kutuları için. */
+export const dayOf = (start: [number, number, number], d: number) => new Date(start[0], start[1] - 1, start[2] + d).getDate();
 export const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 /**
  * Rumi (Mali) takvim tarihi: dönemin Osmanlı resmî yazışmalarında kullanılırdı.
@@ -34,5 +39,6 @@ export const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<
 export function rumiOf(start: [number, number, number], d: number) {
   const x = new Date(start[0], start[1] - 1, start[2] + d - 13);
   const y = x.getFullYear() - 584 - (x.getMonth() < 2 ? 1 : 0);
-  return `${x.getDate()} ${MONTHS[x.getMonth()]} ${y}`;
+  const r = new Date(x); r.setFullYear(y); // yalnızca gün ve ay adı için; yıl Rumi yılıdır
+  return (F_LONG ??= fmt({ day: 'numeric', month: 'long', year: 'numeric' })).format(r);
 }

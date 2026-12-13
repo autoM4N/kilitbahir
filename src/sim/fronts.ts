@@ -304,7 +304,7 @@ const DUEL_HILLS: [number, number, number, number][] = [[26, 16, 5, 3], [30, 42,
 
 /** PvP: Kilitbahir düellosu. Batı (oyuncu 0) ve doğu (oyuncu 1) karargâhları; ortada çekişmeli bir sırt. */
 const DUELLO: FrontDef = {
-  id: 'duello', name: 'Kilitbahir Düellosu', sub: 'İki oyunculu · çevrimiçi',
+  id: 'duello', name: 'Kilitbahir (çevrimiçi)', sub: 'İki oyuncu · çevrimiçi',
   blurb: 'İki komutan, aynı kuvvetlerle. Ortadaki sırtı tutan ve karşı karargâhı ilk düşüren kazanır.',
   start: [1915, 5, 1], landingDay: 0, endDay: 100000, w: DW, h: DH, pvp: true,
   land: [...DUEL_TOP, ...mirP(DUEL_TOP)], far: [], lakes: [],

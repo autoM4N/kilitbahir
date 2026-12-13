@@ -2,6 +2,8 @@ import { CFG, DECISIONS, FRONTS, FRONT_ORDER, STORIES, canPay, hq, type FrontId,
 import { audio } from '../audio';
 import { sprites } from '../render/sprites';
 import { dateOf, esc } from '../state';
+import { fBlurb, fEpilogue, fName, fSub, place, rName, zorName } from '../names';
+import { locale, t, type Key } from '../../i18n';
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -12,29 +14,26 @@ export const setStoriesOn = (on: boolean) => { try { localStorage.setItem(STORY_
 
 // ---------- Puan, madalya ve harekât ilerlemesi ----------
 export type Medal = 'altin' | 'gumus' | 'bronz';
-const MEDAL: Record<Medal, { name: string; col: string }> = {
-  altin: { name: 'Altın İmtiyaz Madalyası', col: '#d4a72c' },
-  gumus: { name: 'Gümüş Liyakat Madalyası', col: '#b8bcc2' },
-  bronz: { name: 'Harp Madalyası', col: '#b0703a' },
-};
+const MEDAL_COL: Record<Medal, string> = { altin: '#d4a72c', gumus: '#b8bcc2', bronz: '#b0703a' };
+const medalName = (m: Medal) => t(`md.${m}` as Key);
 export interface ScoreLine { label: string; v: number }
 export function scoreOf(st: GameState) {
   const S = st.stats, H = hq(st), won = st.status === 'won', F = FRONTS[st.front];
   const lines: ScoreLine[] = [];
-  if (won) lines.push({ label: 'Cephe tutuldu', v: 1000 });
-  else lines.push({ label: `Dayanılan gün (${st.day} / ${F.endDay})`, v: Math.round(st.day / F.endDay * 600) });
+  if (won) lines.push({ label: t('sc.held'), v: 1000 });
+  else lines.push({ label: t('sc.days', { d: st.day, max: F.endDay }), v: Math.round(st.day / F.endDay * 600) });
   if (F.naval) { // 18 Mart: batırılan ve geçen gemiler
-    lines.push({ label: `Batırılan gemi (${S.kills} × 40)`, v: S.kills * 40 });
-    lines.push({ label: `Dar boğazı geçen gemi (${st.passed} × 150)`, v: -st.passed * 150 });
-  } else lines.push({ label: `Etkisiz düşman (${S.kills} × 4)`, v: S.kills * 4 });
-  lines.push({ label: `Kaybedilen birim (${S.lost} × 3)`, v: -S.lost * 3 });
-  lines.push({ label: `Düşman ateşiyle yıkılan bina (${S.bldLost} × 25)`, v: -S.bldLost * 25 });
-  if (H && won) lines.push({ label: `Karargâhın durumu (%${Math.round(H.hp / CFG.B.karargah.hp * 100)})`, v: Math.round(H.hp / CFG.B.karargah.hp * 300) });
+    lines.push({ label: t('sc.sunk', { n: S.kills }), v: S.kills * 40 });
+    lines.push({ label: t('sc.passed', { n: st.passed }), v: -st.passed * 150 });
+  } else lines.push({ label: t('sc.kills', { n: S.kills }), v: S.kills * 4 });
+  lines.push({ label: t('sc.lost', { n: S.lost }), v: -S.lost * 3 });
+  lines.push({ label: t('sc.bld', { n: S.bldLost }), v: -S.bldLost * 25 });
+  if (H && won) lines.push({ label: t('sc.hq', { n: Math.round(H.hp / CFG.B.karargah.hp * 100) }), v: Math.round(H.hp / CFG.B.karargah.hp * 300) });
   const g = S.gathered.erzak + S.gathered.kereste + S.gathered.cephane;
-  lines.push({ label: `Toplanan kaynak (${Math.round(g)} / 50)`, v: Math.round(g / 50) });
-  if (S.loot) lines.push({ label: `Ele geçirilen ganimet (${S.loot} / 2)`, v: Math.round(S.loot / 2) });
+  lines.push({ label: t('sc.res', { n: Math.round(g) }), v: Math.round(g / 50) });
+  if (S.loot) lines.push({ label: t('sc.loot', { n: S.loot }), v: Math.round(S.loot / 2) });
   const sub = lines.reduce((a, l) => a + l.v, 0), zm = CFG.ZOR.score[st.zor ?? 1];
-  if (zm !== 1) lines.push({ label: `Zorluk: ${CFG.ZOR.ad[st.zor ?? 1]} (×${String(zm).replace('.', ',')})`, v: Math.round(sub * (zm - 1)) });
+  if (zm !== 1) lines.push({ label: t('sc.zor', { name: zorName(st.zor ?? 1), m: zm.toLocaleString(locale()) }), v: Math.round(sub * (zm - 1)) });
   const total = lines.reduce((a, l) => a + l.v, 0);
   const medal: Medal | null = !won ? null : total >= 1900 ? 'altin' : total >= 1400 ? 'gumus' : 'bronz';
   return { lines, total, medal };
@@ -45,7 +44,7 @@ export function loadProgress(): Progress { try { return JSON.parse(localStorage.
 function saveResult(f: FrontId, r: { medal: Medal | null; score: number; won: boolean }) {
   try { const p = loadProgress(), o = p[f]; if (!o || (r.won && !o.won) || (r.won === o.won && r.score > o.score)) { p[f] = r; localStorage.setItem(KEY, JSON.stringify(p)); } } catch { /* depolama yoksa sorun değil */ }
 }
-const medalSvg = (m: Medal, sz = 44) => `<svg width="${sz}" height="${sz * 1.35}" viewBox="0 0 40 54" aria-hidden="true"><path d="M12 0h16l-4 18h-8z" fill="#c8102e"/><path d="M16 0h8l-2 18h-4z" fill="#efe2c0"/><circle cx="20" cy="34" r="15" fill="${MEDAL[m].col}" stroke="#5a4520" stroke-width="2"/><path d="M20 23l3 7h7l-6 4 2 7-6-4-6 4 2-7-6-4h7z" fill="#fff8" /></svg>`;
+const medalSvg = (m: Medal, sz = 44) => `<svg width="${sz}" height="${sz * 1.35}" viewBox="0 0 40 54" aria-hidden="true"><path d="M12 0h16l-4 18h-8z" fill="#c8102e"/><path d="M16 0h8l-2 18h-4z" fill="#efe2c0"/><circle cx="20" cy="34" r="15" fill="${MEDAL_COL[m]}" stroke="#5a4520" stroke-width="2"/><path d="M20 23l3 7h7l-6 4 2 7-6-4-6 4 2-7-6-4h7z" fill="#fff8" /></svg>`;
 function chart(st: GameState) {
   const H = st.hist; if (H.length < 3) return '';
   const W = 520, Hh = 150, max = Math.max(10, ...H.map(h => Math.max(h.army + h.workers, h.enemy)));
@@ -53,11 +52,12 @@ function chart(st: GameState) {
   const line = (k: 'army' | 'enemy' | 'workers', col: string, dash = '') => `<polyline fill="none" stroke="${col}" stroke-width="2.2" ${dash ? `stroke-dasharray="${dash}"` : ''} points="${H.map((h, i) => `${X(i).toFixed(1)},${Y(h[k]).toFixed(1)}`).join(' ')}"/>`;
   const F = FRONTS[st.front], land = H.findIndex(h => h.d >= F.landingDay);
   const ticks = [0, Math.floor(H.length / 2), H.length - 1].map((i, k) => `<text x="${X(i)}" y="${Hh - 3}" text-anchor="${['start', 'middle', 'end'][k]}">${dateOf(F.start, H[i].d, true)}</text>`).join('');
-  return `<figure class="chart"><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Gün gün asker, işçi ve düşman sayısı">
+  // grafik soldan sağa zaman ekseni: sağdan sola dillerde de çevrilmez
+  return `<figure class="chart"><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${t('ch.aria')}" direction="ltr">
     <line x1="26" x2="${W - 4}" y1="${Hh - 18}" y2="${Hh - 18}" class="ax"/><text x="22" y="${Y(max) + 4}" text-anchor="end">${max}</text><text x="22" y="${Hh - 18}" text-anchor="end">0</text>
-    ${land > 0 ? `<line x1="${X(land)}" x2="${X(land)}" y1="8" y2="${Hh - 18}" class="mk"/><text x="${X(land) + 4}" y="16">ilk çıkarma</text>` : ''}
+    ${land > 0 ? `<line x1="${X(land)}" x2="${X(land)}" y1="8" y2="${Hh - 18}" class="mk"/><text x="${X(land) + 4}" y="16">${t('ch.land')}</text>` : ''}
     ${line('workers', '#b08a4a', '4 4')}${line('enemy', '#c8102e')}${line('army', '#4f5d2c')}${ticks}</svg>
-    <figcaption><span style="--c:#4f5d2c">Asker</span><span style="--c:#b08a4a">İşçi</span><span style="--c:#c8102e">Haritadaki düşman</span></figcaption></figure>`;
+    <figcaption><span style="--c:#4f5d2c">${t('ch.army')}</span><span style="--c:#b08a4a">${t('ch.workers')}</span><span style="--c:#c8102e">${t('ch.enemy')}</span></figcaption></figure>`;
 }
 
 
@@ -67,20 +67,21 @@ function overviewSvg(sel: FrontId, prog: Progress) {
   const route = `<polyline class="route" points="${FRONT_ORDER.map(id => OVERVIEW_PINS[id].join(",")).join(" ")}"/>`;
   const pins = FRONT_ORDER.map((id, i) => {
     const [x, y] = OVERVIEW_PINS[id], on = id === sel, open = unlocked(prog, id), won = !!prog[id]?.won;
-    return `<g class="pin${on ? ' on' : ''}${open ? '' : ' lock'}${won ? ' won' : ''}" data-front="${id}" ${open ? 'tabindex="0" role="button"' : ''} aria-label="${i + 1}. ${FRONTS[id].name}">
+    return `<g class="pin${on ? ' on' : ''}${open ? '' : ' lock'}${won ? ' won' : ''}" data-front="${id}" ${open ? 'tabindex="0" role="button"' : ''} aria-label="${i + 1}. ${fName(id)}">
       <circle cx="${x}" cy="${y}" r="${on ? 13 : 10}"/><text x="${x}" y="${y + 4.5}" class="num" text-anchor="middle">${i + 1}</text>
-      <text x="${x - 18}" y="${y + 4}" text-anchor="end">${FRONTS[id].name}</text></g>`;
+      <text x="${x - 18}" y="${y + 4}" text-anchor="end">${fName(id)}</text></g>`;
   }).join('');
-  return `<svg viewBox="0 0 400 300" class="ov" role="img" aria-label="Çanakkale Boğazı ve Gelibolu Yarımadası genel haritası">
+  // harita çizimdir: yazı yönü sağdan sola dillerde de soldan sağa kalır (konumlar sabit)
+  return `<svg viewBox="0 0 400 300" class="ov" role="img" aria-label="${t('ov.aria')}" direction="ltr">
     <rect width="400" height="300" class="sea"/>
     <path class="eu" d="M150 0 L400 0 L400 38 L332 66 L292 108 L254 156 L228 188 L203 228 L163 270 L143 266 L148 242 L131 202 L111 168 L116 142 L101 112 L121 96 L109 60 Z"/>
     <path class="asia" d="M400 58 L400 300 L188 300 L214 270 L244 232 L270 196 L310 142 L352 98 Z"/>
     <path class="strait" d="M330 72 L292 112 L256 160 L232 192 L212 228 L176 278" />
-    <text x="40" y="210" class="sl">Adalar Denizi</text><text x="40" y="34" class="sl">Saros Körfezi</text>
-    <text x="300" y="150" class="sl sm" transform="rotate(-52 300 150)">Çanakkale Boğazı</text>
-    <text x="313" y="158" class="sl xs" transform="rotate(-52 313 158)">(Bahr-i Sefid Boğazı)</text>
-    <text x="336" y="56" class="ll">Gelibolu</text><text x="256" y="150" class="ll">Eceabat</text><text x="190" y="186" class="ll">Kilitbahir</text>
-    <text x="252" y="238" class="ll">Çanakkale</text><text x="330" y="230" class="ll big">Anadolu</text><text x="205" y="70" class="ll big">Gelibolu Yarımadası</text>
+    <text x="40" y="210" class="sl">${place('Adalar Denizi')}</text><text x="40" y="34" class="sl">${place('Saros Körfezi')}</text>
+    <text x="300" y="150" class="sl sm" transform="rotate(-52 300 150)">${place('Çanakkale Boğazı')}</text>
+    <text x="313" y="158" class="sl xs" transform="rotate(-52 313 158)">${place('(Bahr-i Sefid Boğazı)')}</text>
+    <text x="336" y="56" class="ll">${place('Gelibolu')}</text><text x="256" y="150" class="ll">Eceabat</text><text x="190" y="186" class="ll">Kilitbahir</text>
+    <text x="252" y="238" class="ll">Çanakkale</text><text x="330" y="230" class="ll big">${place('Anadolu')}</text><text x="205" y="70" class="ll big">${place('Gelibolu Yarımadası')}</text>
     ${route}${pins}</svg>`;
 }
 
@@ -94,7 +95,6 @@ export function nextFront(prog = loadProgress()): FrontId { return FRONT_ORDER.f
 export const chapterOf = (id: FrontId) => FRONT_ORDER.indexOf(id) + 1;
 
 const ZOR_KEY = 'kilitbahir.zorluk';
-const ZOR_DESC = ['Çıkarmalar küçük, öğrenmek için', 'Dengeli; önerilen', 'Kalabalık ve dayanıklı düşman'];
 /** Son seçilen zorluk (yoksa orta). */
 export function loadZorluk(): Zorluk { try { const v = localStorage.getItem(ZOR_KEY); return v === '0' ? 0 : v === '2' ? 2 : 1; } catch { return 1; } }
 
@@ -104,19 +104,19 @@ export function showFrontSelect(onStart: (f: FrontId, z: Zorluk) => void, onMenu
   let sel: FrontId = first && unlocked(prog, first) ? first : nextFront(prog);
   const render = () => {
     const F = FRONTS[sel], won = FRONT_ORDER.filter(id => prog[id]?.won).length;
+    const chap = t('fs.chapter', { n: chapterOf(sel), name: fName(sel) });
     $('box').className = 'box wide';
-    $('box').innerHTML = `<h2>Harekât haritası</h2><div class="when">Çanakkale 1915 · olayların sırasıyla dört bölüm · ${won} / ${FRONT_ORDER.length} cephe tutuldu</div>
+    $('box').innerHTML = `<h2>${t('fs.title')}</h2><div class="when">${t('fs.when', { won, total: FRONT_ORDER.length })}</div>
       <div class="pick"><div class="ovw">${overviewSvg(sel, prog)}</div>
-      <div class="fcards">${FRONT_ORDER.map((id, i) => { const r = prog[id], open = unlocked(prog, id); return `<button class="fc${id === sel ? ' on' : ''}${r?.won ? ' won' : ''}" data-front="${id}" ${open ? '' : 'disabled'}><strong><em>${i + 1}</em>${FRONTS[id].name}${r?.medal ? `<i class="md" style="background:${MEDAL[r.medal].col}" title="${MEDAL[r.medal].name}"></i>` : ''}${open ? '' : '<b class="lock" aria-label="kilitli">kilitli</b>'}</strong><span>${open ? FRONTS[id].sub + (r ? ` · en iyi puan ${r.score}` : '') : `${FRONTS[FRONT_ORDER[i - 1]].name} tutulunca açılır`}</span></button>`; }).join('')}
-      <p class="blurb"><b>Bölüm ${chapterOf(sel)}: ${F.name}.</b> ${esc(F.blurb)}</p><p class="meta">Başlangıç: <b>${dateOf(F.start, 0)}</b> · ${F.naval ? 'ilk filo' : 'ilk çıkarmaya'} <b>${F.landingDay} gün</b> · zafer: <b>${dateOf(F.start, F.endDay)}</b></p></div></div>
-      <ul class="how"><li><b>Sol tık</b> seç, <b>sürükle</b> çoklu seç, <b>sağ tık</b> yürüt / saldır / topla.</li>
-      <li>İşçiler ağaçtan <b>kereste</b>, bostan ve tarladan <b>erzak</b>, Boğaz kıyısındaki iskeleden <b>cephane</b> getirir.</li>
-      ${F.naval ? `<li>Kıyıya <b>tabya</b> ve <b>ışıldak</b> kur. <b>Nusret</b> geceleri mayın döker; tek bir zırhlı bile dar boğazı geçerse cephe düşer. Mayına çarpan zırhlı batar.</li>`
-        : `<li>Kırmızı kesikli alanlar çıkarma koylarıdır. Bombardıman bölgesi bir gün önceden işaretlenir; <b>sığınak</b> askerlerini korur. <b>Karargâh düşerse kaybedersin.</b></li>`}
-      <li>Askerler her gün <b>tayın</b> (erzak) yer; aç kalan asker zayıflar. <b>Moral</b> kayıpla düşer, karargâh, sıhhiye ve siper yakınında toparlanır. Oyun her gün kendiliğinden kaydedilir.</li></ul>
-      <p class="keys">Kısayollar: <kbd>WASD</kbd> kamera · <kbd>Boşluk</kbd> durdur · <kbd>.</kbd> boştaki işçi · <kbd>Q</kbd> tüm askerler · <kbd>H</kbd> karargâh · <kbd>M</kbd> ses · <kbd>F</kbd> hücumla ilerle · <kbd>G</kbd> süngü tak${F.naval ? ' · <kbd>N</kbd> Nusret: mayın dök' : ''} · <kbd>Esc</kbd> iptal</p>
-      <div class="zor" role="radiogroup" aria-label="Zorluk"><span>Zorluk</span>${CFG.ZOR.ad.map((a, i) => `<button data-zor="${i}" role="radio" aria-checked="${i === zor}" class="${i === zor ? 'on' : ''}"><strong>${a}</strong><small>${ZOR_DESC[i]}</small></button>`).join('')}</div>
-      <div class="opts two"><button class="opt" id="tomenu"><strong>Ana menü</strong><span>Giriş ekranına dön</span></button><button class="opt main" id="go"><strong>Bölüm ${chapterOf(sel)}: ${F.name}</strong><span>${prog[sel]?.won ? 'Yeniden oyna' : 'Hazırlığa başla'}</span></button></div>`;
+      <div class="fcards">${FRONT_ORDER.map((id, i) => { const r = prog[id], open = unlocked(prog, id); return `<button class="fc${id === sel ? ' on' : ''}${r?.won ? ' won' : ''}" data-front="${id}" ${open ? '' : 'disabled'}><strong><em>${i + 1}</em>${fName(id)}${r?.medal ? `<i class="md" style="background:${MEDAL_COL[r.medal]}" title="${medalName(r.medal)}"></i>` : ''}${open ? '' : `<b class="lock" aria-label="${t('fs.locked')}">${t('fs.locked')}</b>`}</strong><span>${open ? esc(fSub(id)) + (r ? t('fs.best', { n: r.score }) : '') : t('fs.opens', { name: fName(FRONT_ORDER[i - 1]) })}</span></button>`; }).join('')}
+      <p class="blurb"><b>${chap}.</b> ${esc(fBlurb(sel))}</p><p class="meta">${t(F.naval ? 'fs.metaN' : 'fs.metaL', { start: dateOf(F.start, 0), n: F.landingDay, end: dateOf(F.start, F.endDay) })}</p></div></div>
+      <ul class="how"><li>${t('fs.how1')}</li>
+      <li>${t('fs.how2')}</li>
+      <li>${t(F.naval ? 'fs.howN' : 'fs.howL')}</li>
+      <li>${t('fs.how3')}</li></ul>
+      <p class="keys">${t('fs.keys', { nusret: F.naval ? t('fs.keysN') : '' })}</p>
+      <div class="zor" role="radiogroup" aria-label="${t('fs.zor')}"><span>${t('fs.zor')}</span>${CFG.ZOR.ad.map((_, i) => `<button data-zor="${i}" role="radio" aria-checked="${i === zor}" class="${i === zor ? 'on' : ''}"><strong>${zorName(i)}</strong><small>${t(`zor.${i}.d` as Key)}</small></button>`).join('')}</div>
+      <div class="opts two"><button class="opt" id="tomenu"><strong>${t('fs.menu')}</strong><span>${t('fs.menuSub')}</span></button><button class="opt main" id="go"><strong>${chap}</strong><span>${prog[sel]?.won ? t('fs.replay') : t('fs.start')}</span></button></div>`;
   };
   render(); $('modal').hidden = false;
   const close = () => { $('modal').hidden = true; $('box').onclick = null; $('box').onkeydown = null; };
@@ -144,7 +144,7 @@ export class Modal {
   }
   reset() { this.key = ''; $('modal').hidden = true; } // yeni oyunda açık kalan bitiş ya da karar penceresi kapanır
   update() {
-    const st = this.getSt(), F = FRONTS[st.front];
+    const st = this.getSt(), F = FRONTS[st.front], fn = fName(st.front);
     const key = st.pending ? 'd:' + st.pending : (st.status === 'won' || st.status === 'lost') ? 'end' : st.status === 'intro' ? 'intro' : '';
     if (key === 'intro') return; // cephe seçimi ayrı yönetilir
     if (key.startsWith('d:story:') && !storiesOn()) { this.on.decide(0); return; } // hikâyeler kapalı: telgraflara düşer, pencere açılmaz
@@ -159,39 +159,41 @@ export class Modal {
         const nx = FRONT_ORDER[FRONT_ORDER.indexOf(st.front) + 1];
         box.className = 'box wide';
         const mUrl = sc.medal ? sprites.url('madalya', 1.6) : '';
+        const mapBtn = `<button class="opt" id="again"><strong>${t('end.map')}</strong><span>${t('end.mapSub')}</span></button>`;
         const btns = won
-          ? (nx ? `<button class="opt main" data-next="${nx}"><strong>Bölüm ${chapterOf(nx)}: ${FRONTS[nx].name}</strong><span>${esc(FRONTS[nx].sub)}</span></button>` : `<button class="opt main" id="tomenu2"><strong>Harekât tamamlandı</strong><span>Ana menüye dön</span></button>`)
-            + `<button class="opt" id="replay"><strong>${F.name} yeniden</strong><span>Daha yüksek madalya için</span></button><button class="opt" id="again"><strong>Harekât haritası</strong><span>Bölümleri gör</span></button>`
-          : `<button class="opt main" id="replay"><strong>Yeniden dene</strong><span>Bölüm ${chapterOf(st.front)}: ${F.name}</span></button><button class="opt" id="again"><strong>Harekât haritası</strong><span>Bölümleri gör</span></button><button class="opt" id="tomenu2"><strong>Ana menü</strong><span>Giriş ekranı</span></button>`;
-        box.innerHTML = `<div class="endhead">${sc.medal ? (mUrl ? `<img class="medal ${sc.medal}" src="${mUrl}" alt="${MEDAL[sc.medal].name}">` : medalSvg(sc.medal)) : ''}<div><h2>${won ? `${F.name} tutuldu` : F.naval ? 'Boğaz geçildi' : 'Karargâh düştü'}</h2>
-          <div class="when">Bölüm ${chapterOf(st.front)} · ${F.name} · ${dateOf(F.start, st.day)} · ${sc.medal ? MEDAL[sc.medal].name : 'madalya yok'} · <b>${sc.total} puan</b></div></div></div>
+          ? (nx ? `<button class="opt main" data-next="${nx}"><strong>${t('fs.chapter', { n: chapterOf(nx), name: fName(nx) })}</strong><span>${esc(fSub(nx))}</span></button>` : `<button class="opt main" id="tomenu2"><strong>${t('end.done')}</strong><span>${t('end.doneSub')}</span></button>`)
+            + `<button class="opt" id="replay"><strong>${t('end.again', { name: fn })}</strong><span>${t('end.againSub')}</span></button>${mapBtn}`
+          : `<button class="opt main" id="replay"><strong>${t('end.retry')}</strong><span>${t('fs.chapter', { n: chapterOf(st.front), name: fn })}</span></button>${mapBtn}<button class="opt" id="tomenu2"><strong>${t('fs.menu')}</strong><span>${t('end.menuSub')}</span></button>`;
+        const stat = (v: number, k: Key | string) => `<div><b>${v}</b><small>${k}</small></div>`;
+        box.innerHTML = `<div class="endhead">${sc.medal ? (mUrl ? `<img class="medal ${sc.medal}" src="${mUrl}" alt="${medalName(sc.medal)}">` : medalSvg(sc.medal)) : ''}<div><h2>${won ? t('end.held', { name: fn }) : F.naval ? t('end.passed') : t('end.hqDown')}</h2>
+          <div class="when">${t('end.chap', { n: chapterOf(st.front) })} · ${fn} · ${dateOf(F.start, st.day)} · ${sc.medal ? medalName(sc.medal) : t('end.noMedal')} · <b>${t('end.pts', { n: sc.total })}</b></div></div></div>
           <p>${esc(st.endText ?? '')}</p>
-          ${st.flags.tanri ? '<p class="tanrinot">God modu kullanıldı: bu sonuç harekât ilerlemesine ve madalyalara yazılmadı.</p>' : ''}
+          ${st.flags.tanri ? `<p class="tanrinot">${t('end.tanri')}</p>` : ''}
           ${chart(st)}
           <div class="endgrid">
             <div class="stats">
-              <div><b>${S.kills}</b><small>${F.naval ? 'batırılan gemi' : 'etkisiz düşman'}</small></div><div><b>${S.lost}</b><small>kaybedilen birim</small></div>
-              <div><b>${S.trained}</b><small>eğitilen birim</small></div><div><b>${S.built}</b><small>kurulan bina</small></div>
-              <div><b>${Math.round(S.gathered.erzak)}</b><small>erzak</small></div><div><b>${Math.round(S.gathered.kereste)}</b><small>kereste</small></div>
-              <div><b>${Math.round(S.gathered.cephane)}</b><small>cephane</small></div><div><b>${S.loot}</b><small>ganimet</small></div>
-              ${S.escaped ? `<div><b>${S.escaped}</b><small>${F.naval ? 'dar boğazı geçen gemi' : 'gemiye kaçan düşman'}</small></div>` : ''}
+              ${stat(S.kills, t(F.naval ? 'es.sunk' : 'es.kills'))}${stat(S.lost, t('es.lost'))}
+              ${stat(S.trained, t('es.trained'))}${stat(S.built, t('es.built'))}
+              ${stat(Math.round(S.gathered.erzak), rName('erzak'))}${stat(Math.round(S.gathered.kereste), rName('kereste'))}
+              ${stat(Math.round(S.gathered.cephane), rName('cephane'))}${stat(S.loot, t('es.loot'))}
+              ${S.escaped ? stat(S.escaped, t(F.naval ? 'es.passed' : 'es.fled')) : ''}
             </div>
-            <table class="score"><tbody>${sc.lines.map(l => `<tr><td>${esc(l.label)}</td><td>${l.v > 0 ? '+' : ''}${l.v}</td></tr>`).join('')}<tr class="tot"><td>Toplam</td><td>${sc.total}</td></tr></tbody></table>
+            <table class="score"><tbody>${sc.lines.map(l => `<tr><td>${esc(l.label)}</td><td><bdi dir="ltr">${l.v > 0 ? '+' : ''}${l.v}</bdi></td></tr>`).join('')}<tr class="tot"><td>${t('sc.total')}</td><td>${sc.total}</td></tr></tbody></table>
           </div>
-          <div class="epi"><h3>Tarihte</h3><p>${esc(F.epilogue)}</p><p class="meta">Çanakkale savaşları iki tarafta da yüz binlerce askerin ölümüne ya da yaralanmasına yol açtı.</p></div>
-          <p class="meta">Harekât: ${done} / ${FRONT_ORDER.length} cephe tutuldu${all ? ' · Çanakkale geçilmedi!' : ''}. Madalya eşikleri: gümüş 1400, altın 1900 puan.</p>
+          <div class="epi"><h3>${t('end.hist')}</h3><p>${esc(fEpilogue(st.front))}</p><p class="meta">${t('end.toll')}</p></div>
+          <p class="meta">${t('end.prog', { done, total: FRONT_ORDER.length })}${all ? t('end.allHeld') : ''}. ${t('end.thresh')}</p>
           <div class="opts three">${btns}</div>`;
       } else if (key.startsWith('d:story:')) {
         const H = STORIES[st.pending!.slice(6)];
         box.className = 'box story';
-        box.innerHTML = `<div class="skick">Cepheden bir hikâye</div><h2>${esc(H.title)}</h2><div class="when">${esc(H.when)} · ${esc(F.name)}</div>${H.text.map(p => `<p>${esc(p)}</p>`).join('')}
-          <p class="ssrc"><span class="tag ${H.kind}">${H.kind === 'belge' ? 'Belgelenmiş olay' : 'Anlatılagelen; ayrıntıları tartışmalı'}</span> ${esc(H.src)}</p>
-          <div class="opts two"><button class="opt main" data-i="0"><strong>Devam</strong><span>Savaş kaldığı yerden sürer</span></button><button class="opt" data-nostory="1"><strong>Hikâyeleri gösterme</strong><span>Yalnızca telgraflarda başlık görünür. Giriş ekranından yeniden açılır.</span></button></div>`;
+        box.innerHTML = `<div class="skick">${t('sty.kick')}</div><h2>${esc(H.title)}</h2><div class="when">${esc(H.when)} · ${esc(fn)}</div>${H.text.map(p => `<p>${esc(p)}</p>`).join('')}
+          <p class="ssrc"><span class="tag ${H.kind}">${H.kind === 'belge' ? t('sty.doc') : t('sty.lore')}</span> ${esc(H.src)}</p>
+          <div class="opts two"><button class="opt main" data-i="0"><strong>${t('sty.cont')}</strong><span>${t('sty.contSub')}</span></button><button class="opt" data-nostory="1"><strong>${t('sty.off')}</strong><span>${t('sty.offSub')}</span></button></div>`;
         audio.play('letter', .7);
       } else {
         const D = DECISIONS[st.pending!];
         const por = sprites.url('portre', 1.4);
-        box.innerHTML = `<div class="dec">${por ? `<figure><img src="${por}" alt=""><figcaption>Kurmay heyeti</figcaption></figure>` : ''}<div><h2>${D.title}</h2><div class="when">${F.name} · ${dateOf(F.start, st.day)}</div><p>${esc(D.text)}</p></div></div>
+        box.innerHTML = `<div class="dec">${por ? `<figure><img src="${por}" alt=""><figcaption>${t('dec.staff')}</figcaption></figure>` : ''}<div><h2>${D.title}</h2><div class="when">${fn} · ${dateOf(F.start, st.day)}</div><p>${esc(D.text)}</p></div></div>
           <div class="opts">${D.opts.map((o, i) => `<button class="opt" data-i="${i}"><strong>${o.label}</strong><span>${o.desc}</span></button>`).join('')}</div>`;
       }
     }

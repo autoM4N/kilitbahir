@@ -5,6 +5,7 @@ import { NATION_NAME, NATION_SHORT, natFlag } from './nations';
 import { LockstepClient } from '../net/lockstep';
 import { CODE_ABC, CODE_LEN, NATIONS, PROTO_V, allied, isCode, isNation, type ServerMsg } from '../net/protocol';
 import { esc } from './state';
+import { t, type Key } from '../i18n';
 
 export interface OnlineEvents {
   /** İki oyuncu da geldi: oyun kuruldu. */
@@ -27,14 +28,13 @@ function table(st: GameState, me: Side) {
   const o = me ? 0 : 1, min = Math.floor(st.t * CFG.TICK_MS / 60000);
   const row = (ad: string, v: [number, number]) => `<tr><th>${ad}</th><td>${v[me]}</td><td>${v[o]}</td></tr>`;
   const n = st.nat ?? ['tr', 'tr'];
-  return `<table class="dstat"><tr><th>${min} dakika</th><td>Sen · ${NATION_SHORT[n[me]]}</td><td>Rakip · ${NATION_SHORT[n[o]]}</td></tr>${row('Toplanan kaynak', S.gathered)}${row('Yetiştirilen birlik', S.trained)}${row('Kaybedilen birlik', S.lost)}${row('Kurulan bina', S.built)}${row('Kaybedilen bina', S.bldLost)}</table>`;
+  return `<table class="dstat"><tr><th>${t('on.min', { n: min })}</th><td>${t('on.you', { n: NATION_SHORT(n[me]) })}</td><td>${t('on.rival', { n: NATION_SHORT(n[o]) })}</td></tr>${row(t('on.gathered'), S.gathered)}${row(t('on.trained'), S.trained)}${row(t('on.unitsLost'), S.lost)}${row(t('on.built'), S.built)}${row(t('on.bldLost'), S.bldLost)}</table>`;
 }
 
 /** Bayrak küçük resmi (lobi düğmeleri için). */
 const flagUrl = (n: Nation) => { const cv = document.createElement('canvas'); cv.width = 40; cv.height = 26; natFlag(cv.getContext('2d')!, n, 0, 0, 2); return cv.toDataURL(); };
-const natBtn = (n: Nation, sub: string) => `<button class="act nat" data-on="nat" data-nat="${n}"><img src="${flagUrl(n)}" alt="" width="40" height="26">${NATION_NAME[n]}<span>${sub}</span></button>`;
+const natBtn = (n: Nation, sub: string) => `<button class="act nat" data-on="nat" data-nat="${n}"><img src="${flagUrl(n)}" alt="" width="40" height="26">${NATION_NAME(n)}<span>${sub}</span></button>`;
 
-const ALLY_SUB: Partial<Record<Nation, string>> = { gb: 'İngiliz piyadesi, Brodie miğferli', fr: 'Doğu Seferi Kolordusu', au: 'Avustralya ve Yeni Zelanda Kolordusu', nz: 'Avustralya ve Yeni Zelanda Kolordusu' };
 
 const newCode = () => { const r = crypto.getRandomValues(new Uint32Array(CODE_LEN)); return Array.from(r, x => CODE_ABC[x % CODE_ABC.length]).join(''); };
 
@@ -81,12 +81,12 @@ export class Online {
     const s = loadSeat(); if (s) { this.connect(s.code, s.tok); return; }
     const q = new URLSearchParams(location.search).get('oda')?.toUpperCase() ?? '';
     if (isCode(q)) { this.connect(q); return; }
-    this.lobby.show(`<h2>Çevrimiçi düello</h2>
-      <p>İki komutan, aynı kuvvetlerle, Kilitbahir’de karşı karşıya. Karşı karargâhı ilk düşüren kazanır.</p>
-      <div class="lrow"><button class="act main" data-on="create">Oda kur<span>kodu arkadaşına gönder</span></button></div>
-      <div class="lrow"><input id="ocode" maxlength="${CODE_LEN}" placeholder="KOD" autocomplete="off" spellcheck="false" aria-label="Oda kodu"><button class="act" data-on="join">Koda katıl</button></div>
+    this.lobby.show(`<h2>${t('on.title')}</h2>
+      <p>${t('on.intro')}</p>
+      <div class="lrow"><button class="act main" data-on="create">${t('on.create')}<span>${t('on.createSub')}</span></button></div>
+      <div class="lrow"><input id="ocode" maxlength="${CODE_LEN}" placeholder="${t('on.code')}" autocomplete="off" spellcheck="false" aria-label="${t('on.codeAria')}" dir="ltr"><button class="act" data-on="join">${t('on.join')}</button></div>
       <p class="lerr" id="oerr"></p>
-      <div class="lrow"><button class="act alt" data-on="quit">Ana menü</button></div>`);
+      <div class="lrow"><button class="act alt" data-on="quit">${t('on.mainMenu')}</button></div>`);
   }
 
   private click(a: string, el: HTMLElement) {
@@ -94,15 +94,15 @@ export class Online {
     else if (a === 'nat') {
       const n = el.dataset.nat; if (!isNation(n)) return;
       if (this.picking === 'create') this.connect(newCode(), '', n);
-      else { this.nat = n; this.ws?.send(JSON.stringify({ t: 'nat', nat: n })); this.lobby.show(`<h2>Maç başlıyor…</h2><p>${NATION_NAME[n]} komutanısın.</p>`); }
+      else { this.nat = n; this.ws?.send(JSON.stringify({ t: 'nat', nat: n })); this.lobby.show(`<h2>${t('on.starting')}</h2><p>${t('on.youAre', { nation: NATION_NAME(n) })}</p>`); }
     }
     else if (a === 'join') {
       const v = (document.getElementById('ocode') as HTMLInputElement).value.trim().toUpperCase();
-      if (!isCode(v)) { document.getElementById('oerr')!.textContent = `Kod ${CODE_LEN} harf ya da rakam olmalı.`; return; }
+      if (!isCode(v)) { document.getElementById('oerr')!.textContent = t('on.badCode', { n: CODE_LEN }); return; }
       this.connect(v);
     } else if (a === 'copy') {
       const link = `${location.origin}${location.pathname}?oda=${this.code}`;
-      navigator.clipboard?.writeText(link).then(() => { el.querySelector('span')!.textContent = 'kopyalandı'; }, () => { el.querySelector('span')!.textContent = link; });
+      navigator.clipboard?.writeText(link).then(() => { el.querySelector('span')!.textContent = t('on.copied'); }, () => { el.querySelector('span')!.textContent = link; });
     } else if (a === 'quit') this.quit();
     else if (a === 'again' || a === 'back') { this.close(); this.open(); }
   }
@@ -113,20 +113,20 @@ export class Online {
    */
   private pick(why: 'create' | 'join') {
     this.picking = why;
-    const ally = NATIONS.filter(allied).map(n => natBtn(n, ALLY_SUB[n] ?? '')).join('');
+    const ally = NATIONS.filter(allied).map(n => natBtn(n, t(`nat.sub.${n}` as Key))).join('');
     this.lobby.show(why === 'create'
-      ? `<h2>Tarafını seç</h2><p>Arkadaşın karşı cepheden oynar. Kurallar ve birlikler iki tarafta aynı; askerlerin kıyafeti ve bayraklar değişir.</p>
-        <div class="lrow">${natBtn('tr', 've destekçileri')}</div>
-        <h3>İtilaf Devletleri</h3><div class="lrow nats">${ally}</div>
-        <div class="lrow"><button class="act alt" data-on="back">Geri</button></div>`
-      : `<h2>Rakibin Osmanlı</h2><p>İtilaf Devletleri’nden ülkeni seç.</p><div class="lrow nats">${ally}</div>
-        <div class="lrow"><button class="act alt" data-on="quit">Vazgeç</button></div>`);
+      ? `<h2>${t('on.pickTitle')}</h2><p>${t('on.pickIntro')}</p>
+        <div class="lrow">${natBtn('tr', t('on.trSub'))}</div>
+        <h3>${t('on.allies')}</h3><div class="lrow nats">${ally}</div>
+        <div class="lrow"><button class="act alt" data-on="back">${t('on.back')}</button></div>`
+      : `<h2>${t('on.foeTr')}</h2><p>${t('on.pickAlly')}</p><div class="lrow nats">${ally}</div>
+        <div class="lrow"><button class="act alt" data-on="quit">${t('on.cancel')}</button></div>`);
   }
 
   /** Odaya bağlan. tok verilirse maçtaki koltuğa geri dönülür; nat: oda kurarken seçilen ülke. */
   private connect(code: string, tok = '', nat: Nation | null = null) {
     this.close(); this.code = code; this.tok = tok; this.nat = nat; this.over = false; this.lc = null; this.tries = 0;
-    this.lobby.show(`<h2>${tok ? 'Maça dönülüyor…' : 'Bağlanılıyor…'}</h2><p>Oda <b class="ocode">${esc(code)}</b></p><div class="lrow"><button class="act alt" data-on="quit">Vazgeç</button></div>`);
+    this.lobby.show(`<h2>${t(tok ? 'on.rejoining' : 'on.connecting')}</h2><p>${t('on.room')} <b class="ocode" dir="ltr">${esc(code)}</b></p><div class="lrow"><button class="act alt" data-on="quit">${t('on.cancel')}</button></div>`);
     this.dial();
   }
 
@@ -140,9 +140,9 @@ export class Online {
       if (this.over) return;
       // maç sürerken koptuysa koltuğa geri dönmeyi dene; sunucu bir dakika bekler
       if (this.lc && this.tok && this.tries < RETRY.length) {
-        this.lobby.show(`<h2>Bağlantı koptu</h2><p>Yeniden bağlanılıyor… (${this.tries + 1}/${RETRY.length})</p><div class="lrow"><button class="act alt" data-on="quit">Maçı bırak</button></div>`);
+        this.lobby.show(`<h2>${t('on.lost')}</h2><p>${t('on.retry', { n: this.tries + 1, max: RETRY.length })}</p><div class="lrow"><button class="act alt" data-on="quit">${t('on.leave')}</button></div>`);
         this.retry = window.setTimeout(() => { this.retry = null; this.dial(); }, RETRY[this.tries++]);
-      } else this.end('Sunucu bağlantısı koptu.');
+      } else this.end(t('on.serverLost'));
     });
   }
 
@@ -151,12 +151,12 @@ export class Online {
       this.me = m.p; this.tok = m.tok; saveSeat({ code: this.code, tok: m.tok });
       if (m.re) return; // maça dönüş: ardından start gelir
       if (!this.nat && m.foe === 'tr') { this.pick('join'); return; } // rakip Osmanlı: ülkeni seç
-      if (!this.nat && m.foe) { this.lobby.show(`<h2>Maç başlıyor…</h2><p>Rakibin ${NATION_NAME[m.foe]}; sen Osmanlı komutanısın.</p>`); return; }
-      this.lobby.show(`<h2>Rakip bekleniyor</h2>
-        <p>${this.nat ? `Tarafın: <b>${NATION_NAME[this.nat]}</b>. ` : ''}Arkadaşın ${this.nat && !allied(this.nat) ? 'İtilaf ülkelerinden birini seçerek' : 'Osmanlı tarafında'} katılacak.</p>
-        <p>Oda kodu: <b class="ocode">${esc(m.code)}</b></p>
-        <p>Kodu ya da bağlantıyı arkadaşına gönder. Katıldığı anda oyun başlar.</p>
-        <div class="lrow"><button class="act" data-on="copy">Bağlantıyı kopyala<span>${esc(location.host)}/?oda=${esc(m.code)}</span></button><button class="act alt" data-on="quit">Vazgeç</button></div>`);
+      if (!this.nat && m.foe) { this.lobby.show(`<h2>${t('on.starting')}</h2><p>${t('on.foeIs', { foe: NATION_NAME(m.foe) })}</p>`); return; }
+      this.lobby.show(`<h2>${t('on.waiting')}</h2>
+        <p>${this.nat ? t('on.yourSide', { nation: NATION_NAME(this.nat) }) : ''}${t(this.nat && !allied(this.nat) ? 'on.friendAlly' : 'on.friendTr')}</p>
+        <p>${t('on.roomCode')} <b class="ocode" dir="ltr">${esc(m.code)}</b></p>
+        <p>${t('on.share')}</p>
+        <div class="lrow"><button class="act" data-on="copy">${t('on.copy')}<span dir="ltr">${esc(location.host)}/?oda=${esc(m.code)}</span></button><button class="act alt" data-on="quit">${t('on.cancel')}</button></div>`);
     } else if (m.t === 'start') {
       this.tries = 0;
       if (m.re && this.lc) { this.lobby.hide(); return; } // ağ kopmuştu, oyun elimizde: durumu rakipten gelince düzelir
@@ -166,10 +166,10 @@ export class Online {
       this.lobby.hide(); history.replaceState(null, '', location.pathname + location.hash); // ?oda= adresten silinsin: yenileyince eski odaya girmesin
       this.on.start(st, me);
     } else if (m.t === 'wait') {
-      this.lobby.show(`<h2>Rakibin bağlantısı koptu</h2><p>Oyun durdu. Dönmesi ${Math.round(m.ms / 1000)} saniye beklenir; dönmezse zafer senin.</p><div class="lrow"><button class="act alt" data-on="quit">Maçı bırak</button></div>`);
+      this.lobby.show(`<h2>${t('on.foeLost')}</h2><p>${t('on.foeWait', { n: Math.round(m.ms / 1000) })}</p><div class="lrow"><button class="act alt" data-on="quit">${t('on.leave')}</button></div>`);
     } else if (m.t === 'back') this.lobby.hide();
-    else if (m.t === 'left') this.end('Rakip oyundan ayrıldı.', true);
-    else if (m.t === 'error') this.end(m.msg);
+    else if (m.t === 'left') this.end(t('on.foeLeft'), true);
+    else if (m.t === 'error') this.end(m.code ? t(`on.err.${m.code}` as Key) : m.msg);
     else this.lc?.receive(m);
   }
 
@@ -181,14 +181,14 @@ export class Online {
     if (this.over || !this.lc) return;
     const won = st.winner === this.lc.me;
     // bye yollanmaz: rakip birkaç kare geride olabilir, ‘rakip ayrıldı’ haberi onun kendi sonucunun önüne geçmesin
-    this.close(); this.end(won ? 'Karşı karargâh düştü.' : 'Karargâhın düştü.', won, table(st, this.lc.me));
+    this.close(); this.end(t(won ? 'on.foeHqDown' : 'on.hqDown'), won, table(st, this.lc.me));
   }
 
   private end(why: string, won?: boolean, extra = '') {
     this.over = true; this.bye(); saveSeat(null);
-    const title = won === undefined ? 'Bağlantı bitti' : won ? 'Zafer!' : 'Yenilgi';
+    const title = t(won === undefined ? 'on.ended' : won ? 'on.won' : 'on.lostGame');
     this.lobby.show(`<h2>${title}</h2><p>${esc(why)}</p>${extra}
-      <div class="lrow"><button class="act main" data-on="again">Yeni düello</button><button class="act alt" data-on="quit">Ana menü</button></div>`);
+      <div class="lrow"><button class="act main" data-on="again">${t('on.again')}</button><button class="act alt" data-on="quit">${t('on.mainMenu')}</button></div>`);
   }
 
   private close() {

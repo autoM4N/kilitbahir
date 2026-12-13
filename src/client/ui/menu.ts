@@ -6,6 +6,8 @@ import { sprites, type SpriteName } from '../render/sprites';
 import { esc } from '../state';
 import { chapterOf, loadProgress, nextFront, setStoriesOn, storiesOn } from './screens';
 import { showGuide } from './guide';
+import { fName, fSub, t } from '../names';
+import { LANGS, isLang, lang, setLang } from '../../i18n';
 
 const $ = (id: string) => document.getElementById(id)!;
 export interface SaveInfo { front: FrontId; date: string }
@@ -116,23 +118,25 @@ export function showMenu(save: SaveInfo | null, on: MenuActions) {
   const el = $('menu'); el.hidden = false;
   scene ??= new Scene($('mcv') as HTMLCanvasElement); scene.start();
   const prog = loadProgress(), won = FRONT_ORDER.filter(id => prog[id]?.won).length, nx = nextFront(prog), any = Object.keys(prog).length > 0;
-  const medals = FRONT_ORDER.map((id, i) => { const r = prog[id]; return `<li class="${r?.won ? 'won' : ''}" title="${FRONTS[id].name}${r?.won ? ' tutuldu' : ''}"><b>${i + 1}</b>${FRONTS[id].name}</li>`; }).join('');
+  const medals = FRONT_ORDER.map((id, i) => { const r = prog[id]; return `<li class="${r?.won ? 'won' : ''}" title="${r?.won ? t('menu.held', { name: fName(id) }) : fName(id)}"><b>${i + 1}</b>${fName(id)}</li>`; }).join('');
   $('mbtns').innerHTML = `
-    ${save ? `<button class="mb main" data-m="cont"><strong>Devam et</strong><span>Kayıtlı oyun: ${esc(FRONTS[save.front].name)} · ${esc(save.date)}</span></button>` : ''}
-    <button class="mb${save ? '' : ' main'}" data-m="campaign"><strong>${won === FRONT_ORDER.length ? 'Harekât haritası' : any ? 'Harekâta devam' : 'Harekâta başla'}</strong><span>${won === FRONT_ORDER.length ? 'Dört cephe de tutuldu. Madalyaları yükselt.' : `Bölüm ${chapterOf(nx)} / ${FRONT_ORDER.length}: ${esc(FRONTS[nx].name)} · ${esc(FRONTS[nx].sub)}`}</span></button>
-    <button class="mb" data-m="duel"><strong>Çevrimiçi düello</strong><span>İki oyuncu, Kilitbahir’de karşı karşıya</span></button>
-    ${any ? `<button class="mb small" data-m="fresh"><strong>Yeni harekât</strong><span>İlerlemeyi sıfırla, 18 Mart’tan başla</span></button>` : ''}
-    <button class="mb small guideb" data-m="guide"><strong>Nasıl oynanır?</strong><span>Mehmet Onbaşı anlatsın</span></button>
-    <button class="mb small" data-m="mute"><strong>Ses: ${on.muted() ? 'kapalı' : 'açık'}</strong></button>
-    <button class="mb small" data-m="story"><strong>Cepheden hikâyeler: ${storiesOn() ? 'açık' : 'kapalı'}</strong><span>Savaşın takvimine göre gerçek olaylar</span></button>`;
+    ${save ? `<button class="mb main" data-m="cont"><strong>${t('menu.cont')}</strong><span>${t('menu.contSub', { name: esc(fName(save.front)), date: esc(save.date) })}</span></button>` : ''}
+    <button class="mb${save ? '' : ' main'}" data-m="campaign"><strong>${won === FRONT_ORDER.length ? t('menu.campMap') : any ? t('menu.campCont') : t('menu.campStart')}</strong><span>${won === FRONT_ORDER.length ? t('menu.allHeld') : t('menu.chapter', { n: chapterOf(nx), total: FRONT_ORDER.length, name: esc(fName(nx)), sub: esc(fSub(nx)) })}</span></button>
+    <button class="mb" data-m="duel"><strong>${t('menu.online')}</strong><span>${t('menu.onlineSub')}</span></button>
+    ${any ? `<button class="mb small" data-m="fresh"><strong>${t('menu.fresh')}</strong><span>${t('menu.freshSub')}</span></button>` : ''}
+    <button class="mb small guideb" data-m="guide"><strong>${t('menu.guide')}</strong><span>${t('menu.guideSub')}</span></button>
+    <button class="mb small" data-m="mute"><strong>${t('menu.sound', { v: t(on.muted() ? 'off' : 'on') })}</strong></button>
+    <button class="mb small" data-m="story"><strong>${t('menu.stories', { v: t(storiesOn() ? 'on' : 'off') })}</strong><span>${t('menu.storiesSub')}</span></button>
+    <label class="mb small mlang"><strong>${t('menu.lang')}</strong><select id="mlang" aria-label="${t('menu.lang')}">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}"${k === lang() ? ' selected' : ''}>${v.name}</option>`).join('')}</select></label>`;
+  ($('mlang') as HTMLSelectElement).onchange = e => { const v = (e.target as HTMLSelectElement).value; if (isLang(v) && v !== lang()) setLang(v); };
   $('mprog').innerHTML = medals;
   $('mbtns').onclick = e => {
     const b = (e.target as Element).closest('[data-m]') as HTMLElement | null; if (!b) return;
     const m = b.dataset.m;
     if (m === 'guide') { showGuide(); return; }
-    if (m === 'story') { setStoriesOn(!storiesOn()); b.querySelector('strong')!.textContent = `Cepheden hikâyeler: ${storiesOn() ? 'açık' : 'kapalı'}`; return; }
-    if (m === 'mute') { on.mute(); b.querySelector('strong')!.textContent = `Ses: ${on.muted() ? 'kapalı' : 'açık'}`; return; }
-    if (m === 'fresh') { if (!b.classList.contains('sure')) { b.classList.add('sure'); b.querySelector('span')!.textContent = 'Emin misin? Madalyalar ve kayıt silinir. Onaylamak için yine tıkla.'; return; } on.fresh(); return; }
+    if (m === 'story') { setStoriesOn(!storiesOn()); b.querySelector('strong')!.textContent = t('menu.stories', { v: t(storiesOn() ? 'on' : 'off') }); return; }
+    if (m === 'mute') { on.mute(); b.querySelector('strong')!.textContent = t('menu.sound', { v: t(on.muted() ? 'off' : 'on') }); return; }
+    if (m === 'fresh') { if (!b.classList.contains('sure')) { b.classList.add('sure'); b.querySelector('span')!.textContent = t('menu.freshSure'); return; } on.fresh(); return; }
     hideMenu(); if (m === 'cont') on.cont(); else if (m === 'duel') on.duel(); else on.campaign();
   };
 }

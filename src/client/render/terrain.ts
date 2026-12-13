@@ -1,6 +1,10 @@
 import { FRONTS, TS, T_FAR, T_HILL, T_LAKE, T_SAND, T_SEA, type GameState } from '../../sim';
 import { groundCanvas } from './ground';
 import { sprites, type SpriteName } from './sprites';
+import { place } from '../names';
+
+/** Tuvalde yazı yönü metnin kendi yazısına göre: Latin özel adlar (Zığındere (Y)) sağdan sola sayfada da ters dönmesin. */
+const dirOf = (s: string): CanvasDirection => (/[\u0590-\u08FF]/.test(s) ? 'rtl' : 'ltr');
 
 /**
  * Karşı kıyı (Anadolu yakası, girilemez): atlastaki evlerle küçük köyler, ağaçlar, saman ve seyrek gözetleme kulesi.
@@ -80,11 +84,11 @@ export function renderTerrain(st: GameState) {
   c.setLineDash([]);
   for (const L of F.labels) {
     c.font = `italic 600 ${L.sz ?? 17}px Oswald, sans-serif`; c.textAlign = 'center';
-    c.fillStyle = L.sea ? 'rgba(230,242,248,.78)' : 'rgba(45,40,20,.58)'; c.fillText(L.t, L.x * TS, L.y * TS);
+    c.fillStyle = L.sea ? 'rgba(230,242,248,.78)' : 'rgba(45,40,20,.58)'; { const t = place(L.t); c.direction = dirOf(t); c.fillText(t, L.x * TS, L.y * TS); }
   }
   for (const b of F.beaches) {
     c.font = '600 13px "Source Sans 3", sans-serif'; c.textAlign = 'center'; c.fillStyle = 'rgba(150,20,35,.75)';
-    c.fillText(b.name, (b.x0 + b.x1 + 1) / 2 * TS, (b.y0 - .25) * TS);
+    { const t = place(b.name); c.direction = dirOf(t); c.fillText(t, (b.x0 + b.x1 + 1) / 2 * TS, (b.y0 - .25) * TS); }
   }
   return { big, mini };
 }
