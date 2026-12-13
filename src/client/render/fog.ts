@@ -1,6 +1,6 @@
 // Savaş sisi: yalnızca görsel. Simülasyon (ve düşman yapay zekâsı) her şeyi bilir; oyuncu ise
 // yalnızca birliklerinin ve binalarının gördüğünü görür. Tepeler ve gözcü kulesi uzağı gösterir, gece görüş kısalır.
-import { CFG, TS, T_HILL, isNight, type GameState } from '../../sim';
+import { CFG, TS, T_HILL, bSide, isNight, type GameState, type Side } from '../../sim';
 
 const UNIT_SIGHT = 7, BLD_SIGHT = 5, HILL_BONUS = 3;
 
@@ -12,6 +12,8 @@ export class Fog {
   canvas = document.createElement('canvas');
   private raw = document.createElement('canvas');
   enabled = true;
+  /** Kimin gözünden: düelloda oyuncu 1 kendi birliklerinin gördüğünü görür. */
+  me: Side = 0;
 
   reset(st: GameState) {
     this.w = st.map.w; this.h = st.map.h; this.vis = new Uint8Array(this.w * this.h); this.lastT = -1;
@@ -31,8 +33,9 @@ export class Fog {
       for (let dy = -R; dy <= R; dy++) { const y = cy + dy; if (y < 0 || y >= h) continue;
         for (let dx = -R; dx <= R; dx++) { const x = cx + dx; if (x < 0 || x >= w || dx * dx + dy * dy > r2) continue; V[y * w + x] = 2; } }
     };
-    for (const u of st.units) if (!u.side) reveal(u.x, u.y, UNIT_SIGHT * (night ? .6 : 1));
+    for (const u of st.units) if (u.side === this.me) reveal(u.x, u.y, UNIT_SIGHT * (night ? .6 : 1));
     for (const b of st.blds) {
+      if (bSide(b) !== this.me) continue;
       const D = CFG.B[b.k]; if (!b.done && !D.sight) { reveal((b.tx + D.w / 2) * TS, (b.ty + D.h / 2) * TS, 2); continue; }
       const s = (D.sight ?? BLD_SIGHT) * (night ? (D.sight ? .9 : .6) : 1);
       reveal((b.tx + D.w / 2) * TS, (b.ty + D.h / 2) * TS, b.done ? s : 2);
@@ -46,6 +49,12 @@ export class Fog {
     // 4 kat büyütüp bulanıklaştır: kare kenarları yumuşak bir sis sınırına dönüşür
     const b = this.canvas.getContext('2d')!; b.clearRect(0, 0, this.canvas.width, this.canvas.height);
     b.imageSmoothingEnabled = true; b.filter = 'blur(3px)'; b.drawImage(this.raw, 0, 0, this.canvas.width, this.canvas.height); b.filter = 'none';
+  }
+  /** Bu dünya noktası daha önce görüldü mü (keşfedilmiş)? Rakibin binası bir kez görülünce haritada kalır. */
+  known(x: number, y: number) {
+    if (!this.enabled) return true;
+    const tx = Math.floor(x / TS), ty = Math.floor(y / TS);
+    return tx >= 0 && ty >= 0 && tx < this.w && ty < this.h && this.vis[ty * this.w + tx] > 0;
   }
   /** Bu dünya noktası şu an görülüyor mu? */
   seen(x: number, y: number) {

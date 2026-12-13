@@ -22,7 +22,7 @@ export class Timeline {
   reset() { this.day = -1; this.front = ''; this.night = null; }
   update(st: GameState) {
     const el = $('tl');
-    if (st.status === 'intro') { el.hidden = true; return; }
+    if (st.status === 'intro' || st.mode) { el.hidden = true; return; } // düelloda senaryo takvimi yok
     el.hidden = false;
     if (st.day !== this.day || st.front !== this.front) {
       this.day = st.day; this.front = st.front; this.night = null;

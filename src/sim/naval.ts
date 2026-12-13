@@ -1,3 +1,4 @@
+import { dist } from './fmath';
 // 18 Mart 1915 Boğaz savunması: düşman gemileri, mayınlar, Nusret ve kıyı tabyaları.
 // Harita yataydır: gemiler batıdan (Adalar Denizi) girer, kanalın içinde bir şeritte doğuya (Marmara’ya) ilerler.
 // “Şerit” (lane) kanalın enine konumudur: −1 kuzey (Gelibolu) kıyısı, +1 güney (Anadolu) kıyısı.
@@ -80,11 +81,11 @@ export function tickShips(st: GameState) {
     if (s.x !== x0 && !fits(s.x, s.y) && fits(x0, s.y)) { s.x = x0; s.lane *= .85; } // önü kara: kanal ortasına doğru yana kayar, sonra ilerler
     // mayın taraması: aydınlatılmamış tarak geçtiği yerdeki mayını söker
     if (s.k === 'tarak' && !(night && lit(st, s.x, s.y)) && !(st.t % 4)) {
-      st.mines = st.mines.filter(m => { if (Math.hypot(m.x - s.x, m.y - s.y) < 40) { st.fx.push({ t: 'splash', bx: m.x, by: m.y }); s.hp -= 30; return false; } return true; });
+      st.mines = st.mines.filter(m => { if (dist(m.x - s.x, m.y - s.y) < 40) { st.fx.push({ t: 'splash', bx: m.x, by: m.y }); s.hp -= 30; return false; } return true; });
     }
     // mayına çarpma
     st.mines = st.mines.filter(m => {
-      if (Math.hypot(m.x - s.x, m.y - s.y) >= CFG.MINE_R) return true;
+      if (dist(m.x - s.x, m.y - s.y) >= CFG.MINE_R) return true;
       s.hp -= s.k === 'tarak' ? 999 : CFG.MINE_DMG; s.hitBy = 0; st.fx.push({ t: 'mine', bx: m.x, by: m.y }); // mayının batırdığı tabyaya yazılmaz
       if (s.k === 'zirhli') log(st, `${s.name} mayına çarptı!`, 'good');
       return false;
@@ -94,7 +95,7 @@ export function tickShips(st: GameState) {
       s.cd = D.cd;
       let best: { x: number; y: number } | null = null, bd = D.range;
       for (const b of st.blds) { const R = bRect(b), d = rdist(s.x, s.y, R) * (CFG.B[b.k].naval ? .7 : 1); if (d < bd) { bd = d; best = { x: (R.x0 + R.x1) / 2, y: (R.y0 + R.y1) / 2 }; } }
-      for (const u of st.units) if (u.k === 'nusret' && Math.hypot(u.x - s.x, u.y - s.y) < bd * .8) { bd = Math.hypot(u.x - s.x, u.y - s.y); best = { x: u.x, y: u.y }; }
+      for (const u of st.units) if (u.k === 'nusret' && dist(u.x - s.x, u.y - s.y) < bd * .8) { bd = dist(u.x - s.x, u.y - s.y); best = { x: u.x, y: u.y }; }
       if (best) {
         st.fx.push({ t: 'shell', ax: s.x, ay: s.y - 10, bx: best.x, by: best.y });
         for (let i = 0; i < 2; i++) st.shells.push({ x: best.x + (rnd(st) - .5) * 70, y: best.y + (rnd(st) - .5) * 70, at: st.t + 6 + i * 3 });
@@ -147,7 +148,7 @@ export function upgradeTabya(st: GameState, b: Building) {
 export function fireTabya(st: GameState, b: Building) {
   const D = CFG.B[b.k], R = bRect(b), cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2;
   let best: Ship | null = null, bd = tabyaRange(b);
-  for (const s of st.ships) { const d = Math.hypot(s.x - cx, s.y - cy); if (d < bd && targetable(st, s)) { bd = d; best = s; } }
+  for (const s of st.ships) { const d = dist(s.x - cx, s.y - cy); if (d < bd && targetable(st, s)) { bd = d; best = s; } }
   if (!best) return false;
   b.cd = D.cd!;
   st.fx.push({ t: 'shell', ax: cx, ay: cy - 8, bx: best.x, by: best.y - 6 });
@@ -159,7 +160,7 @@ export function fireTabya(st: GameState, b: Building) {
 /** Nusret: yalnızca denizde, düz çizgide yüzer. */
 export function tickNusret(st: GameState, u: Unit) {
   if (u.s !== 'move' || !u.path.length) { u.s = 'idle'; u.path = []; return; }
-  const p = u.path[0], dx = p.x - u.x, dy = p.y - u.y, d = Math.hypot(dx, dy), spd = CFG.U.nusret.spd;
+  const p = u.path[0], dx = p.x - u.x, dy = p.y - u.y, d = dist(dx, dy), spd = CFG.U.nusret.spd;
   if (d < 4) { u.s = 'idle'; u.path = []; return; }
   const nx = u.x + dx / d * Math.min(spd, d), ny = u.y + dy / d * Math.min(spd, d);
   if (!isSea(st, nx, ny) || nx < 0 || nx > st.map.w * TS) { u.s = 'idle'; u.path = []; return; }
@@ -174,7 +175,7 @@ export function layMine(st: GameState, u: Unit) {
   if (!isSea(st, u.x, u.y)) return no('Nusret burada mayın dökemez: açık denizde olmalı.');
   if (st.mines.length >= CFG.MINE_MAX) return no(`Mayın stoku bitti: Boğaz’da en çok ${CFG.MINE_MAX} mayın olabilir.`);
   if (st.res.cephane < CFG.MINE_COST) return no(`Mayın için cephane yetmiyor: mayın başına ${CFG.MINE_COST} cephane gerekir.`);
-  if (st.mines.some(m => Math.hypot(m.x - u.x, m.y - u.y) < 40)) return no('Burada zaten mayın var: Nusret’i biraz ilerlet, sonra yeniden N.');
+  if (st.mines.some(m => dist(m.x - u.x, m.y - u.y) < 40)) return no('Burada zaten mayın var: Nusret’i biraz ilerlet, sonra yeniden N.');
   st.res.cephane -= CFG.MINE_COST;
   st.mines.push({ id: st.nid++, x: u.x, y: u.y + 6 });
   st.fx.push({ t: 'splash', bx: u.x, by: u.y + 6 });

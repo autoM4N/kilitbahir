@@ -1,8 +1,12 @@
-import type { BuildingKind, GameState } from '../sim';
+import type { BuildingKind, GameState, Side } from '../sim';
 
 /** İstemciye özel durum: seçim, kamera, hız. Simülasyona girmez (online’da her oyuncunun kendi seçimi olur). */
 export interface ClientState {
   st: GameState;
+  /** Bu ekrandaki oyuncunun tarafı: hikâyede hep 0, düelloda sunucunun verdiği koltuk. */
+  me: Side;
+  /** Çevrimiçi düello sürüyor: hız düğmesi, durdurma, kayıt ve hileler kapalı. */
+  online?: boolean;
   sel: Set<number>;
   selB: number;       // seçili bina
   selN: number;       // seçili kaynak

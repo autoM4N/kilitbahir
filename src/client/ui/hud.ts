@@ -1,4 +1,4 @@
-import { CFG, FRONTS, buildableFor, RES_NAME, TS, bById, canPay, damaged, isNight, rainAt, reachable, repairLeft, nById, popCap, popUsed, type BuildingKind, type NodeKind, type OurUnitKind, type ResKind, type Unit } from '../../sim';
+import { CFG, FRONTS, buildableFor, RES_NAME, TS, bById, bSide, resOf, canPay, damaged, isNight, rainAt, reachable, repairLeft, nById, popCap, popUsed, type BuildingKind, type NodeKind, type OurUnitKind, type ResKind, type Unit } from '../../sim';
 import { dateOf, esc, rumiOf, type ClientState } from '../state';
 import type { OurUnitDef } from '../../sim/config';
 import { icon } from './icons';
@@ -42,27 +42,28 @@ export class Hud {
     if (!force && now - this.last < 150) return; this.last = now;
     const cs = this.cs, st = cs.st, F = FRONTS[st.front];
     const toLanding = F.landingDay - st.day;
-    $('date').innerHTML = `<b title="Rumi takvim (dönemin resmî tarihi)">${dateOf(F.start, st.day)}<small class="rumi"> · ${rumiOf(F.start, st.day)}</small></b>${isNight(st) ? ' · <span class="night">gece</span>' : ''}${((r) => r > .7 ? ' · <span class="rain">sağanak</span>' : r > .05 ? ' · <span class="rain">yağmur</span>' : '')(rainAt(st, st.day, (st.t % CFG.DAY) / CFG.DAY))}${F.naval ? ` · <span class="${st.passed ? 'hungry' : ''}">geçen gemi ${st.passed}/${F.naval.passLimit}</span> · mayın ${st.mines.length}` : ''}${st.flags.hungry ? ' · <span class="hungry">aç</span>' : ''} · ${esc(F.name)} · ${toLanding > 0 ? `çıkarmaya ${toLanding} gün` : `${st.day - F.landingDay + 1}. muharebe günü`}`;
+    $('date').innerHTML = `<b title="Rumi takvim (dönemin resmî tarihi)">${dateOf(F.start, st.day)}<small class="rumi"> · ${rumiOf(F.start, st.day)}</small></b>${isNight(st) ? ' · <span class="night">gece</span>' : ''}${((r) => r > .7 ? ' · <span class="rain">sağanak</span>' : r > .05 ? ' · <span class="rain">yağmur</span>' : '')(rainAt(st, st.day, (st.t % CFG.DAY) / CFG.DAY))}${F.naval ? ` · <span class="${st.passed ? 'hungry' : ''}">geçen gemi ${st.passed}/${F.naval.passLimit}</span> · mayın ${st.mines.length}` : ''}${st.flags[cs.me ? 'hungry1' : 'hungry'] ? ' · <span class="hungry">aç</span>' : ''} · ${esc(F.name)} · ${toLanding > 0 ? `çıkarmaya ${toLanding} gün` : `${st.day - F.landingDay + 1}. muharebe günü`}`;
     if (document.body.classList.contains('mob')) { // mobil: gece/gündüz şeridi yok, yerine kısa yazı
       const rain = rainAt(st, st.day, (st.t % CFG.DAY) / CFG.DAY);
-      $('date').innerHTML = `<b>${dateOf(F.start, st.day)}</b> · ${isNight(st) ? '<span class="night">☾ gece</span>' : '<span class="day">☀ gündüz</span>'}${rain > .05 ? ' · <span class="rain">yağmur</span>' : ''}${F.naval ? ` · gemi ${st.passed}/${F.naval.passLimit}` : ''}${st.flags.hungry ? ' · <span class="hungry">aç</span>' : ''}${toLanding > 0 ? ` · çıkarmaya ${toLanding} gün` : ''}`;
+      $('date').innerHTML = `<b>${dateOf(F.start, st.day)}</b> · ${isNight(st) ? '<span class="night">☾ gece</span>' : '<span class="day">☀ gündüz</span>'}${rain > .05 ? ' · <span class="rain">yağmur</span>' : ''}${F.naval ? ` · gemi ${st.passed}/${F.naval.passLimit}` : ''}${st.flags[cs.me ? 'hungry1' : 'hungry'] ? ' · <span class="hungry">aç</span>' : ''}${toLanding > 0 ? ` · çıkarmaya ${toLanding} gün` : ''}`;
     }
-    for (const r of ['erzak', 'kereste', 'cephane'] as const) $('r-' + r).textContent = String(Math.floor(st.res[r]));
+    const res = resOf(st, cs.me), hungry = !!st.flags[cs.me ? 'hungry1' : 'hungry'];
+    for (const r of ['erzak', 'kereste', 'cephane'] as const) $('r-' + r).textContent = String(Math.floor(res[r]));
     // günlük tayın: her şafakta askerlere dağıtılan erzak (işçi ve kağnı yemez)
     {
-      let eaters = 0; for (const u of st.units) if (!u.side && (u.k === 'piyade' || u.k === 'mg' || u.k === 'sipahi')) eaters++;
-      const need = Math.ceil(eaters * CFG.RATION), el = $('r-tayin'), days = need ? Math.floor(st.res.erzak / need) : Infinity;
+      let eaters = 0; for (const u of st.units) if (u.side === cs.me && (u.k === 'piyade' || u.k === 'mg' || u.k === 'sipahi')) eaters++;
+      const need = Math.ceil(eaters * CFG.RATION), el = $('r-tayin'), days = need ? Math.floor(res.erzak / need) : Infinity;
       el.textContent = need ? `−${need}/gün` : '';
-      el.className = 'tayin' + (!need ? '' : st.flags.hungry || days < 1 ? ' bad' : days < 4 ? ' warn' : '');
+      el.className = 'tayin' + (!need ? '' : hungry || days < 1 ? ' bad' : days < 4 ? ' warn' : '');
       el.parentElement!.title = need
         ? `Günlük tayın: ${eaters} asker her şafakta ${need} erzak yer (işçi ve kağnı yemez). Stok ${days < 1 ? 'yarına yetmiyor: askerler aç kalacak!' : `${days} gün yeter.`}`
         : 'Erzak: asker eğitmek ve askerlere günlük tayın için. Henüz tayın yiyen asker yok.';
     }
-    const pu = popUsed(st), pc = popCap(st); $('r-pop').textContent = `${pu}/${pc}`; $('r-pop').classList.toggle('full', pu >= pc);
+    const pu = popUsed(st, cs.me), pc = popCap(st, cs.me); $('r-pop').textContent = `${pu}/${pc}`; $('r-pop').classList.toggle('full', pu >= pc);
     for (const id of [...cs.sel]) if (!st.uIdx.has(id)) cs.sel.delete(id);
     if (cs.selB && !bById(st, cs.selB)) cs.selB = 0;
     if (cs.selN && !nById(st, cs.selN)) cs.selN = 0;
-    const us = [...cs.sel].map(id => st.uIdx.get(id)).filter((u): u is Unit => !!u && !u.side);
+    const us = [...cs.sel].map(id => st.uIdx.get(id)).filter((u): u is Unit => !!u && u.side === cs.me);
     const b = cs.selB ? bById(st, cs.selB) : undefined, n = cs.selN ? nById(st, cs.selN) : undefined;
     const play = st.status === 'play' && !st.pending, tap = touchUI();
     // seçim paneli
@@ -74,7 +75,7 @@ export class Hud {
         ${b.k === 'tabya' && b.done ? `<div class="kv"><span>Seviye</span><b>${'★'.repeat(tabyaLv(b))}${'☆'.repeat(3 - tabyaLv(b))} ${tabyaLv(b)} / 3</b></div><div class="kv"><span>Menzil · hasar</span><b>${Math.round(tabyaRange(b) / TS)} kare · ${CFG.TABYA_LV.dmg[tabyaLv(b) - 1]}</b></div><div class="kv"><span>Batırdığı gemi</span><b>${b.xp ?? 0}${tabyaLv(b) < 3 ? ` (${CFG.TABYA_LV.xp[tabyaLv(b)]} olunca seviye atlar)` : ''}</b></div>` : ''}
         ${b.q.length ? `<div class="queue">${b.q.map((it, i) => `<span>${icon.unit(it.k, 'qi')}${CFG.U[it.k].name}${i ? '' : `<b style="width:${it.p / CFG.U[it.k].time * 100}%"></b>`}</span>`).join('')}</div>` : ''}`;
     } else if (n) {
-      const workers = st.units.filter(u => !u.side && u.k === 'isci' && u.node === n.id && (u.s === 'gather' || u.s === 'return')).length;
+      const workers = st.units.filter(u => u.side === cs.me && u.k === 'isci' && u.node === n.id && (u.s === 'gather' || u.s === 'return')).length;
       const inf = n.max > 1e8;
       s = `${n.kind === 'tarla' ? icon.building('tarla', 'selico') : icon.node(n.kind, 'selico')}<h3>${NODE_NAME[n.kind]}</h3><div class="sub">${NODE_DESC[n.kind]}</div>
         <div class="kv"><span>Kaynak</span><b>${icon.res(n.res, 'ri')}${RES_NAME[n.res]}</b></div>
@@ -101,32 +102,36 @@ export class Hud {
     const amoveBtn = `<button class="act${cs.amove ? ' on' : ''}" data-amove="1">Hücumla ilerle<span>F · yolda düşmanla çatışır</span></button>`;
     // sıhhiye çadırı varsa ve seçilenlerden biri yaralıysa: en yakın çadıra gönder
     const hurt = us.filter(u => u.hp < CFG.U[u.k as 'isci'].hp).length;
-    const medBtn = hurt && st.blds.some(x => x.done && CFG.B[x.k].heal) ? `<button class="act" data-medic="1">${icon.building('sihhiye')}Sıhhiyeye git<span>${hurt} yaralı</span></button>` : '';
-    const can = (c?: Partial<Record<ResKind, number>>) => play && canPay(st, c);
+    const medBtn = hurt && st.blds.some(x => x.done && CFG.B[x.k].heal && bSide(x) === cs.me) ? `<button class="act" data-medic="1">${icon.building('sihhiye')}Sıhhiyeye git<span>${hurt} yaralı</span></button>` : '';
+    const can = (c?: Partial<Record<ResKind, number>>) => play && canPay(st, c, cs.me);
+    const ab = b && bSide(b) === cs.me ? b : undefined; // emir verilebilen (kendi) bina; rakibinki yalnızca bilgi gösterir
+    if (b && !ab) sub = 'Rakibin binası · askerlerin seçiliyken sağ tıkla saldır';
     // süngü tak: morali yeten piyade en yakın düşmana koşar
     const pi = us.filter(u => u.k === 'piyade'), ready = pi.filter(u => u.mor >= CFG.BAYONET_MOR && u.bay <= st.t).length;
     const bayBtn = pi.length ? `<button class="act" data-bayonet="1" ${ready && play ? '' : 'disabled'} title="Morali ${CFG.BAYONET_MOR} üstündeki piyade en yakın düşmana süngüyle koşar; uzaktan koşan ilk darbeyi iki kat vurur. Moral harcar.">Süngü tak!<span>${ready}/${pi.length} hazır${kb(BAYONET_KEY)}</span></button>` : '';
-    if (b && b.done && CFG.B[b.k].trains) {
+    if (ab && ab.done && CFG.B[ab.k].trains) { const b = ab;
       sub = pu >= pc ? 'Nüfus dolu: çadır kur!' : tap ? 'Eğit' : 'Eğit · sağ tık ile toplanma noktası';
       if (!tap) sub += ' · Shift ile 5 sıraya';
       h = CFG.B[b.k].trains!.map(k => `<button class="act" data-train="${k}" ${can(CFG.U[k].cost) && b.q.length < 5 ? '' : 'disabled'}>${icon.unit(k)}${CFG.U[k].name}<span>${costTxt(CFG.U[k].cost)}${kb(TRAIN_KEY[k])}</span></button>`).join('')
         + (b.q.length ? `<button class="act alt" data-cancel="1">Sıradan çıkar<span>son eklenen, iade</span></button>` : '')
         + (tap ? `<button class="act alt${cs.rallying ? ' on' : ''}" data-rally="1">Toplanma noktası<span>${cs.rallying ? 'haritada bir yere dokun' : 'yeni birlikler oraya gider'}</span></button>` : '');
     }
-    if (b && b.k === 'tabya' && b.done) { // seviye yükselt: menzil ve hasar artar
+    if (ab && ab.k === 'tabya' && ab.done) { const b = ab; // seviye yükselt: menzil ve hasar artar
       const nx = tabyaNext(b);
       h += nx ? `<button class="act" data-upgrade="1" ${play && can(nx) ? '' : 'disabled'} title="Menzil ${Math.round(CFG.TABYA_LV.range[tabyaLv(b)] / TS)} kare, hasar ${CFG.TABYA_LV.dmg[tabyaLv(b)]}. Ya da ${CFG.TABYA_LV.xp[tabyaLv(b)]} gemi batırınca kendiliğinden yükselir.">Yükselt: ${tabyaLv(b) + 1}. seviye<span>${costTxt(nx)}</span></button>` : '';
     }
-    if (b && damaged(b)) { // tamir: en yakın işçiler gider, harcanan can oranında malzeme gider
-      const D = CFG.B[b.k], ok = play && st.units.some(u => !u.side && u.k === 'isci') && reachable(st, b);
+    if (ab && damaged(ab)) { const b = ab; // tamir: en yakın işçiler gider, harcanan can oranında malzeme gider
+      const D = CFG.B[b.k], ok = play && st.units.some(u => u.side === cs.me && u.k === 'isci') && reachable(st, b);
       h = `<button class="act" data-repair="1" ${ok ? '' : 'disabled'} title="En yakın 3 işçi gidip onarır. Malzeme onarılan can oranında harcanır; yetmezse tamir durur. İşçi seçiliyken binaya sağ tıklayarak da tamir ettirebilirsin.">Tamir et<span>${Math.round(b.hp)}/${D.hp} can · ${costTxt(repairLeft(b))}${kb(REPAIR_KEY)}</span></button>` + h;
     }
-    if (b && b.k !== 'karargah') {
+    if (ab && ab.k !== 'karargah') { const b = ab;
       if (!sub) sub = b.done ? (damaged(b) ? 'Hasarlı bina' : 'Bina') : 'İnşaat';
       const D = CFG.B[b.k], back = b.done ? 'yarı malzeme iade' : 'tüm malzeme iade';
       h += cs.confirmDemolish === b.id
         ? `<button class="act red" data-demolish="${b.id}">Emin misin? Yık<span>${back} · Del</span></button><button class="act alt" data-nodemolish="1">Vazgeç</button>`
         : `<button class="act alt" data-demolish="${b.id}">${b.done ? 'Yık' : 'İnşaatı iptal et'}<span>${back} (${costTxt(Object.fromEntries(Object.entries(D.cost ?? {}).map(([k, v]) => [k, Math.floor(v! * (b.done ? .5 : 1))])))})</span></button>`;
+    } else if (b && !ab) {
+      // rakibin binası: düğme yok
     } else if (us.some(u => u.k === 'isci')) {
       sub = cs.placing ? (tap ? 'Haritaya yerleştir · İptal ile vazgeç' : 'Haritaya yerleştir · Esc veya sağ tık iptal') : 'İnşa et';
       h = buildableFor(st).map(k => { const D = CFG.B[k]; return `<button class="act${cs.placing === k ? ' on' : ''}" data-build="${k}" title="${D.name}: ${D.desc}" ${can(D.cost) ? '' : 'disabled'}>${icon.building(k)}${D.name.length > 9 ? D.name.split(' ')[0] : D.name}<span>${costTxt(D.cost)}${kb(BUILD_KEY[k])}</span></button>`; }).join('')
@@ -154,7 +159,7 @@ export class Hud {
       : 'Sol tık seç · sağ tık komut · F hücumla ilerle · Ctrl/Shift+1–9 grup ata, 1–9 çağır · WASD kamera';
     if (st.log.length !== this.logN || st.log.length === 80) {
       this.logN = st.log.length;
-      $('log').innerHTML = st.log.slice(-40).reverse().map(l => l.kind === 'letter'
+      $('log').innerHTML = st.log.filter(l => l.p === undefined || l.p === cs.me).slice(-40).reverse().map(l => l.kind === 'letter'
         ? `<p class="letter"><time>${dateOf(F.start, l.day, true)}</time><b>✉ ${esc(l.from ?? 'Mektup')}</b>${esc(l.text)}${l.from === 'Ateşkes günü' ? '' : '<em>temsilî mektup</em>'}</p>`
         : `<p class="${l.kind}"><time>${dateOf(F.start, l.day, true)}</time>${l.from ? `<b class="tel">${esc(l.from)}:</b> ` : ''}${esc(l.text)}</p>`).join('');
     }

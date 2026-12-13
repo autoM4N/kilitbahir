@@ -49,12 +49,14 @@ export interface FrontDef {
   epilogue: string;
   /** Deniz cephesi (18 Mart): kaç gemi geçerse kaybedilir, hazır tabyalar, Nusret’in başlangıç yeri. */
   naval?: { passLimit: number; forts: [number, number][]; nusret: [number, number] };
+  /** PvP düello haritası: iki oyuncu, senaryo yok. Orman, erzak, karargâh, çadır ve iskele oyuncu 0 için yazılır, oyuncu 1’e aynalanır. */
+  pvp?: boolean;
 }
 
 const W = 64, H = 44; // tasarım ızgarası; oyunda LAND_W × LAND_H’e ölçeklenir (aşağıda scaleFront)
 
 // 18 Mart (bogaz) aşağıda ayrıca tanımlanır.
-const LAND_FRONTS: Omit<Record<FrontId, FrontDef>, 'bogaz'> = {
+const LAND_FRONTS: Omit<Record<FrontId, FrontDef>, 'bogaz' | 'duello'> = {
   anafartalar: {
     id: 'anafartalar', name: 'Anafartalar', sub: 'Suvla Koyu · Ağustos 1915',
     blurb: 'İngilizler Suvla Koyu’na yeni bir ordu çıkaracak. Kuzeyde kuvvetin az, hazırlık süren kısa. Kireçtepe ve Anafartalar sırtlarını tut.',
@@ -293,8 +295,30 @@ const BOGAZ: FrontDef = {
   labels: DEEP.labels.map(l => l.t === 'Gelibolu Yarımadası' ? { ...l, y: 2.2 } : l).concat([{ t: 'Kilitbahir platosu', x: 47, y: 8.4, sz: 13 }]),
 };
 
-const SCALED_LAND = Object.fromEntries(Object.entries(LAND_FRONTS).map(([k, f]) => [k, scaleFront(f, LAND_W, LAND_H)])) as typeof LAND_FRONTS;
-export const FRONTS: Record<FrontId, FrontDef> = { ...SCALED_LAND, bogaz: BOGAZ };
+/** Kara ve tepeler (x, y) → (W − x, H − y) dönüşümüne göre simetrik olsun diye çokgen ve tepeler tam aynalanır. */
+const DW = LAND_W, DH = LAND_H;
+const mirP = (p: Poly): Poly => p.map(([x, y]) => [DW - x, DH - y]);
+// köşeler kare merkezlerine (x,5 ; y,5) denk gelmesin: yoksa sınırdaki kare iki yanda farklı sınıflanır ve simetri bozulur
+const DUEL_TOP: Poly = [[0, 8.13], [12, 6.13], [24, 9.13], [36, 6.13], [50, 8.13], [62, 5.13], [76, 7.13], [88, 6.13]];
+const DUEL_HILLS: [number, number, number, number][] = [[26, 16, 5, 3], [30, 42, 4, 3]];
+
+/** PvP: Kilitbahir düellosu. Batı (oyuncu 0) ve doğu (oyuncu 1) karargâhları; ortada çekişmeli bir sırt. */
+const DUELLO: FrontDef = {
+  id: 'duello', name: 'Kilitbahir Düellosu', sub: 'İki oyunculu · çevrimiçi',
+  blurb: 'İki komutan, aynı kuvvetlerle. Ortadaki sırtı tutan ve karşı karargâhı ilk düşüren kazanır.',
+  start: [1915, 5, 1], landingDay: 0, endDay: 100000, w: DW, h: DH, pvp: true,
+  land: [...DUEL_TOP, ...mirP(DUEL_TOP)], far: [], lakes: [],
+  hills: [[44, 30, 7, 3.5], ...DUEL_HILLS, ...DUEL_HILLS.map(([x, y, rx, ry]) => [DW - x, DH - y, rx, ry] as [number, number, number, number])],
+  forests: [[18, 15, 2.6], [20, 45, 2.6], [33, 27, 2.2], [13, 20, 2], [36, 12, 2], [38, 48, 2.2]],
+  food: [['zeytin', 16, 25], ['zeytin', 17, 25], ['zeytin', 16, 26], ['koyun', 12, 37], ['koyun', 13, 37], ['bogurtlen', 22, 33], ['bogurtlen', 23, 33], ['koyun', 40, 21], ['koyun', 41, 21]],
+  ikmalRow: 34, ikmal: [5, 34], base: [8, 27], tents: [12, 32], army: 4,
+  beaches: [], raidBeaches: () => [], raidFrom: 1e9, raidUntil: 0,
+  labels: [{ t: 'Kilitbahir sırtı', x: 44, y: 26.4, sz: 14 }, { t: 'Boğaz', x: 44, y: 3, sea: true, sz: 16 }, { t: 'Saros', x: 44, y: 58, sea: true, sz: 16 }],
+  script: [], overview: { x: .5, y: .5 }, epilogue: '',
+};
+
+const SCALED_LAND = Object.fromEntries(Object.entries(LAND_FRONTS).map(([k, f]) => [k, scaleFront(f, LAND_W, LAND_H)])) as Omit<typeof LAND_FRONTS, 'duello'>;
+export const FRONTS: Record<FrontId, FrontDef> = { ...SCALED_LAND, bogaz: BOGAZ, duello: DUELLO };
 
 // cepheden hikâyeleri senaryoya ekle: her hikâye, gününden sonraki ilk olayın önüne girer (mevcut sıra bozulmaz)
 for (const [id, s] of Object.entries(STORIES)) {

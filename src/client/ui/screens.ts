@@ -62,7 +62,7 @@ function chart(st: GameState) {
 
 
 /** Boğaz’ın genel haritası: cephe seçimi için şematik SVG. */
-const OVERVIEW_PINS: Record<FrontId, [number, number]> = { anafartalar: [118, 98], ariburnu: [112, 160], seddulbahir: [162, 262], bogaz: [222, 208] };
+const OVERVIEW_PINS: Record<FrontId, [number, number]> = { anafartalar: [118, 98], ariburnu: [112, 160], seddulbahir: [162, 262], bogaz: [222, 208], duello: [196, 196] }; // düello seçim haritasında gösterilmez (FRONT_ORDER’da yok)
 function overviewSvg(sel: FrontId, prog: Progress) {
   const route = `<polyline class="route" points="${FRONT_ORDER.map(id => OVERVIEW_PINS[id].join(",")).join(" ")}"/>`;
   const pins = FRONT_ORDER.map((id, i) => {

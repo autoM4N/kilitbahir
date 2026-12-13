@@ -21,7 +21,7 @@ export function buildMap(f: FrontDef): MapData {
     if (inPoly(cx, cy, f.far)) v = T_FAR;
     else if (inPoly(cx, cy, f.land)) {
       v = T_GRASS;
-      for (const [hx, hy, rx, ry] of f.hills) if (((cx - hx) / rx) ** 2 + ((cy - hy) / ry) ** 2 < 1) v = T_HILL;
+      for (const [hx, hy, rx, ry] of f.hills) { const ex = (cx - hx) / rx, ey = (cy - hy) / ry; if (ex * ex + ey * ey < 1) v = T_HILL; }
       for (const l of f.lakes) if (inPoly(cx, cy, l)) v = T_LAKE;
     }
     t[y * w + x] = v;

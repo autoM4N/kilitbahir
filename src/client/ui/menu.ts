@@ -9,7 +9,7 @@ import { showGuide } from './guide';
 
 const $ = (id: string) => document.getElementById(id)!;
 export interface SaveInfo { front: FrontId; date: string }
-export interface MenuActions { cont(): void; campaign(): void; fresh(): void; mute(): void; muted(): boolean }
+export interface MenuActions { cont(): void; campaign(): void; duel(): void; fresh(): void; mute(): void; muted(): boolean }
 
 /** Basit tohumlu rastgele sayı (yalnızca sahne yerleşimi için). */
 const rng = (s: number) => () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) ^ Math.imul(s ^ (s >>> 13), 3266489909), (s >>>= 0) / 4294967296));
@@ -120,6 +120,7 @@ export function showMenu(save: SaveInfo | null, on: MenuActions) {
   $('mbtns').innerHTML = `
     ${save ? `<button class="mb main" data-m="cont"><strong>Devam et</strong><span>Kayıtlı oyun: ${esc(FRONTS[save.front].name)} · ${esc(save.date)}</span></button>` : ''}
     <button class="mb${save ? '' : ' main'}" data-m="campaign"><strong>${won === FRONT_ORDER.length ? 'Harekât haritası' : any ? 'Harekâta devam' : 'Harekâta başla'}</strong><span>${won === FRONT_ORDER.length ? 'Dört cephe de tutuldu. Madalyaları yükselt.' : `Bölüm ${chapterOf(nx)} / ${FRONT_ORDER.length}: ${esc(FRONTS[nx].name)} · ${esc(FRONTS[nx].sub)}`}</span></button>
+    <button class="mb" data-m="duel"><strong>Çevrimiçi düello</strong><span>İki oyuncu, Kilitbahir’de karşı karşıya</span></button>
     ${any ? `<button class="mb small" data-m="fresh"><strong>Yeni harekât</strong><span>İlerlemeyi sıfırla, 18 Mart’tan başla</span></button>` : ''}
     <button class="mb small guideb" data-m="guide"><strong>Nasıl oynanır?</strong><span>Mehmet Onbaşı anlatsın</span></button>
     <button class="mb small" data-m="mute"><strong>Ses: ${on.muted() ? 'kapalı' : 'açık'}</strong></button>
@@ -132,7 +133,7 @@ export function showMenu(save: SaveInfo | null, on: MenuActions) {
     if (m === 'story') { setStoriesOn(!storiesOn()); b.querySelector('strong')!.textContent = `Cepheden hikâyeler: ${storiesOn() ? 'açık' : 'kapalı'}`; return; }
     if (m === 'mute') { on.mute(); b.querySelector('strong')!.textContent = `Ses: ${on.muted() ? 'kapalı' : 'açık'}`; return; }
     if (m === 'fresh') { if (!b.classList.contains('sure')) { b.classList.add('sure'); b.querySelector('span')!.textContent = 'Emin misin? Madalyalar ve kayıt silinir. Onaylamak için yine tıkla.'; return; } on.fresh(); return; }
-    hideMenu(); if (m === 'cont') on.cont(); else on.campaign();
+    hideMenu(); if (m === 'cont') on.cont(); else if (m === 'duel') on.duel(); else on.campaign();
   };
 }
 export function hideMenu() { $('menu').hidden = true; scene?.stop(); }

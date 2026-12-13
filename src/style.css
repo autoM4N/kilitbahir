@@ -469,3 +469,17 @@ body.mob{overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-
 .zor button.on{border-color:var(--red);box-shadow:inset 0 -3px 0 var(--red)}
 .mob .zor{grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}.mob .zor>span{display:none}
 .mob .zor button{padding:6px 8px}.mob .zor button small{display:none}
+
+/* çevrimiçi düello lobisi (.modal/.box görünümü üstüne) */
+.lobby{z-index:20}
+.lobby h2{margin:0 0 8px}
+.lobby .lrow{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.lobby .act{flex:1 1 160px}
+.lobby .act span{display:block;font-size:.8em;opacity:.75;word-break:break-all}
+.lobby input{flex:1 1 120px;font:600 1.3em/1 "Source Sans 3",sans-serif;letter-spacing:.25em;text-transform:uppercase;padding:8px 10px;border-radius:8px;border:1px solid #8a7a5a;background:#fffaf0;color:inherit}
+.lobby .ocode{font-size:1.4em;letter-spacing:.2em}
+.lobby .lerr{color:var(--red);min-height:1.2em;margin:0}
+.lobby .dstat{border-collapse:collapse;margin:6px 0 4px;width:100%}
+.lobby .dstat th{text-align:left;font-weight:400;opacity:.8;padding:3px 8px 3px 0}
+.lobby .dstat td{text-align:right;font-weight:700;padding:3px 0 3px 12px;font-variant-numeric:tabular-nums}
+.lobby .dstat tr:first-child td{font-weight:400;opacity:.7}

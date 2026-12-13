@@ -1,32 +1,50 @@
+import { dist } from './fmath';
 import { CFG, TS } from './config';
 import { T_SEA, T_FAR, T_SAND } from './map';
 import { FRONTS } from './fronts';
 import { rnd } from './rng';
-import type { Building, BuildingKind, Cost, EnemyKind, GameState, LogEntry, NodeKind, OurUnitKind, Pt, ResNode, Unit, UnitKind } from './types';
+import type { Building, BuildingKind, Cost, EnemyKind, GameState, LogEntry, NodeKind, OurUnitKind, Pt, Res, ResNode, Side, Unit, UnitKind } from './types';
 
 export interface Rect { x0: number; y0: number; x1: number; y1: number }
 
 export const ti = (st: GameState, x: number, y: number) => y * st.map.w + x;
 export const bRect = (b: Building): Rect => { const D = CFG.B[b.k]; return { x0: b.tx * TS, y0: b.ty * TS, x1: (b.tx + D.w) * TS, y1: (b.ty + D.h) * TS }; };
 export const nRect = (n: ResNode): Rect => ({ x0: n.tx * TS, y0: n.ty * TS, x1: (n.tx + n.w) * TS, y1: (n.ty + n.h) * TS });
-export function rdist(x: number, y: number, R: Rect) { const dx = Math.max(R.x0 - x, 0, x - R.x1), dy = Math.max(R.y0 - y, 0, y - R.y1); return Math.hypot(dx, dy); }
+export function rdist(x: number, y: number, R: Rect) { const dx = Math.max(R.x0 - x, 0, x - R.x1), dy = Math.max(R.y0 - y, 0, y - R.y1); return dist(dx, dy); }
 
-export function canPay(st: GameState, c: Cost | undefined) { if (!c) return true; for (const k in c) if (st.res[k as keyof Cost]! < c[k as keyof Cost]!) return false; return true; }
-export function pay(st: GameState, c: Cost | undefined) { if (!c) return; for (const k in c) st.res[k as keyof Cost] -= c[k as keyof Cost]!; }
-export function refund(st: GameState, c: Cost | undefined) { if (!c) return; for (const k in c) st.res[k as keyof Cost] += c[k as keyof Cost]!; }
+// ---- sahiplik ----
+// Hikâyede taraf 0 oyuncu, taraf 1 yapay zekâ (inf/elite birimleri, binası yok).
+// PvP’de iki taraf da oyuncudur: aynı birimler, aynı binalar, ayrı kaynaklar.
+/** Binanın sahibi. */
+export const bSide = (b: Building): Side => b.side ?? 0;
+/** Yapay zekânın birimi mi (hikâyedeki çıkarma birlikleri)? */
+export const isAI = (u: Unit) => u.k === 'inf' || u.k === 'elite';
+/** Oyuncunun kaynakları. */
+export const resOf = (st: GameState, side: Side = 0): Res => side ? st.res1! : st.res;
+/** Bu taraf aç mı (tayın dağıtılamadı)? */
+export const hungry = (st: GameState, side: Side = 0) => !!st.flags[side ? 'hungry1' : 'hungry'];
+
+export function canPay(st: GameState, c: Cost | undefined, side: Side = 0) { if (!c) return true; const r = resOf(st, side); for (const k in c) if (r[k as keyof Cost]! < c[k as keyof Cost]!) return false; return true; }
+export function pay(st: GameState, c: Cost | undefined, side: Side = 0) { if (!c) return; const r = resOf(st, side); for (const k in c) r[k as keyof Cost] -= c[k as keyof Cost]!; }
+export function refund(st: GameState, c: Cost | undefined, side: Side = 0) { if (!c) return; const r = resOf(st, side); for (const k in c) r[k as keyof Cost] += c[k as keyof Cost]!; }
 export function log(st: GameState, text: string, kind: LogEntry['kind'] = 'info', from?: string) { st.log.push(from ? { day: st.day, text, kind, from } : { day: st.day, text, kind }); if (st.log.length > 80) st.log.shift(); }
+/** Bir oyuncuyu ilgilendiren mesaj. PvP’de yalnızca o oyuncunun telgraflarında görünür; hikâyede log ile aynı. */
+export function logP(st: GameState, side: Side, text: string, kind: LogEntry['kind'] = 'info') {
+  if (!st.mode) { log(st, text, kind); return; }
+  st.log.push({ day: st.day, text, kind, p: side }); if (st.log.length > 80) st.log.shift();
+}
 export function end(st: GameState, r: 'won' | 'lost', text: string) { if (st.status !== 'play') return; st.status = r; st.endText = text; }
 
-export function popUsed(st: GameState) { let n = 0; for (const u of st.units) if (!u.side) n++; return n; }
-export function popCap(st: GameState) { let n = 0; for (const b of st.blds) if (b.done) n += CFG.B[b.k].pop ?? 0; return Math.min(CFG.POP_MAX, n); }
+export function popUsed(st: GameState, side: Side = 0) { let n = 0; for (const u of st.units) if (u.side === side && !isAI(u)) n++; return n; }
+export function popCap(st: GameState, side: Side = 0) { let n = 0; for (const b of st.blds) if (b.done && bSide(b) === side) n += CFG.B[b.k].pop ?? 0; return Math.min(CFG.POP_MAX, n); }
 export const byId = (st: GameState, id: number) => st.uIdx.get(id);
 export const bById = (st: GameState, id: number) => st.blds.find(b => b.id === id);
 export const nById = (st: GameState, id: number) => st.nodes.find(n => n.id === id);
-export const hq = (st: GameState) => st.blds.find(b => b.k === 'karargah');
+export const hq = (st: GameState, side: Side = 0) => st.blds.find(b => b.k === 'karargah' && bSide(b) === side);
 
 export function unitDef(k: UnitKind) { return (k === 'inf' || k === 'elite') ? CFG.E[k] : CFG.U[k]; }
 
-export function mkUnit(st: GameState, k: UnitKind, side: 0 | 1, x: number, y: number): Unit {
+export function mkUnit(st: GameState, k: UnitKind, side: Side, x: number, y: number): Unit {
   const u: Unit = { id: st.nid++, k, side, x, y, hp: unitDef(k).hp, cd: 0, s: 'idle', path: [], tgt: 0, node: 0, bid: 0, carry: 0, ck: '', gt: 0, re: 0, face: side ? -1 : 1, auto: false, act: '', actT: -99, lx: x, ly: y, stuck: 0, mv: 0, run: 0, mor: 80, bay: 0 };
   st.units.push(u); st.uIdx.set(u.id, u); return u;
 }
@@ -35,9 +53,10 @@ export function addNode(st: GameState, kind: NodeKind, tx: number, ty: number, b
   const n: ResNode = { id: st.nid++, kind, res: D.res, amt: D.amt, max: D.amt, tx, ty, w: D.w, h: D.h, block: D.block, bid };
   st.nodes.push(n); st.dirty = true; return n;
 }
-export function addBld(st: GameState, k: BuildingKind, tx: number, ty: number, done: boolean): Building {
+export function addBld(st: GameState, k: BuildingKind, tx: number, ty: number, done: boolean, side: Side = 0): Building {
   const D = CFG.B[k];
   const b: Building = { id: st.nid++, k, tx, ty, hp: done ? D.hp : D.hp * .2, done, prog: 0, q: [], cd: 0, rally: null };
+  if (side) b.side = side; // taraf 0 yazılmaz: hikâye kayıtları değişmez
   st.blds.push(b); st.dirty = true; return b;
 }
 
@@ -50,7 +69,8 @@ export function rebuild(st: GameState) {
     const D = CFG.B[b.k];
     for (let y = b.ty; y < b.ty + D.h; y++) for (let x = b.tx; x < b.tx + D.w; x++) {
       if (!D.walk) B[y * w + x] = 1;
-      if (b.k === 'siper' && b.done) for (let dx = -1; dx <= 1; dx++) if (x + dx >= 0 && x + dx < w) C[y * w + x + dx] = 1;
+      // siper koruma ızgarası: sahibinin tarafı + 1 (0: siper yok)
+      if (b.k === 'siper' && b.done) for (let dx = -1; dx <= 1; dx++) if (x + dx >= 0 && x + dx < w) C[y * w + x + dx] = bSide(b) + 1;
     }
   }
   const F = st.flow; F.fill(1e9); const H = hq(st); if (!H) { st.dirty = false; return; }
@@ -98,7 +118,7 @@ export function unstick(st: GameState, u: Unit, goal?: Pt) {
   for (let r = 1; r <= 3 && !best; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
     const x = cx + dx, y = cy + dy; if (x < 0 || y < 0 || x >= w || y >= h || st.block[y * w + x]) continue;
-    const p = { x: (x + .5) * TS, y: (y + .5) * TS }, sc = goal ? Math.hypot(p.x - goal.x, p.y - goal.y) : r;
+    const p = { x: (x + .5) * TS, y: (y + .5) * TS }, sc = goal ? dist(p.x - goal.x, p.y - goal.y) : r;
     if (sc < bs) { bs = sc; best = p; }
   }
   if (best) { u.x = best.x + ((u.id * 7) % 9) - 4; u.y = best.y + ((u.id * 5) % 9) - 4; }
@@ -111,9 +131,11 @@ export function freeAround(st: GameState, b: Building, i = 0): Pt {
     if (x >= b.tx && x < b.tx + D.w && y >= b.ty && y < b.ty + D.h) continue;
     if (!st.block[y * w + x]) cand.push({ x: (x + .5) * TS, y: (y + .5) * TS });
   }
-  cand.sort((a, c) => a.x - c.x);
+  // oyuncu 1’in binası için sıra ve kaydırma aynalanır: iki taraf birimlerini binanın aynı (aynalı) yanında çıkarır
+  const m = b.side ? -1 : 1;
+  cand.sort((a, c) => m * (a.x - c.x) || m * (a.y - c.y));
   const p = cand[i % Math.max(1, cand.length)] || { x: (b.tx - .5) * TS, y: (b.ty + .5) * TS };
-  return { x: p.x + ((i * 7) % 11) - 5, y: p.y + ((i * 5) % 9) - 4 };
+  return { x: p.x + m * (((i * 7) % 11) - 5), y: p.y + m * (((i * 5) % 9) - 4) };
 }
 export function spawnOurs(st: GameState, k: OurUnitKind, n: number) {
   const H = hq(st); if (!H) return;
@@ -137,8 +159,9 @@ export function queueWave(st: GameState, beach: number, n: number, e: number) {
   st.fx.push({ t: 'landing', bx: (B.x0 + B.x1) / 2 * TS, by: (B.y0 + B.y1) / 2 * TS });
 }
 export function damageUnit(st: GameState, v: Unit, d: number) {
-  if (!v.side && st.cover[Math.floor(v.y / TS) * st.map.w + Math.floor(v.x / TS)]) d *= .5;
-  if (v.side) d /= CFG.ZOR.tough[st.zor ?? 1]; // zorluk: düşman askeri daha dayanıklı
+  // siper yalnızca kendi sahibinin askerini korur (hikâyede bütün siperler bizim)
+  if (!isAI(v) && st.cover[Math.floor(v.y / TS) * st.map.w + Math.floor(v.x / TS)] === v.side + 1) d *= .5;
+  if (isAI(v)) d /= CFG.ZOR.tough[st.zor ?? 1]; // zorluk: düşman askeri daha dayanıklı
   v.hp -= d;
 }
 

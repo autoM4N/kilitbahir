@@ -73,6 +73,9 @@ export const CFG = {
     score: [.8, 1, 1.3],    // puan çarpanı
   },
   MOR_BREAK: 25,     // bu moralin altındaki asker çatışmayı bırakıp çekilir
+  BLD_DMG: .5,       // PvP: tüfek ve kılıç binaya bu oranda işler (bina yıkmak için top daha iyi)
+  BLD_DMG_TOP: 2,    // PvP: topçunun binaya vurduğu hasar çarpanı
+  PVP_RES: { erzak: 200, cephane: 150, kereste: 200 }, // PvP: iki oyuncunun başlangıç kaynakları
   BAYONET_T: 80,     // süngü hücumu süresi (tick)
   BAYONET: { name: 'Süngü', hp: 40, spd: 3.4, range: 22, dmg: 9, cd: 8, hit: .8, cost: {}, time: 0, desc: 'Süngü hücumu' } as OurUnitDef,
   U: {

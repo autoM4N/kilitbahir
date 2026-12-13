@@ -11,6 +11,7 @@ import { showGuide } from './ui/guide';
 import { setupTanri } from './ui/tanri';
 import { hideMenu, showMenu, type SaveInfo } from './ui/menu';
 import { Modal, loadZorluk, showFrontSelect } from './ui/screens';
+import { Online } from './online';
 
 /** Sağ tık imleçleri (fare altındaki şeye göre). */
 const CURSOR: Record<Exclude<HoverKind, '' | 'select'>, string> = {
@@ -32,9 +33,10 @@ const cv = $('cv') as HTMLCanvasElement, ctx = cv.getContext('2d')!;
 }
 const MOB = document.body.classList.contains('mob');
 
-const cs: ClientState = { st: createGame('ariburnu', 1), sel: new Set(), selB: 0, selN: 0, placing: null, confirmDemolish: 0, amove: false, groups: [], speed: 1, paused: false, cam: { x: 0, y: 0, z: 1 }, view: { w: 1, h: 1 } };
+const cs: ClientState = { st: createGame('ariburnu', 1), me: 0, sel: new Set(), selB: 0, selN: 0, placing: null, confirmDemolish: 0, amove: false, groups: [], speed: 1, paused: false, cam: { x: 0, y: 0, z: 1 }, view: { w: 1, h: 1 } };
 let cmds: Command[] = [], acc = 0, last = performance.now(), dpr = 1, started = false;
-const send = (c: Command) => cmds.push(c);
+/** Oyuncunun emri: hikâyede sıradaki tick’e, çevrimiçi düelloda sunucuya gider (sunucudan kare olarak dönünce uygulanır). */
+const send = (c: Command) => { if (cs.online) online.issue(c); else cmds.push(c); };
 
 const renderer = new Renderer(ctx, cs);
 renderer.minimapOn = !MOB; // mobilde küçük harita yok: oynanan alan büyüsün
@@ -77,7 +79,7 @@ function hotkey(k: string, shift: boolean) {
 function repair() {
   const st = cs.st, b = cs.selB ? st.blds.find(x => x.id === cs.selB) : undefined; if (!b || !damaged(b)) return false;
   const R = bRect(b), cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2;
-  const ws = st.units.filter(u => !u.side && u.k === 'isci' && !(u.s === 'repair' && u.bid === b.id))
+  const ws = st.units.filter(u => u.side === cs.me && u.k === 'isci' && !(u.s === 'repair' && u.bid === b.id))
     .sort((a, c) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(c.x - cx, c.y - cy)).slice(0, 3);
   if (!ws.length) return false;
   send({ t: 'repair', ids: ws.map(u => u.id), bid: b.id }); audio.play('hammer', .6); return true;
@@ -95,8 +97,9 @@ function bayonet() {
 function demolish() { if (!cs.selB) return; if (cs.confirmDemolish === cs.selB) { send({ t: 'demolish', bid: cs.selB }); cs.confirmDemolish = 0; cs.selB = 0; } else cs.confirmDemolish = cs.selB; hud.update(performance.now(), true); }
 
 /** Oyunu istemciye yerleştirir: seçimleri, kuyruğu ve çizim önbelleklerini sıfırlar. */
-function setGame(st: GameState) {
-  cs.st = st; lastSaveDay = st.day;
+function setGame(st: GameState, me: 0 | 1 = 0, online = false) {
+  cs.st = st; cs.me = me; cs.online = online; lastSaveDay = st.day;
+  if (online) { cs.speed = 1; cs.paused = false; setSpeed(1); }
   cs.sel.clear(); cs.selB = 0; cs.selN = 0; cs.placing = null; cs.amove = false; cs.groups = []; cmds = []; acc = 0;
   renderer.reset(); hud.reset(); modal.reset(); timeline.reset();
 }
@@ -110,6 +113,14 @@ function startFront(f: FrontId, z: Zorluk = loadZorluk()) {
   applyCmd(cs.st, { t: 'start' }); started = true;
   audio.unlock(); audio.play('bugle', .7);
 }
+/** Çevrimiçi düello başladı: kendi karargâhımıza bak, hemen oyna. */
+function startDuel(st: GameState, me: 0 | 1) {
+  setGame(st, me, true);
+  const H = hq(st, me)!; input.centerOn((H.tx + 1.5) * TS, (H.ty + 1.5) * TS);
+  started = true; audio.unlock(); audio.play('bugle', .7);
+  toast(me ? 'Doğu komutanısın: karşı karargâh batıda.' : 'Batı komutanısın: karşı karargâh doğuda.');
+}
+const online = new Online({ start: startDuel, quit: () => { cs.online = false; started = false; openMenu(); } });
 function chooseFront(f?: FrontId) { if (started) autosave(); started = false; showFrontSelect(startFront, openMenu, f); }
 
 // ---------- Kayıt ----------
@@ -121,7 +132,7 @@ function writeSave(): boolean {
   const st = cs.st;
   try {
     if (st.status === 'won' || st.status === 'lost') { localStorage.removeItem(SAVE_KEY); return false; }
-    if (!started || st.status !== 'play') return false;
+    if (!started || st.status !== 'play' || cs.online) return false; // düello kaydedilmez
     localStorage.setItem(SAVE_KEY, saveGame(st)); lastSaveDay = st.day; return true;
   } catch { return false; }
 }
@@ -138,28 +149,29 @@ function continueSave() {
 function openMenu() {
   autosave(); started = false; $('modal').hidden = true;
   showMenu(saveInfo(), {
-    cont: continueSave, campaign: () => chooseFront(),
+    cont: continueSave, campaign: () => chooseFront(), duel: () => online.open(),
     // yeni harekât: kayıt ve ilerleme silinir, menü kapanır, harekât haritası 1. bölümle açılır
     fresh: () => { try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(PROG_KEY); } catch { /* yok */ } hideMenu(); chooseFront('bogaz'); },
     mute: toggleMute, muted: () => audio.muted,
   });
 }
 $('save').addEventListener('click', () => { audio.unlock(); toast(writeSave() ? `Kaydedildi · ${dateOf(FRONTS[cs.st.front].start, cs.st.day)}` : 'Şu an kaydedilecek oyun yok'); });
-$('tomenu').addEventListener('click', () => { audio.play('click', .5); if (writeSave()) toast('Kaydedildi'); openMenu(); });
+$('tomenu').addEventListener('click', () => { audio.play('click', .5); if (cs.online) { online.quit(); return; } if (writeSave()) toast('Kaydedildi'); openMenu(); });
 addEventListener('pagehide', autosave);
 document.addEventListener('visibilitychange', () => { if (document.hidden) autosave(); });
 
 function glob(g: string) {
   const st = cs.st;
-  if (g === 'hq') { const H = hq(st); if (H) { cs.sel.clear(); cs.selN = 0; cs.selB = H.id; input.centerOn((H.tx + 1.5) * TS, (H.ty + 1.5) * TS); } }
-  else if (g === 'army') input.select(st.units.filter(u => !u.side && u.k !== 'isci'));
+  if (g === 'hq') { const H = hq(st, cs.me); if (H) { cs.sel.clear(); cs.selN = 0; cs.selB = H.id; input.centerOn((H.tx + 1.5) * TS, (H.ty + 1.5) * TS); } }
+  else if (g === 'army') input.select(st.units.filter(u => u.side === cs.me && u.k !== 'isci'));
   else if (g === 'idle') {
-    const idle = st.units.filter(u => !u.side && u.k === 'isci' && u.s === 'idle'); if (!idle.length) return;
+    const idle = st.units.filter(u => u.side === cs.me && u.k === 'isci' && u.s === 'idle'); if (!idle.length) return;
     const cur = [...cs.sel][0], i = (idle.findIndex(u => u.id === cur) + 1) % idle.length; input.select([idle[i]]); input.centerOn(idle[i].x, idle[i].y);
   }
 }
 const spBtns = [...document.querySelectorAll<HTMLButtonElement>('#speed button')];
 function setSpeed(v: number) {
+  if (cs.online && v !== 1) { toast('Çevrimiçi düelloda hız değişmez, oyun durmaz.'); v = 1; } // iki oyuncu aynı saatte ilerler
   if (v === 0) cs.paused = !cs.paused; else { cs.speed = v; cs.paused = false; }
   spBtns.forEach(b => { const x = +b.dataset.sp!; b.setAttribute('aria-pressed', String(x === 0 ? cs.paused : (!cs.paused && x === cs.speed))); });
   spBtns[0].textContent = MOB ? (cs.paused ? '▶' : '⏸') : cs.paused ? 'Devam' : 'Durdur';
@@ -239,7 +251,7 @@ document.addEventListener('keydown', e => { if (e.key === 'F8') { e.preventDefau
 
 // god modu (F9): test hileleri
 setupTanri({
-  send, st: () => cs.st, inGame: () => started && !!$('menu').hidden,
+  send, st: () => cs.st, inGame: () => started && !!$('menu').hidden && !cs.online,
   fog: on => { if (on !== undefined) renderer.fog.enabled = on; return renderer.fog.enabled; },
   speed: v => setSpeed(v),
 });
@@ -249,7 +261,18 @@ function loop(now: number) {
   const dt = Math.min(250, now - last); last = now;
   input.tick(dt);
   const st = cs.st, running = started && !cs.paused && st.status === 'play' && !st.pending;
-  if (running) {
+  if (running && cs.online && online.lc) {
+    // düello: sunucudan gelen kareleri uygula. Normalde 100 ms’de bir; gecikmeden sonra biriken kare varsa hızlanarak yetiş.
+    const lc = online.lc; acc = Math.min(acc + dt, CFG.TICK_MS * 3);
+    const want = Math.floor(acc / CFG.TICK_MS) + Math.max(0, lc.ready - 2);
+    let n = 0;
+    for (; n < want && lc.advance(1); n++) {
+      if (lc.st !== cs.st) { cs.st = lc.st; renderer.reset(); } // ayrışma giderildi: sunucunun verdiği durum yüklendi
+      renderer.afterStep(cs.st); renderer.ingest(cs.st.fx, now);
+    }
+    acc = Math.max(0, acc - n * CFG.TICK_MS);
+    if (cs.st.status !== 'play') online.finish(cs.st);
+  } else if (running) {
     acc += dt * cs.speed; let first = true;
     while (acc >= CFG.TICK_MS) {
       step(st, first ? cmds : []); if (first) cmds = []; first = false;
@@ -268,11 +291,12 @@ function loop(now: number) {
   const hk = cs.amove ? 'attack' : cs.placing ? '' : input.hoverKind();
   const cur = cs.placing ? 'crosshair' : hk === 'select' ? 'pointer' : hk ? CURSOR[hk] : ''; if (cv.style.cursor !== cur) cv.style.cursor = cur;
   if (started || renderer.terrain) renderer.draw(now, running ? Math.min(1, acc / CFG.TICK_MS) : 1);
-  if (started) { hud.update(now); timeline.update(st); modal.update(); if (st.day !== lastSaveDay && st.status === 'play' && !st.pending) writeSave(); else if (st.status !== 'play' && st.status !== 'intro' && lastSaveDay !== -2) { writeSave(); lastSaveDay = -2; } }
+  if (started) { hud.update(now); timeline.update(st); if (!cs.online) modal.update(); if (st.day !== lastSaveDay && st.status === 'play' && !st.pending) writeSave(); else if (st.status !== 'play' && st.status !== 'intro' && lastSaveDay !== -2) { writeSave(); lastSaveDay = -2; } }
   requestAnimationFrame(loop);
 }
 renderer.reset();
-openMenu();
+// davet bağlantısı (?oda=KOD) ile açıldıysa doğrudan düello odasına katıl
+if (new URLSearchParams(location.search).has('oda') || Online.saved) online.open(); else openMenu(); // yarıda kalan düelloya da döner
 requestAnimationFrame(loop);
 
 // Geliştirme/test kancası: adres #debug ile açılırsa konsoldan durum okunabilir.

@@ -10,3 +10,5 @@ canakkale-1915-dist/
 # geçici dosyalar
 *.log
 .vite/
+# wrangler dev yerel durumu (Durable Object verisi, önbellek)
+.wrangler/

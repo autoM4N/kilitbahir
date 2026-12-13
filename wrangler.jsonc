@@ -2,8 +2,17 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "kilitbahir",
   "compatibility_date": "2026-12-01",
-  // Statik site: `npm run build` çıktısı (dist) doğrudan Workers Static Assets olarak sunulur.
+  // Worker: /api/* isteklerini karşılar (düello odaları). Geri kalan her şey doğrudan statik dosyadır.
+  "main": "worker/index.ts",
   "assets": {
-    "directory": "./dist"
-  }
+    // `npm run build` çıktısı (dist) Workers Static Assets olarak sunulur
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  // Her düello odası bir Durable Object. SQLite tabanlı sınıf, Workers ücretsiz planında da çalışır.
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "DuelRoom" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DuelRoom"] }]
 }

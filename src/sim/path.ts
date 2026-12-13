@@ -1,3 +1,4 @@
+import { dist } from './fmath';
 import { TS } from './config';
 import { passable, type Rect } from './world';
 import type { GameState, Pt, Unit } from './types';
@@ -46,7 +47,7 @@ export function pathToRect(st: GameState, u: Unit, tx: number, ty: number, w: nu
 }
 /** Engellere takılırsa eksen boyunca kayar. Engelin içinde kalmış birim serbestçe çıkabilir. */
 export function moveToward(st: GameState, u: Unit, x: number, y: number, spd: number) {
-  const dx = x - u.x, dy = y - u.y, d = Math.hypot(dx, dy); if (d < .01) return 0;
+  const dx = x - u.x, dy = y - u.y, d = dist(dx, dy); if (d < .01) return 0;
   u.mv++;
   const s = Math.min(spd, d), nx = u.x + dx / d * s, ny = u.y + dy / d * s;
   if (Math.abs(dx) > .3) u.face = dx > 0 ? 1 : -1;
@@ -58,7 +59,7 @@ export function moveToward(st: GameState, u: Unit, x: number, y: number, spd: nu
 export function follow(st: GameState, u: Unit, spd: number) {
   if (!u.path.length) return false;
   const p = u.path[0]; moveToward(st, u, p.x, p.y, spd);
-  if (Math.hypot(p.x - u.x, p.y - u.y) < 3) u.path.shift();
+  if (dist(p.x - u.x, p.y - u.y) < 3) u.path.shift();
   return true;
 }
 /** Yolu takip et; yol yoksa yeniden ara; hâlâ yoksa hedefe düz yürü. */

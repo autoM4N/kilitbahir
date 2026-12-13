@@ -10,7 +10,9 @@ export type UnitKind = OurUnitKind | EnemyKind;
 export type BuildingKind = 'karargah' | 'cadir' | 'kisla' | 'ahir' | 'depo' | 'tarla' | 'dalyan' | 'siper' | 'topcu' | 'sihhiye' | 'siginak' | 'kule' | 'tabya' | 'isildak';
 /** Erzak kaynakları Çanakkale’nin ürünleri: zeytinlik, böğürtlen çalısı, koyun sürüsü, buğday tarlası. Ganimet: tahliyede düşmanın bıraktığı ikmal. */
 export type NodeKind = 'tree' | 'zeytin' | 'bogurtlen' | 'koyun' | 'ikmal' | 'tarla' | 'ganimet';
-export type FrontId = 'anafartalar' | 'ariburnu' | 'seddulbahir' | 'bogaz';
+export type FrontId = 'anafartalar' | 'ariburnu' | 'seddulbahir' | 'bogaz' | 'duello';
+/** Oyuncu: 0 Osmanlı (hikâyede tek oyuncu), 1 karşı taraf (hikâyede yapay zekâ, PvP’de ikinci oyuncu). */
+export type Side = 0 | 1;
 
 /** Birimin o anki işi. Çizim tarafı animasyonu buna göre seçer. */
 export type UnitState = 'idle' | 'move' | 'attack' | 'gather' | 'return' | 'build' | 'repair';
@@ -22,7 +24,7 @@ export interface Pt { x: number; y: number }
 export interface Unit {
   id: number;
   k: UnitKind;
-  side: 0 | 1;              // 0: biz, 1: düşman
+  side: Side;               // 0: biz, 1: düşman (PvP’de ikinci oyuncu)
   x: number; y: number;      // dünya pikseli
   hp: number;
   cd: number;                // atış bekleme
@@ -60,6 +62,7 @@ export interface Building {
   rally: (Pt & { node: number }) | null;
   lv?: number;  // tabya seviyesi (1–3); yoksa 1
   xp?: number;  // tabya: batırdığı gemi sayısı (son isabet)
+  side?: Side;  // sahibi; yoksa 0 (hikâyede bütün binalar bizim)
 }
 
 export interface ResNode {
@@ -79,18 +82,20 @@ export interface Fx { t: FxKind; ax?: number; ay?: number; bx: number; by: numbe
 
 /** Düşman gemisi: zırhlı (bombardıman, geçmeye çalışır) ya da tarak (mayın tarama gemisi). */
 export interface Ship { id: number; k: 'zirhli' | 'tarak'; name: string; x: number; y: number; hp: number; cd: number; lane: number; push: boolean; stay: number; back: boolean; hitBy?: number /* son isabet eden tabya */ }
-export interface LogEntry { day: number; text: string; kind: 'info' | 'warn' | 'bad' | 'good' | 'letter'; from?: string }
+export interface LogEntry { day: number; text: string; kind: 'info' | 'warn' | 'bad' | 'good' | 'letter'; from?: string; p?: Side /* PvP: yalnızca bu oyuncuya ait */ }
 
 export interface Spawn { k: EnemyKind; beach: number; x: number; y: number; at: number }
 
-export type Command =
+/** Oyuncu komutu. p: komutu veren oyuncu (yoksa 0). Online’da p’yi sunucu doldurur; istemcinin yazdığına güvenilmez. */
+export type Command = CommandBody & { p?: Side };
+export type CommandBody =
   | { t: 'start' }
   | { t: 'decide'; i: number }
   | { t: 'move'; ids: number[]; x: number; y: number }
   | { t: 'amove'; ids: number[]; x: number; y: number }
   | { t: 'bayonet'; ids: number[] }
   | { t: 'mine'; ids: number[] }
-  | { t: 'attack'; ids: number[]; target: number }
+  | { t: 'attack'; ids: number[]; target: number } // target > 0 birim id, < 0 bina id (PvP’de düşman binası)
   | { t: 'gather'; ids: number[]; node: number }
   | { t: 'build'; ids: number[]; k: BuildingKind; tx: number; ty: number }
   | { t: 'help'; ids: number[]; bid: number }
@@ -117,6 +122,7 @@ export interface MapData {
   t: Uint8Array;
 }
 
+export interface DuelStats { lost: [number, number]; trained: [number, number]; bldLost: [number, number]; built: [number, number]; gathered: [number, number] }
 export interface Stats {
   kills: number; lost: number; built: number; bldLost: number; trained: number; loot: number; escaped: number;
   gathered: Res;
@@ -126,6 +132,14 @@ export interface DaySample { d: number; army: number; workers: number; enemy: nu
 
 export interface GameState {
   front: FrontId;
+  /** 'pvp': iki oyunculu düello (senaryo, yapay zekâ, karar ve hikâye yok). Yoksa hikâye modu. */
+  mode?: 'pvp';
+  /** PvP: ikinci oyuncunun kaynakları (birincininki res). */
+  res1?: Res;
+  /** PvP: kazanan oyuncu. status ('won' ya da 'lost') oyuncu 0’ın gözünden yazılır. */
+  winner?: Side;
+  /** PvP: oyuncu başına istatistik ([oyuncu 0, oyuncu 1]); oyun sonu tablosu için. */
+  pst?: DuelStats;
   zor: Zorluk;
   map: MapData;
   seed: number;

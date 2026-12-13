@@ -1,3 +1,4 @@
+import { dist } from './fmath';
 import { rnd } from './rng';
 import { CFG } from './config';
 import { mineLine } from './naval';
@@ -89,7 +90,7 @@ export const DECISIONS: Record<string, Decision> = {
       { label: 'Mermiyi sırtlansın', desc: 'En yakın zırhlıya ağır isabet (−400); bütün tabyalar hemen ateşe hazır', apply: st => {
         const f = st.blds.find(b => b.k === 'tabya'); for (const b of st.blds) if (b.k === 'tabya') b.cd = 0;
         if (!f) return; const fx = (f.tx + 1) * 32, fy = (f.ty + 1) * 32;
-        const s = st.ships.filter(s => s.k === 'zirhli').sort((a, b) => Math.hypot(a.x - fx, a.y - fy) - Math.hypot(b.x - fx, b.y - fy))[0];
+        const s = st.ships.filter(s => s.k === 'zirhli').sort((a, b) => dist(a.x - fx, a.y - fy) - dist(b.x - fx, b.y - fy))[0];
         if (s) { s.hp -= 400; st.fx.push({ t: 'shiphit', bx: s.x, by: s.y }); log(st, `${s.name} ağır isabet aldı!`, 'good'); }
       } },
       { label: 'Vinci onarsınlar', desc: '40 kereste: bütün tabyalar +300 dayanıklılık', cost: { kereste: 40 }, apply: st => { for (const b of st.blds) if (b.k === 'tabya') b.hp = Math.min(CFG.B.tabya.hp, b.hp + 300); } },
