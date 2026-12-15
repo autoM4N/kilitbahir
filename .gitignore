@@ -12,3 +12,8 @@ canakkale-1915-dist/
 .vite/
 # wrangler dev yerel durumu (Durable Object verisi, önbellek)
 .wrangler/
+# yerel sırlar (Google istemci sırrı, DEV_LOGIN): wrangler dev okur, depoya girmez
+.dev.vars
+
+# Google OAuth indirme dosyası (gizli)
+client_secret_*.json

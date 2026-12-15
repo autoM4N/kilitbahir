@@ -71,4 +71,6 @@ export default {
   'pl.Kilitbahir sırtı': 'Crista de Kilitbahir', 'pl.Kilitbahir yolu': 'Estrada de Kilitbahir', 'pl.Kumkale (Anadolu)': 'Kumkale (Ásia)', 'pl.Marmara’ya': 'rumo ao Mármara',
   'pl.Suvla Koyu': 'Baía de Suvla', 'pl.Tuzla Gölü': 'Lago Salgado',
   'pl.Suvla Koyu (A)': 'Baía de Suvla (A)', 'pl.Anzak Koyu': 'Enseada Anzac', 'pl.Ertuğrul Koyu (V)': 'Baía de Ertuğrul (V)', 'pl.Teke Burnu (W)': 'Cabo Teke (W)', 'pl.Morto Koyu (S)': 'Baía de Morto (S)',
+  // --- çok oyunculu: hesap, lobi, sıralama ---
+  'f.meydan.b': 'Duas equipes, forças iguais para cada jogador. Segure a crista central com seus colegas; vence a equipe que derrubar todos os quartéis rivais.',
 } satisfies EkranDict;

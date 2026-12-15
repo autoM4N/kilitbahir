@@ -10,9 +10,11 @@ export type UnitKind = OurUnitKind | EnemyKind;
 export type BuildingKind = 'karargah' | 'cadir' | 'kisla' | 'ahir' | 'depo' | 'tarla' | 'dalyan' | 'siper' | 'topcu' | 'sihhiye' | 'siginak' | 'kule' | 'tabya' | 'isildak';
 /** Erzak kaynakları Çanakkale’nin ürünleri: zeytinlik, böğürtlen çalısı, koyun sürüsü, buğday tarlası. Ganimet: tahliyede düşmanın bıraktığı ikmal. */
 export type NodeKind = 'tree' | 'zeytin' | 'bogurtlen' | 'koyun' | 'ikmal' | 'tarla' | 'ganimet';
-export type FrontId = 'anafartalar' | 'ariburnu' | 'seddulbahir' | 'bogaz' | 'duello';
-/** Oyuncu: 0 Osmanlı (hikâyede tek oyuncu), 1 karşı taraf (hikâyede yapay zekâ, PvP’de ikinci oyuncu). */
+export type FrontId = 'anafartalar' | 'ariburnu' | 'seddulbahir' | 'bogaz' | 'duello' | 'meydan';
+/** Taraf (takım): 0 Osmanlı (hikâyede tek oyuncu), 1 İtilaf (hikâyede yapay zekâ, PvP’de karşı takım). Düşmanlık tarafa göredir. */
 export type Side = 0 | 1;
+/** PvP oyuncu numarası (0–7). Çift numaralılar taraf 0’da, tek numaralılar taraf 1’de. Hikâyede yalnızca 0. */
+export type Pid = number;
 /** Düelloda oyuncunun ülkesi. tr: Osmanlı; ötekiler İtilaf. Yalnızca görünümü değiştirir, kurallar aynıdır. */
 export type Nation = 'tr' | 'gb' | 'fr' | 'au' | 'nz';
 
@@ -26,7 +28,8 @@ export interface Pt { x: number; y: number }
 export interface Unit {
   id: number;
   k: UnitKind;
-  side: Side;               // 0: biz, 1: düşman (PvP’de ikinci oyuncu)
+  side: Side;               // 0: biz, 1: düşman (PvP’de karşı takım)
+  own?: Pid;                 // PvP: sahibi oyuncu; yoksa side (hikâye ve 1v1’de hep böyle)
   x: number; y: number;      // dünya pikseli
   hp: number;
   cd: number;                // atış bekleme
@@ -64,7 +67,8 @@ export interface Building {
   rally: (Pt & { node: number }) | null;
   lv?: number;  // tabya seviyesi (1–3); yoksa 1
   xp?: number;  // tabya: batırdığı gemi sayısı (son isabet)
-  side?: Side;  // sahibi; yoksa 0 (hikâyede bütün binalar bizim)
+  side?: Side;  // tarafı; yoksa 0 (hikâyede bütün binalar bizim)
+  own?: Pid;    // PvP: sahibi oyuncu; yoksa side
 }
 
 export interface ResNode {
@@ -80,17 +84,23 @@ export interface ResNode {
 
 export type FxKind = 'shot' | 'eshot' | 'mg' | 'shell' | 'bboom' | 'die' | 'chop' | 'pick' | 'deposit' | 'hammer'
   | 'built' | 'trained' | 'landing' | 'alarm' | 'wreck' | 'slash' | 'charge' | 'baa' | 'demolish' | 'loot' | 'embark' | 'heal' | 'rout' | 'bayonet' | 'lagim' | 'defuse' | 'mine' | 'sink' | 'pass' | 'letter' | 'shiphit' | 'splash' | 'repaired' | 'horn';
-export interface Fx { t: FxKind; ax?: number; ay?: number; bx: number; by: number; side?: 0 | 1; k?: string }
+export interface Fx { t: FxKind; ax?: number; ay?: number; bx: number; by: number; side?: 0 | 1; o?: Pid /* sahibi oyuncu (PvP) */; k?: string }
 
 /** Düşman gemisi: zırhlı (bombardıman, geçmeye çalışır) ya da tarak (mayın tarama gemisi). */
 export interface Ship { id: number; k: 'zirhli' | 'tarak'; name: string; x: number; y: number; hp: number; cd: number; lane: number; push: boolean; stay: number; back: boolean; hitBy?: number /* son isabet eden tabya */ }
 /** text: Türkçesi. m/a: msg.ts’teki kalıp ve değişkenleri (istemci bunlardan çevirir). */
-export interface LogEntry { day: number; text: string; kind: 'info' | 'warn' | 'bad' | 'good' | 'letter'; from?: string; p?: Side /* PvP: yalnızca bu oyuncuya ait */; m?: string; a?: Record<string, string | number> }
+export interface LogEntry { day: number; text: string; kind: 'info' | 'warn' | 'bad' | 'good' | 'letter'; from?: string; p?: Pid /* PvP: yalnızca bu oyuncuya ait */; m?: string; a?: Record<string, string | number> }
 
 export interface Spawn { k: EnemyKind; beach: number; x: number; y: number; at: number }
 
-/** Oyuncu komutu. p: komutu veren oyuncu (yoksa 0). Online’da p’yi sunucu doldurur; istemcinin yazdığına güvenilmez. */
-export type Command = CommandBody & { p?: Side };
+/** Oyuncu komutu. p: komutu veren oyuncu (yoksa 0; SYS ise sunucu). Online’da p’yi sunucu doldurur; istemcinin yazdığına güvenilmez. */
+export type Command = (CommandBody | SysCommand) & { p?: Pid };
+/**
+ * Sunucunun karelere koyduğu komutlar (p = SYS). İstemci bunları yollayamaz (cleanCmd tanımaz).
+ * ctl: bağlantısı kopan oyuncunun (of) her şeyi takım arkadaşına (to) geçer; of dönerse to ile birlikte yönetir.
+ * gg: takımın bütün oyuncuları maçı bıraktı; o taraf kaybeder.
+ */
+export type SysCommand = { t: 'ctl'; of: Pid; to: Pid } | { t: 'gg'; team: Side };
 export type CommandBody =
   | { t: 'start' }
   | { t: 'decide'; i: number }
@@ -125,7 +135,10 @@ export interface MapData {
   t: Uint8Array;
 }
 
-export interface DuelStats { lost: [number, number]; trained: [number, number]; bldLost: [number, number]; built: [number, number]; gathered: [number, number] }
+/** PvP: oyuncu başına istatistik (dizinin i’nci elemanı i numaralı oyuncunun). */
+export interface DuelStats { lost: number[]; trained: number[]; bldLost: number[]; built: number[]; gathered: number[] }
+/** PvP oyuncusu. as: kimin birliklerini yönetiyor (kendisi; ya da dönüşte, birliklerini devralan takım arkadaşı). */
+export interface Player { team: Side; res: Res; as: Pid; hungry?: boolean }
 export interface Stats {
   kills: number; lost: number; built: number; bldLost: number; trained: number; loot: number; escaped: number;
   gathered: Res;
@@ -135,16 +148,16 @@ export interface DaySample { d: number; army: number; workers: number; enemy: nu
 
 export interface GameState {
   front: FrontId;
-  /** 'pvp': iki oyunculu düello (senaryo, yapay zekâ, karar ve hikâye yok). Yoksa hikâye modu. */
+  /** 'pvp': çok oyunculu maç, 1v1’den 4v4’e (senaryo, yapay zekâ, karar ve hikâye yok). Yoksa hikâye modu. */
   mode?: 'pvp';
-  /** PvP: ikinci oyuncunun kaynakları (birincininki res). */
-  res1?: Res;
-  /** PvP: kazanan oyuncu. status ('won' ya da 'lost') oyuncu 0’ın gözünden yazılır. */
+  /** PvP: oyuncular (kaynakları, takımları). Hikâyede yok: kaynak res’tedir. */
+  pl?: Player[];
+  /** PvP: kazanan taraf (takım). status ('won' ya da 'lost') taraf 0’ın gözünden yazılır. */
   winner?: Side;
-  /** PvP: oyuncu başına istatistik ([oyuncu 0, oyuncu 1]); oyun sonu tablosu için. */
+  /** PvP: oyuncu başına istatistik; oyun sonu tablosu için. */
   pst?: DuelStats;
-  /** PvP: oyuncuların ülkeleri ([oyuncu 0, oyuncu 1]). Yalnızca çizim için; simülasyon kullanmaz. */
-  nat?: [Nation, Nation];
+  /** PvP: oyuncuların ülkeleri. Yalnızca çizim için; simülasyon kullanmaz. */
+  nat?: Nation[];
   zor: Zorluk;
   map: MapData;
   seed: number;

@@ -12,7 +12,7 @@ export class Fog {
   canvas = document.createElement('canvas');
   private raw = document.createElement('canvas');
   enabled = true;
-  /** Kimin gözünden: düelloda oyuncu 1 kendi birliklerinin gördüğünü görür. */
+  /** Kimin gözünden (taraf): çok oyunculuda takımın bütün birlikleri ve binaları görür. */
   me: Side = 0;
 
   reset(st: GameState) {

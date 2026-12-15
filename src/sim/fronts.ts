@@ -49,14 +49,19 @@ export interface FrontDef {
   epilogue: string;
   /** Deniz cephesi (18 Mart): kaç gemi geçerse kaybedilir, hazır tabyalar, Nusret’in başlangıç yeri. */
   naval?: { passLimit: number; forts: [number, number][]; nusret: [number, number] };
-  /** PvP düello haritası: iki oyuncu, senaryo yok. Orman, erzak, karargâh, çadır ve iskele oyuncu 0 için yazılır, oyuncu 1’e aynalanır. */
+  /** PvP haritası: iki takım, senaryo yok. Orman, erzak ve yerleşim yerleri taraf 0 için yazılır, taraf 1’e (180° döndürülerek) aynalanır. */
   pvp?: boolean;
+  /** PvP: taraf 0’ın yerleşim yerleri (karargâh, çadır, iskele). Taraf 1’inkiler aynalanır. */
+  slots?: PvpSlot[];
+  /** PvP: takım büyüklüğüne göre kullanılan yerleşim yerleri (slots dizinleri). Takımın i’nci oyuncusu i’nci yere yerleşir. */
+  sets?: Record<number, number[]>;
 }
+export interface PvpSlot { base: [number, number]; tents: [number, number]; ikmal: [number, number] }
 
 const W = 64, H = 44; // tasarım ızgarası; oyunda LAND_W × LAND_H’e ölçeklenir (aşağıda scaleFront)
 
 // 18 Mart (bogaz) aşağıda ayrıca tanımlanır.
-const LAND_FRONTS: Omit<Record<FrontId, FrontDef>, 'bogaz' | 'duello'> = {
+const LAND_FRONTS: Omit<Record<FrontId, FrontDef>, 'bogaz' | 'duello' | 'meydan'> = {
   anafartalar: {
     id: 'anafartalar', name: 'Anafartalar', sub: 'Suvla Koyu · Ağustos 1915',
     blurb: 'İngilizler Suvla Koyu’na yeni bir ordu çıkaracak. Kuzeyde kuvvetin az, hazırlık süren kısa. Kireçtepe ve Anafartalar sırtlarını tut.',
@@ -312,13 +317,43 @@ const DUELLO: FrontDef = {
   forests: [[18, 15, 2.6], [20, 45, 2.6], [33, 27, 2.2], [13, 20, 2], [36, 12, 2], [38, 48, 2.2]],
   food: [['zeytin', 16, 25], ['zeytin', 17, 25], ['zeytin', 16, 26], ['koyun', 12, 37], ['koyun', 13, 37], ['bogurtlen', 22, 33], ['bogurtlen', 23, 33], ['koyun', 40, 21], ['koyun', 41, 21]],
   ikmalRow: 34, ikmal: [5, 34], base: [8, 27], tents: [12, 32], army: 4,
+  slots: [{ base: [8, 27], tents: [12, 32], ikmal: [5, 34] }], sets: { 1: [0] },
   beaches: [], raidBeaches: () => [], raidFrom: 1e9, raidUntil: 0,
   labels: [{ t: 'Kilitbahir sırtı', x: 44, y: 26.4, sz: 14 }, { t: 'Boğaz', x: 44, y: 3, sea: true, sz: 16 }, { t: 'Saros', x: 44, y: 58, sea: true, sz: 16 }],
   script: [], overview: { x: .5, y: .5 }, epilogue: '',
 };
 
-const SCALED_LAND = Object.fromEntries(Object.entries(LAND_FRONTS).map(([k, f]) => [k, scaleFront(f, LAND_W, LAND_H)])) as Omit<typeof LAND_FRONTS, 'duello'>;
-export const FRONTS: Record<FrontId, FrontDef> = { ...SCALED_LAND, bogaz: BOGAZ, duello: DUELLO };
+// Meydan: 2v2–4v4 için daha büyük, yine 180° simetrik harita. Taraf 0’ın beş yerleşim yeri batı kıyısı boyunca dizilir;
+// takım büyüklüğüne göre bunların bir kısmı kullanılır. Yerleşim yerlerinin y’leri (MH − 3 − y) dönüşümüne göre kendi içinde de simetrik:
+// böylece karşı takımın karargâhları aynı hizalara düşer.
+const MW = 120, MH = 80;
+const mirM = (p: Poly): Poly => p.map(([x, y]) => [MW - x, MH - y]);
+const MEY_TOP: Poly = [[0, 7.13], [14, 5.13], [28, 8.13], [42, 6.13], [56, 9.13], [70, 6.13], [84, 8.13], [98, 5.13], [112, 7.13], [120, 6.13]];
+const MEY_HILLS: [number, number, number, number][] = [[32, 26, 4, 3], [44, 62, 4, 3], [50, 12, 4, 2.5]];
+const MEY_Y = [12, 28, 38, 49, 65];
+const MEY_SLOTS: PvpSlot[] = MEY_Y.map((y, i) => ({ base: [8, y], tents: i >= 3 ? [12, y - 3] : [12, y + 5], ikmal: [4, y + 1] }));
+const MEYDAN: FrontDef = {
+  id: 'meydan', name: 'Kilitbahir Meydanı (çevrimiçi)', sub: 'Takım maçı · çevrimiçi',
+  blurb: 'İki takım, her oyuncuya aynı kuvvetler. Takım arkadaşlarınla birlikte ortadaki sırtı tut; karşı takımın bütün karargâhlarını düşüren kazanır.',
+  start: [1915, 5, 1], landingDay: 0, endDay: 100000, w: MW, h: MH, pvp: true,
+  land: [...MEY_TOP, ...mirM(MEY_TOP)], far: [], lakes: [],
+  hills: [[60, 40, 8, 4], ...MEY_HILLS, ...MEY_HILLS.map(([x, y, rx, ry]) => [MW - x, MH - y, rx, ry] as [number, number, number, number])],
+  forests: [[22, 12, 2.4], [24, 33, 2.4], [22, 45, 2.2], [24, 60, 2.4], [36, 17, 2.2], [38, 40, 2.6], [34, 68, 2.2], [50, 27, 2], [48, 53, 2]],
+  food: [
+    ...MEY_Y.flatMap((y): FrontDef['food'] => [['zeytin', 16, y - 1], ['zeytin', 17, y - 1], ['zeytin', 16, y], ['koyun', 14, y + 3], ['koyun', 15, y + 3]]),
+    ['bogurtlen', 30, 21], ['bogurtlen', 31, 21], ['bogurtlen', 30, 57], ['bogurtlen', 31, 57], ['koyun', 44, 33], ['koyun', 45, 33], ['koyun', 44, 46], ['koyun', 45, 46],
+  ],
+  ikmalRow: 13, ikmal: MEY_SLOTS[0].ikmal, base: MEY_SLOTS[0].base, tents: MEY_SLOTS[0].tents, army: 4,
+  slots: MEY_SLOTS, sets: { 1: [2], 2: [1, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4] },
+  beaches: [], raidBeaches: () => [], raidFrom: 1e9, raidUntil: 0,
+  labels: [{ t: 'Kilitbahir sırtı', x: 60, y: 35.4, sz: 14 }, { t: 'Boğaz', x: 60, y: 3, sea: true, sz: 16 }, { t: 'Saros', x: 60, y: 78, sea: true, sz: 16 }],
+  script: [], overview: { x: .5, y: .5 }, epilogue: '',
+};
+
+const SCALED_LAND = Object.fromEntries(Object.entries(LAND_FRONTS).map(([k, f]) => [k, scaleFront(f, LAND_W, LAND_H)])) as typeof LAND_FRONTS;
+export const FRONTS: Record<FrontId, FrontDef> = { ...SCALED_LAND, bogaz: BOGAZ, duello: DUELLO, meydan: MEYDAN };
+/** PvP haritası: 1v1 düello, daha kalabalık maçlar meydan. */
+export const pvpFront = (teamSize: number): FrontId => teamSize > 1 ? 'meydan' : 'duello';
 
 // cepheden hikâyeleri senaryoya ekle: her hikâye, gününden sonraki ilk olayın önüne girer (mevcut sıra bozulmaz)
 for (const [id, s] of Object.entries(STORIES)) {

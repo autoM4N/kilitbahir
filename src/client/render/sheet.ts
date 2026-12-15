@@ -42,9 +42,9 @@ export class SheetSkin implements UnitSkin {
     c.save(); c.translate(u.x, u.y + 9 - (h - this.footY) * s + h * s / 2); if (u.face < 0) c.scale(-1, 1);
     c.drawImage(this.img, x, y, w, h, -w * s / 2, -h * s / 2, w * s, h * s); c.restore();
   }
-  drawCorpse(c: CanvasRenderingContext2D, x: number, y: number, k: UnitKind, side: 0 | 1, age: number) {
+  drawCorpse(c: CanvasRenderingContext2D, x: number, y: number, k: UnitKind, side: 0 | 1, age: number, own?: number) {
     const tag = this.tags.get(`${k}_die`);
-    if (!this.img || !tag) return this.fallback.drawCorpse(c, x, y, k, side, age);
+    if (!this.img || !tag) return this.fallback.drawCorpse(c, x, y, k, side, age, own);
     const al = Math.max(0, 1 - Math.max(0, age - 2500) / 1500); if (al <= 0) return;
     let t = Math.min(age, tag.total - 1), fr = tag.frames[0];
     for (const f of tag.frames) { fr = f; if ((t -= f.duration) < 0) break; }

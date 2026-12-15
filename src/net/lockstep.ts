@@ -2,7 +2,7 @@
 // DOM, zaman ve rastgelelik kullanmaz; testte sahte ağla da, tarayıcıda WebSocket ile de aynen çalışır.
 import { checksum, step } from '../sim/game';
 import { loadGame, saveGame } from '../sim/save';
-import type { CommandBody, GameState, Side } from '../sim/types';
+import type { CommandBody, GameState, Pid, Side } from '../sim/types';
 import { HASH_EVERY, type ClientMsg, type Frame, type ServerMsg } from './protocol';
 
 /** İstemcinin geriye dönük sakladığı kare sayısı: eşitlemede anlık görüntüden sonrasını yeniden oynatmak için. */
@@ -18,7 +18,9 @@ export class LockstepClient {
   desync = -1;
   private buf = new Map<number, Frame>();
   private past = new Map<number, Frame>();
-  constructor(public st: GameState, public readonly me: Side, private send: (m: ClientMsg) => void) {}
+  /** Sonucu sunucuya bildirdik mi (oyun bizde bittiğinde bir kez). */
+  private told = false;
+  constructor(public st: GameState, public readonly me: Pid, private send: (m: ClientMsg) => void) {}
 
   /** Oyuncunun emri: yerelde uygulanmaz, sunucudan kare olarak geri gelince uygulanır. */
   issue(cmd: CommandBody) { this.send({ t: 'cmd', cmd }); }
@@ -26,7 +28,7 @@ export class LockstepClient {
   receive(m: ServerMsg) {
     if (m.t === 'frame') { if (m.f.n >= this.n) this.buf.set(m.f.n, m.f); }
     else if (m.t === 'desync') this.desync = m.n;
-    else if (m.t === 'need') this.send({ t: 'snap', n: this.n, data: saveGame(this.st) }); // rakibin durumu yenilenecek: bizimki esas alınır
+    else if (m.t === 'need') this.send({ t: 'snap', n: this.n, data: saveGame(this.st) }); // birinin durumu yenilenecek: bizimki esas alınır
     else if (m.t === 'epoch') { this.e = m.e; this.desync = -1; }
     else if (m.t === 'snap') { this.e = m.e; this.restore(m.n, m.data); }
   }
@@ -43,18 +45,19 @@ export class LockstepClient {
       step(this.st, f.cmds);
       this.n++; k++;
       if (this.n % HASH_EVERY === 0) this.send({ t: 'hash', n: this.n, h: checksum(this.st), e: this.e });
+      if (this.st.winner !== undefined && !this.told) { this.told = true; this.send({ t: 'end', n: this.n, win: this.st.winner as Side }); }
     }
     return k;
   }
 
   /**
-   * Oyuncu 0’ın durumunu yükle (ayrışmadan sonra). n: o durumda uygulanmış kare sayısı.
+   * Başka bir oyuncunun durumunu yükle (ayrışmadan ya da geri dönüşten sonra). n: o durumda uygulanmış kare sayısı.
    * Biz o kareden ilerideysek aradaki kareler geçmişten yeniden kuyruğa girer ve aynen tekrar oynanır.
    */
   restore(n: number, data: string) {
     for (const [k, f] of this.past) if (k >= n) this.buf.set(k, f);
     for (const k of [...this.buf.keys()]) if (k < n) this.buf.delete(k);
     this.past.clear();
-    this.st = loadGame(data); this.n = n; this.desync = -1;
+    this.st = loadGame(data); this.n = n; this.desync = -1; this.told = this.st.winner !== undefined;
   }
 }

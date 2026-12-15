@@ -71,4 +71,6 @@ export default {
   'pl.Kilitbahir sırtı': 'Kilitbahir ridge', 'pl.Kilitbahir yolu': 'Kilitbahir road', 'pl.Kumkale (Anadolu)': 'Kumkale (Asia)', 'pl.Marmara’ya': 'to the Marmara',
   'pl.Suvla Koyu': 'Suvla Bay', 'pl.Tuzla Gölü': 'Salt Lake',
   'pl.Suvla Koyu (A)': 'Suvla Bay (A)', 'pl.Anzak Koyu': 'Anzac Cove', 'pl.Ertuğrul Koyu (V)': 'Ertuğrul Bay (V)', 'pl.Teke Burnu (W)': 'Teke Point (W)', 'pl.Morto Koyu (S)': 'Morto Bay (S)',
+  // --- çok oyunculu: hesap, lobi, sıralama ---
+  'f.meydan.b': 'Two teams, equal forces for every player. Hold the central ridge with your teammates; the team that brings down every enemy headquarters wins.',
 } satisfies EkranDict;

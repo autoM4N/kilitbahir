@@ -10,5 +10,5 @@
     "noEmit": true,
     "types": ["@cloudflare/workers-types"]
   },
-  "include": ["./**/*.ts", "../src/net/protocol.ts", "../src/net/room.ts"]
+  "include": ["./**/*.ts", "../src/net/protocol.ts", "../src/net/room.ts", "../src/net/rank.ts"]
 }

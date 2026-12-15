@@ -5,23 +5,23 @@ import { fireTabya } from './naval';
 import { approach, follow, moveToward, pathToPoint, pathToRect } from './path';
 import { rnd } from './rng';
 import { FRONTS } from './fronts';
-import { addNode, bById, bRect, bSide, byId, canPay, damaged, damageUnit, freeAround, hq, hungry, isAI, logPM, mkUnit, msgTR, nById, nRect, pay, popCap, popUsed, rdist, repairFull, repairRate, resOf, unitDef } from './world';
-import type { Building, Cost, GameState, ResKind, ResNode, Side, Unit } from './types';
+import { addNode, bById, bOwn, bRect, bSide, byId, canPay, damaged, damageUnit, freeAround, hq, hungry, teamHq, isAI, logPM, mkUnit, msgTR, nById, nRect, pay, popCap, popUsed, rdist, repairFull, repairRate, resOf, uOwn, unitDef } from './world';
+import type { Building, Cost, GameState, Pid, ResKind, ResNode, Unit } from './types';
 
-/** İşçinin yükünü bırakacağı, kendi tarafının en yakın bitmiş depo ya da karargâhı (kuş uçuşu). */
+/** İşçinin yükünü bırakacağı, sahibinin en yakın bitmiş depo ya da karargâhı (kuş uçuşu). */
 export function nearestDrop(st: GameState, u: Unit) {
-  let best: Building | null = null, bd = 1e9;
-  for (const b of st.blds) { if (!b.done || !CFG.B[b.k].drop || bSide(b) !== u.side) continue; const d = rdist(u.x, u.y, bRect(b)); if (d < bd) { bd = d; best = b; } }
+  let best: Building | null = null, bd = 1e9; const o = uOwn(u);
+  for (const b of st.blds) { if (!b.done || !CFG.B[b.k].drop || bOwn(b) !== o) continue; const d = rdist(u.x, u.y, bRect(b)); if (d < bd) { bd = d; best = b; } }
   return best;
 }
 /** Kaynak bu oyuncunun toplayabileceği bir şey mi? Tarla, kuranın malıdır. */
-export function nodeFor(st: GameState, n: ResNode, side: Side) {
+export function nodeFor(st: GameState, n: ResNode, p: Pid) {
   if (!n.bid) return true;
-  const b = bById(st, n.bid); return !b || bSide(b) === side;
+  const b = bById(st, n.bid); return !b || bOwn(b) === p;
 }
-export function nearestNode(st: GameState, x: number, y: number, res: ResKind, max: number, side: Side = 0) {
+export function nearestNode(st: GameState, x: number, y: number, res: ResKind, max: number, p: Pid = 0) {
   let best: ResNode | null = null, bd = max;
-  for (const n of st.nodes) { if (n.res !== res || !nodeFor(st, n, side)) continue; const d = rdist(x, y, nRect(n)); if (d < bd) { bd = d; best = n; } }
+  for (const n of st.nodes) { if (n.res !== res || !nodeFor(st, n, p)) continue; const d = rdist(x, y, nRect(n)); if (d < bd) { bd = d; best = n; } }
   return best;
 }
 function removeNode(st: GameState, n: ResNode) {
@@ -37,7 +37,7 @@ export function tickWorker(st: GameState, u: Unit) {
   if (u.s === 'gather') {
     let n: ResNode | null | undefined = nById(st, u.node);
     if (!n) {
-      n = nearestNode(st, u.x, u.y, (u.ck || 'kereste') as ResKind, 320, u.side);
+      n = nearestNode(st, u.x, u.y, (u.ck || 'kereste') as ResKind, 320, uOwn(u));
       if (!n) { u.s = u.carry ? 'return' : 'idle'; u.path = []; return; }
       u.node = n.id; u.path = []; u.re = 0;
     }
@@ -57,7 +57,7 @@ export function tickWorker(st: GameState, u: Unit) {
   } else if (u.s === 'return') {
     const b = nearestDrop(st, u); if (!b) { u.s = 'idle'; return; }
     if (rdist(u.x, u.y, bRect(b)) <= 26) {
-      if (u.ck) { resOf(st, u.side)[u.ck] += u.carry; if (!u.side) st.stats.gathered[u.ck] += u.carry; if (st.pst) st.pst.gathered[u.side] += u.carry; }
+      if (u.ck) { resOf(st, uOwn(u))[u.ck] += u.carry; if (!u.side) st.stats.gathered[u.ck] += u.carry; if (st.pst) st.pst.gathered[uOwn(u)] += u.carry; }
       st.fx.push({ t: 'deposit', bx: u.x, by: u.y });
       u.carry = 0; u.path = []; u.re = 0; u.s = u.node ? 'gather' : 'idle'; return;
     }
@@ -67,12 +67,12 @@ export function tickWorker(st: GameState, u: Unit) {
     if (!b || b.done) {
       if (b && b.k === 'tarla') { const n = st.nodes.find(n => n.bid === b.id); if (n) { u.s = 'gather'; u.node = n.id; u.ck = 'erzak'; u.path = []; return; } }
       // yakında bitmemiş başka bina varsa ona geç; depo kurduysa yanındaki kaynağı toplamaya başla
-      const next = nearestSite(st, u.x, u.y, 256, u.side);
+      const next = nearestSite(st, u.x, u.y, 256, uOwn(u));
       if (next) { u.s = 'build'; u.bid = next.id; u.path = []; u.re = 0; return; }
       if (b && CFG.B[b.k].drop) {
         const R = bRect(b), cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2;
         let bn: ResNode | null = null, bd = 230;
-        for (const n of st.nodes) { if (!nodeFor(st, n, u.side)) continue; const d = rdist(cx, cy, nRect(n)); if (d < bd) { bd = d; bn = n; } }
+        for (const n of st.nodes) { if (!nodeFor(st, n, uOwn(u))) continue; const d = rdist(cx, cy, nRect(n)); if (d < bd) { bd = d; bn = n; } }
         if (bn) { u.s = 'gather'; u.node = bn.id; u.ck = bn.res; u.path = []; u.re = 0; return; }
       }
       u.s = 'idle'; u.path = []; return;
@@ -86,8 +86,8 @@ export function tickWorker(st: GameState, u: Unit) {
         b.done = true; st.dirty = true;
         if (B.hp - b.hp < 1) b.hp = B.hp; // inşaatta biriken kayan nokta artığını sil (799.9999… değil 800)
         if (b.k === 'tarla') addNode(st, 'tarla', b.tx, b.ty, b.id);
-        st.fx.push({ t: 'built', bx: (R.x0 + R.x1) / 2, by: (R.y0 + R.y1) / 2, side: u.side }); if (!u.side) st.stats.built++; if (st.pst) st.pst.built[u.side]++;
-        logPM(st, u.side, 'tamamlandi', { b: b.k }, 'good');
+        st.fx.push({ t: 'built', bx: (R.x0 + R.x1) / 2, by: (R.y0 + R.y1) / 2, side: u.side }); if (!u.side) st.stats.built++; if (st.pst) st.pst.built[uOwn(u)]++;
+        logPM(st, uOwn(u), 'tamamlandi', { b: b.k }, 'good');
       }
       return;
     }
@@ -102,16 +102,17 @@ export function tickWorker(st: GameState, u: Unit) {
       u.path = []; u.face = (R.x0 + R.x1) / 2 > u.x ? 1 : -1;
       const add = Math.min(B.hp - b.hp, repairRate(b)), full = repairFull(b), c: Cost = {};
       for (const k in full) c[k as keyof Cost] = full[k as keyof Cost]! * add / B.hp;
-      if (!canPay(st, c, u.side)) {
-        const r = resOf(st, u.side), a = { b: b.k, r: (Object.keys(c) as ResKind[]).filter(k => r[k] < c[k]!).join(',') };
-        if (st.log[st.log.length - 1]?.text !== msgTR('tamirDurdu', a)) logPM(st, u.side, 'tamirDurdu', a, 'warn');
+      const o = uOwn(u);
+      if (!canPay(st, c, o)) {
+        const r = resOf(st, o), a = { b: b.k, r: (Object.keys(c) as ResKind[]).filter(k => r[k] < c[k]!).join(',') };
+        if (st.log[st.log.length - 1]?.text !== msgTR('tamirDurdu', a)) logPM(st, o, 'tamirDurdu', a, 'warn');
         u.s = 'idle'; u.path = []; return;
       }
-      pay(st, c, u.side); b.hp += add;
+      pay(st, c, o); b.hp += add;
       if (st.t % 6 === u.id % 6) { u.act = 'build'; u.actT = st.t; st.fx.push({ t: 'hammer', bx: u.x, by: u.y }); }
       if (b.hp >= B.hp - 1e-6) {
         b.hp = B.hp; st.fx.push({ t: 'repaired', bx: (R.x0 + R.x1) / 2, by: (R.y0 + R.y1) / 2 });
-        logPM(st, u.side, 'onarildi', { b: b.k }, 'good'); back();
+        logPM(st, uOwn(u), 'onarildi', { b: b.k }, 'good'); back();
       }
       return;
     }
@@ -121,21 +122,21 @@ export function tickWorker(st: GameState, u: Unit) {
     // 2 saniyedir boşta duran kağnı: en yakın cephane kaynağına gider (iskele ya da ganimet)
     if (cart) {
       if (++u.gt >= 20 && (st.t + u.id) % 10 === 0) {
-        const n = nearestNode(st, u.x, u.y, 'cephane', 4000, u.side);
+        const n = nearestNode(st, u.x, u.y, 'cephane', 4000, uOwn(u));
         if (n) { u.s = 'gather'; u.node = n.id; u.ck = 'cephane'; u.path = []; u.re = 0; u.gt = 0; }
       }
       return;
     }
     // 2 saniyedir boşta duran işçi: yakında bitmemiş bina varsa kendiliğinden gidip yapar
     if (++u.gt >= 20 && (st.t + u.id) % 10 === 0) {
-      const b = nearestSite(st, u.x, u.y, 256, u.side);
+      const b = nearestSite(st, u.x, u.y, 256, uOwn(u));
       if (b) { u.s = 'build'; u.bid = b.id; u.path = []; u.re = 0; u.gt = 0; }
     }
   }
 }
-function nearestSite(st: GameState, x: number, y: number, max: number, side: Side) {
+function nearestSite(st: GameState, x: number, y: number, max: number, p: Pid) {
   let best: Building | null = null, bd = max;
-  for (const b of st.blds) { if (b.done || bSide(b) !== side) continue; const d = rdist(x, y, bRect(b)); if (d < bd) { bd = d; best = b; } }
+  for (const b of st.blds) { if (b.done || bOwn(b) !== p) continue; const d = rdist(x, y, bRect(b)); if (d < bd) { bd = d; best = b; } }
   return best;
 }
 
@@ -172,7 +173,7 @@ export function power(st: GameState, u: Unit, range: number, hit: number, dmg: n
     const tx = Math.floor(u.x / TS), ty = Math.floor(u.y / TS);
     if (tx >= 0 && ty >= 0 && tx < st.map.w && ty < st.map.h && st.map.t[ty * st.map.w + tx] === T_HILL) { range *= CFG.HILL_RANGE; hit += CFG.HILL_HIT; }
   }
-  if (!isAI(u)) dmg *= moraleFactor(u.mor) * (hungry(st, u.side) ? .8 : 1);
+  if (!isAI(u)) dmg *= moraleFactor(u.mor) * (hungry(st, uOwn(u)) ? .8 : 1);
   return { range, hit: Math.min(.97, hit), dmg };
 }
 export const moraleFactor = (m: number) => m >= 70 ? 1 + (m - 70) / 300 : .7 + .3 * m / 70;
@@ -182,7 +183,7 @@ export function tickSoldier(st: GameState, u: Unit) {
   const D: OurUnitDef = bay ? CFG.BAYONET : CFG.U[u.k as 'piyade' | 'mg' | 'sipahi'], melee = u.k === 'sipahi' || bay, aggro = CFG.AGGRO * (melee ? 1.3 : 1);
   // moral çöktü: kendiliğinden girdiği çatışmayı bırakıp karargâha çekilir (doğrudan emre ve süngü hücumuna uyar)
   if (!bay && u.mor < CFG.MOR_BREAK && u.auto && (u.s === 'attack' || u.s === 'idle')) {
-    const H = hq(st, u.side);
+    const H = hq(st, uOwn(u)) ?? teamHq(st, u.side);
     if (H && rdist(u.x, u.y, bRect(H)) > 96) { u.s = 'move'; u.tgt = 0; u.auto = false; u.am = null; pathToPoint(st, u, (H.tx + 1.5) * TS, (H.ty + 3.6) * TS); if ((st.t + u.id) % 40 === 0) st.fx.push({ t: 'rout', bx: u.x, by: u.y }); return; }
   }
   if (u.s === 'move') {
@@ -280,8 +281,8 @@ export function tickEnemy(st: GameState, u: Unit) {
 }
 
 export function tickBuilding(st: GameState, b: Building) {
-  const D = CFG.B[b.k], side = bSide(b); if (!b.done) return;
-  if (D.income) { resOf(st, side).erzak += D.income; if (!side) st.stats.gathered.erzak += D.income; }
+  const D = CFG.B[b.k], side = bSide(b), own = bOwn(b); if (!b.done) return;
+  if (D.income) { resOf(st, own).erzak += D.income; if (!side) st.stats.gathered.erzak += D.income; }
   if (D.heal) {
     // sıhhiye: yakındaki yaralılar yavaşça iyileşir
     const R = bRect(b);
@@ -294,11 +295,11 @@ export function tickBuilding(st: GameState, b: Building) {
   }
   if (D.trains && b.q.length) {
     const it = b.q[0];
-    if (popUsed(st, side) < popCap(st, side) || it.p > 0) {
+    if (popUsed(st, own) < popCap(st, own) || it.p > 0) {
       it.p++;
       if (it.p >= CFG.U[it.k].time) {
-        b.q.shift(); const p = freeAround(st, b, st.t); const u = mkUnit(st, it.k, side, p.x, p.y); if (!side) st.stats.trained++; if (st.pst) st.pst.trained[side]++;
-        st.fx.push({ t: 'trained', bx: p.x, by: p.y, k: it.k, side });
+        b.q.shift(); const p = freeAround(st, b, st.t); const u = mkUnit(st, it.k, side, p.x, p.y, own); if (!side) st.stats.trained++; if (st.pst) st.pst.trained[own]++;
+        st.fx.push({ t: 'trained', bx: p.x, by: p.y, k: it.k, side, o: own });
         if (b.rally) {
           const rn = b.rally.node ? nById(st, b.rally.node) : undefined;
           if (it.k === 'isci' && rn) { u.s = 'gather'; u.node = rn.id; u.ck = rn.res; }

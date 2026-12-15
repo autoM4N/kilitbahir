@@ -1,4 +1,4 @@
-import { CFG, FRONTS, M, buildableFor, RES_NAME, TS, bById, bSide, resOf, canPay, damaged, isNight, rainAt, reachable, repairLeft, nById, popCap, popUsed, type BuildingKind, type NodeKind, type OurUnitKind, type ResKind, type Unit } from '../../sim';
+import { CFG, FRONTS, M, buildableFor, RES_NAME, TS, actor, bById, bSide, hungry, mineB, mineU, resOf, canPay, damaged, isNight, rainAt, reachable, repairLeft, nById, popCap, popUsed, type BuildingKind, type NodeKind, type OurUnitKind, type ResKind, type Unit } from '../../sim';
 import { dateOf, esc, rumiOf, type ClientState } from '../state';
 import { bDesc, bName, bShort, fName, logText, nDesc, nName, rName, sx, t, uDesc, uName } from '../names';
 import type { OurUnitDef } from '../../sim/config';
@@ -31,30 +31,30 @@ export class Hud {
   constructor(private cs: ClientState) {}
   update(now: number, force = false) {
     if (!force && now - this.last < 150) return; this.last = now;
-    const cs = this.cs, st = cs.st, F = FRONTS[st.front];
+    const cs = this.cs, st = cs.st, F = FRONTS[st.front], A = actor(st, cs.me); // A: emir verdiğimiz birliklerin sahibi
     const toLanding = F.landingDay - st.day;
-    $('date').innerHTML = `<b title="${t('date.rumiT')}">${dateOf(F.start, st.day)}<small class="rumi"> · ${rumiOf(F.start, st.day)}</small></b>${isNight(st) ? ` · <span class="night">${t('date.night')}</span>` : ''}${((r) => r > .7 ? ` · <span class="rain">${t('date.storm')}</span>` : r > .05 ? ` · <span class="rain">${t('date.rain')}</span>` : '')(rainAt(st, st.day, (st.t % CFG.DAY) / CFG.DAY))}${F.naval ? ` · <span class="${st.passed ? 'hungry' : ''}">${t('date.passed', { n: st.passed, max: F.naval.passLimit })}</span> · ${t('date.mines', { n: st.mines.length })}` : ''}${st.flags[cs.me ? 'hungry1' : 'hungry'] ? ` · <span class="hungry">${t('date.hungry')}</span>` : ''} · ${esc(fName(st.front))}${st.mode ? '' : ` · ${toLanding > 0 ? t('date.toLanding', { n: toLanding }) : t('date.battleDay', { n: st.day - F.landingDay + 1 })}`}`;
+    $('date').innerHTML = `<b title="${t('date.rumiT')}">${dateOf(F.start, st.day)}<small class="rumi"> · ${rumiOf(F.start, st.day)}</small></b>${isNight(st) ? ` · <span class="night">${t('date.night')}</span>` : ''}${((r) => r > .7 ? ` · <span class="rain">${t('date.storm')}</span>` : r > .05 ? ` · <span class="rain">${t('date.rain')}</span>` : '')(rainAt(st, st.day, (st.t % CFG.DAY) / CFG.DAY))}${F.naval ? ` · <span class="${st.passed ? 'hungry' : ''}">${t('date.passed', { n: st.passed, max: F.naval.passLimit })}</span> · ${t('date.mines', { n: st.mines.length })}` : ''}${hungry(st, A) ? ` · <span class="hungry">${t('date.hungry')}</span>` : ''} · ${esc(fName(st.front))}${st.mode ? '' : ` · ${toLanding > 0 ? t('date.toLanding', { n: toLanding }) : t('date.battleDay', { n: st.day - F.landingDay + 1 })}`}`;
     if (document.body.classList.contains('mob')) { // mobil: gece/gündüz şeridi yok, yerine kısa yazı
       const rain = rainAt(st, st.day, (st.t % CFG.DAY) / CFG.DAY);
-      $('date').innerHTML = `<b>${dateOf(F.start, st.day)}</b> · ${isNight(st) ? `<span class="night">${t('date.nightM')}</span>` : `<span class="day">${t('date.dayM')}</span>`}${rain > .05 ? ` · <span class="rain">${t('date.rain')}</span>` : ''}${F.naval ? ` · ${t('date.shipsM', { n: st.passed, max: F.naval.passLimit })}` : ''}${st.flags[cs.me ? 'hungry1' : 'hungry'] ? ` · <span class="hungry">${t('date.hungry')}</span>` : ''}${toLanding > 0 && !st.mode ? ` · ${t('date.toLanding', { n: toLanding })}` : ''}`;
+      $('date').innerHTML = `<b>${dateOf(F.start, st.day)}</b> · ${isNight(st) ? `<span class="night">${t('date.nightM')}</span>` : `<span class="day">${t('date.dayM')}</span>`}${rain > .05 ? ` · <span class="rain">${t('date.rain')}</span>` : ''}${F.naval ? ` · ${t('date.shipsM', { n: st.passed, max: F.naval.passLimit })}` : ''}${hungry(st, A) ? ` · <span class="hungry">${t('date.hungry')}</span>` : ''}${toLanding > 0 && !st.mode ? ` · ${t('date.toLanding', { n: toLanding })}` : ''}`;
     }
-    const res = resOf(st, cs.me), hungry = !!st.flags[cs.me ? 'hungry1' : 'hungry'];
+    const res = resOf(st, A), isHungry = hungry(st, A);
     for (const r of ['erzak', 'kereste', 'cephane'] as const) $('r-' + r).textContent = String(Math.floor(res[r]));
     // günlük tayın: her şafakta askerlere dağıtılan erzak (işçi ve kağnı yemez)
     {
-      let eaters = 0; for (const u of st.units) if (u.side === cs.me && (u.k === 'piyade' || u.k === 'mg' || u.k === 'sipahi')) eaters++;
+      let eaters = 0; for (const u of st.units) if (mineU(st, cs.me, u) && (u.k === 'piyade' || u.k === 'mg' || u.k === 'sipahi')) eaters++;
       const need = Math.ceil(eaters * CFG.RATION), el = $('r-tayin'), days = need ? Math.floor(res.erzak / need) : Infinity;
       el.textContent = need ? t('ration.perDay', { n: need }) : '';
-      el.className = 'tayin' + (!need ? '' : hungry || days < 1 ? ' bad' : days < 4 ? ' warn' : '');
+      el.className = 'tayin' + (!need ? '' : isHungry || days < 1 ? ' bad' : days < 4 ? ' warn' : '');
       el.parentElement!.title = need
         ? t('ration.t', { eaters, need, left: days < 1 ? t('ration.short') : t('ration.days', { n: days }) })
         : t('ration.none');
     }
-    const pu = popUsed(st, cs.me), pc = popCap(st, cs.me); $('r-pop').textContent = `${pu}/${pc}`; $('r-pop').classList.toggle('full', pu >= pc);
+    const pu = popUsed(st, A), pc = popCap(st, A); $('r-pop').textContent = `${pu}/${pc}`; $('r-pop').classList.toggle('full', pu >= pc);
     for (const id of [...cs.sel]) if (!st.uIdx.has(id)) cs.sel.delete(id);
     if (cs.selB && !bById(st, cs.selB)) cs.selB = 0;
     if (cs.selN && !nById(st, cs.selN)) cs.selN = 0;
-    const us = [...cs.sel].map(id => st.uIdx.get(id)).filter((u): u is Unit => !!u && u.side === cs.me);
+    const us = [...cs.sel].map(id => st.uIdx.get(id)).filter((u): u is Unit => !!u && mineU(st, cs.me, u));
     const b = cs.selB ? bById(st, cs.selB) : undefined, n = cs.selN ? nById(st, cs.selN) : undefined;
     const play = st.status === 'play' && !st.pending, tap = touchUI();
     // seçim paneli
@@ -66,7 +66,7 @@ export class Hud {
         ${b.k === 'tabya' && b.done ? `<div class="kv"><span>${t('sel.level')}</span><b>${'★'.repeat(tabyaLv(b))}${'☆'.repeat(3 - tabyaLv(b))} ${tabyaLv(b)} / 3</b></div><div class="kv"><span>${t('sel.rangeDmg')}</span><b>${t('sel.rangeDmgV', { r: Math.round(tabyaRange(b) / TS), d: CFG.TABYA_LV.dmg[tabyaLv(b) - 1] })}</b></div><div class="kv"><span>${t('sel.sunk')}</span><b>${b.xp ?? 0}${tabyaLv(b) < 3 ? t('sel.sunkNext', { n: CFG.TABYA_LV.xp[tabyaLv(b)] }) : ''}</b></div>` : ''}
         ${b.q.length ? `<div class="queue">${b.q.map((it, i) => `<span>${icon.unit(it.k, 'qi')}${uName(it.k)}${i ? '' : `<b style="width:${it.p / CFG.U[it.k].time * 100}%"></b>`}</span>`).join('')}</div>` : ''}`;
     } else if (n) {
-      const workers = st.units.filter(u => u.side === cs.me && u.k === 'isci' && u.node === n.id && (u.s === 'gather' || u.s === 'return')).length;
+      const workers = st.units.filter(u => mineU(st, cs.me, u) && u.k === 'isci' && u.node === n.id && (u.s === 'gather' || u.s === 'return')).length;
       const inf = n.max > 1e8;
       s = `${n.kind === 'tarla' ? icon.building('tarla', 'selico') : icon.node(n.kind, 'selico')}<h3>${nName(n.kind)}</h3><div class="sub">${nDesc(n.kind)}</div>
         <div class="kv"><span>${t('sel.res')}</span><b>${icon.res(n.res, 'ri')}${rName(n.res)}</b></div>
@@ -92,9 +92,9 @@ export class Hud {
     const amoveBtn = `<button class="act${cs.amove ? ' on' : ''}" data-amove="1">${t('cmd.amove')}<span>${t('cmd.amoveSub')}</span></button>`;
     // sıhhiye çadırı varsa ve seçilenlerden biri yaralıysa: en yakın çadıra gönder
     const hurt = us.filter(u => u.hp < CFG.U[u.k as 'isci'].hp).length;
-    const medBtn = hurt && st.blds.some(x => x.done && CFG.B[x.k].heal && bSide(x) === cs.me) ? `<button class="act" data-medic="1">${icon.building('sihhiye')}${t('cmd.medic')}<span>${t('cmd.medicSub', { n: hurt })}</span></button>` : '';
-    const can = (c?: Partial<Record<ResKind, number>>) => play && canPay(st, c, cs.me);
-    const ab = b && bSide(b) === cs.me ? b : undefined; // emir verilebilen (kendi) bina; rakibinki yalnızca bilgi gösterir
+    const medBtn = hurt && st.blds.some(x => x.done && CFG.B[x.k].heal && bSide(x) === cs.team) ? `<button class="act" data-medic="1">${icon.building('sihhiye')}${t('cmd.medic')}<span>${t('cmd.medicSub', { n: hurt })}</span></button>` : '';
+    const can = (c?: Partial<Record<ResKind, number>>) => play && canPay(st, c, A);
+    const ab = b && mineB(st, cs.me, b) ? b : undefined; // emir verilebilen (kendi) bina; başkasınınki yalnızca bilgi gösterir
     if (b && !ab) sub = t('cmd.rivalB');
     // süngü tak: morali yeten piyade en yakın düşmana koşar
     const pi = us.filter(u => u.k === 'piyade'), ready = pi.filter(u => u.mor >= CFG.BAYONET_MOR && u.bay <= st.t).length;
@@ -111,7 +111,7 @@ export class Hud {
       h += nx ? `<button class="act" data-upgrade="1" ${play && can(nx) ? '' : 'disabled'} title="${t('cmd.upgradeT', { r: Math.round(CFG.TABYA_LV.range[tabyaLv(b)] / TS), d: CFG.TABYA_LV.dmg[tabyaLv(b)], x: CFG.TABYA_LV.xp[tabyaLv(b)] })}">${t('cmd.upgrade', { n: tabyaLv(b) + 1 })}<span>${costTxt(nx)}</span></button>` : '';
     }
     if (ab && damaged(ab)) { const b = ab; // tamir: en yakın işçiler gider, harcanan can oranında malzeme gider
-      const D = CFG.B[b.k], ok = play && st.units.some(u => u.side === cs.me && u.k === 'isci') && reachable(st, b);
+      const D = CFG.B[b.k], ok = play && st.units.some(u => mineU(st, cs.me, u) && u.k === 'isci') && reachable(st, b);
       h = `<button class="act" data-repair="1" ${ok ? '' : 'disabled'} title="${t('cmd.repairT')}">${t('cmd.repair')}<span>${t('cmd.repairSub', { hp: Math.round(b.hp), max: D.hp, cost: costTxt(repairLeft(b)) })}${kb(REPAIR_KEY)}</span></button>` + h;
     }
     if (ab && ab.k !== 'karargah') { const b = ab;
@@ -149,7 +149,7 @@ export class Hud {
       : t('hint.default');
     if (st.log.length !== this.logN || st.log.length === 80) {
       this.logN = st.log.length;
-      $('log').innerHTML = st.log.filter(l => l.p === undefined || l.p === cs.me).slice(-40).reverse().map(l => l.kind === 'letter'
+      $('log').innerHTML = st.log.filter(l => l.p === undefined || l.p === cs.me || l.p === A).slice(-40).reverse().map(l => l.kind === 'letter'
         ? `<p class="letter"><time>${dateOf(F.start, l.day, true)}</time><b>✉ ${esc(l.from ? sx(l.from) : t('log.letter'))}</b>${esc(logText(l))}${l.from === M.ateskesGunu ? '' : `<em>${t('log.letterNote')}</em>`}</p>`
         : `<p class="${l.kind}"><time>${dateOf(F.start, l.day, true)}</time>${l.from ? `<b class="tel">${esc(sx(l.from))}:</b> ` : ''}${esc(logText(l))}</p>`).join('');
     }

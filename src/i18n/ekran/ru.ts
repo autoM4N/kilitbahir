@@ -71,4 +71,6 @@ export default {
   'pl.Kilitbahir sırtı': 'Хребет Килитбахир', 'pl.Kilitbahir yolu': 'Дорога на Килитбахир', 'pl.Kumkale (Anadolu)': 'Кумкале (Азия)', 'pl.Marmara’ya': 'к Мраморному морю',
   'pl.Suvla Koyu': 'Залив Сувла', 'pl.Tuzla Gölü': 'Солёное озеро',
   'pl.Suvla Koyu (A)': 'Залив Сувла (A)', 'pl.Anzak Koyu': 'Бухта Анзак', 'pl.Ertuğrul Koyu (V)': 'Бухта Эртугрул (V)', 'pl.Teke Burnu (W)': 'Мыс Теке (W)', 'pl.Morto Koyu (S)': 'Бухта Морто (S)',
+  // --- çok oyunculu: hesap, lobi, sıralama ---
+  'f.meydan.b': 'Две команды, равные силы у каждого игрока. Удерживайте центральную высоту вместе с союзниками; побеждает команда, взявшая все штабы противника.',
 } satisfies EkranDict;

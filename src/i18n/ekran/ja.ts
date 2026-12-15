@@ -71,4 +71,6 @@ export default {
   'pl.Kilitbahir sırtı': 'キリトバヒルの尾根', 'pl.Kilitbahir yolu': 'キリトバヒル街道', 'pl.Kumkale (Anadolu)': 'クムカレ（アジア側）', 'pl.Marmara’ya': 'マルマラ海へ',
   'pl.Suvla Koyu': 'スヴラ湾', 'pl.Tuzla Gölü': '塩湖',
   'pl.Suvla Koyu (A)': 'スヴラ湾（A）', 'pl.Anzak Koyu': 'アンザック湾', 'pl.Ertuğrul Koyu (V)': 'エルトゥールル湾（V）', 'pl.Teke Burnu (W)': 'テケ岬（W）', 'pl.Morto Koyu (S)': 'モルト湾（S）',
+  // --- çok oyunculu: hesap, lobi, sıralama ---
+  'f.meydan.b': '2 チーム、各プレイヤーに同じ兵力。味方と中央の尾根を押さえ、敵の司令部をすべて落としたチームの勝ちです。',
 } satisfies EkranDict;

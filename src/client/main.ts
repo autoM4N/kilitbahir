@@ -1,5 +1,5 @@
 import '../style.css';
-import { CFG, FRONTS, TS, applyCmd, bRect, buildableFor, createGame, damaged, hq, isNight, rainAt, loadGame, rebuild, saveGame, step, type Command, type FrontId, type GameState, type Zorluk } from '../sim';
+import { CFG, FRONTS, TS, actor, applyCmd, bRect, buildableFor, createGame, damaged, hq, isNight, mineU, rainAt, loadGame, rebuild, saveGame, step, teamOf, type Command, type CommandBody, type FrontId, type GameState, type Pid, type Zorluk } from '../sim';
 import { audio } from './audio';
 import { Input, type HoverKind } from './input';
 import { Renderer } from './render/world';
@@ -35,10 +35,10 @@ const cv = $('cv') as HTMLCanvasElement, ctx = cv.getContext('2d')!;
 }
 const MOB = document.body.classList.contains('mob');
 
-const cs: ClientState = { st: createGame('ariburnu', 1), me: 0, sel: new Set(), selB: 0, selN: 0, placing: null, confirmDemolish: 0, amove: false, groups: [], speed: 1, paused: false, cam: { x: 0, y: 0, z: 1 }, view: { w: 1, h: 1 } };
+const cs: ClientState = { st: createGame('ariburnu', 1), me: 0, team: 0, sel: new Set(), selB: 0, selN: 0, placing: null, confirmDemolish: 0, amove: false, groups: [], speed: 1, paused: false, cam: { x: 0, y: 0, z: 1 }, view: { w: 1, h: 1 } };
 let cmds: Command[] = [], acc = 0, last = performance.now(), dpr = 1, started = false;
 /** Oyuncunun emri: hikâyede sıradaki tick’e, çevrimiçi düelloda sunucuya gider (sunucudan kare olarak dönünce uygulanır). */
-const send = (c: Command) => { if (cs.online) online.issue(c); else cmds.push(c); };
+const send = (c: Command) => { if (cs.online) online.issue(c as CommandBody); else cmds.push(c); }; // oyuncu sistem komutu üretmez
 
 const renderer = new Renderer(ctx, cs);
 renderer.minimapOn = !MOB; // mobilde küçük harita yok: oynanan alan büyüsün
@@ -81,7 +81,7 @@ function hotkey(k: string, shift: boolean) {
 function repair() {
   const st = cs.st, b = cs.selB ? st.blds.find(x => x.id === cs.selB) : undefined; if (!b || !damaged(b)) return false;
   const R = bRect(b), cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2;
-  const ws = st.units.filter(u => u.side === cs.me && u.k === 'isci' && !(u.s === 'repair' && u.bid === b.id))
+  const ws = st.units.filter(u => mineU(st, cs.me, u) && u.k === 'isci' && !(u.s === 'repair' && u.bid === b.id))
     .sort((a, c) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(c.x - cx, c.y - cy)).slice(0, 3);
   if (!ws.length) return false;
   send({ t: 'repair', ids: ws.map(u => u.id), bid: b.id }); audio.play('hammer', .6); return true;
@@ -99,8 +99,8 @@ function bayonet() {
 function demolish() { if (!cs.selB) return; if (cs.confirmDemolish === cs.selB) { send({ t: 'demolish', bid: cs.selB }); cs.confirmDemolish = 0; cs.selB = 0; } else cs.confirmDemolish = cs.selB; hud.update(performance.now(), true); }
 
 /** Oyunu istemciye yerleştirir: seçimleri, kuyruğu ve çizim önbelleklerini sıfırlar. */
-function setGame(st: GameState, me: 0 | 1 = 0, online = false) {
-  cs.st = st; cs.me = me; cs.online = online; lastSaveDay = st.day;
+function setGame(st: GameState, me: Pid = 0, online = false) {
+  cs.st = st; cs.me = me; cs.team = teamOf(st, me); cs.online = online; lastSaveDay = st.day;
   if (online) { cs.speed = 1; cs.paused = false; setSpeed(1); }
   cs.sel.clear(); cs.selB = 0; cs.selN = 0; cs.placing = null; cs.amove = false; cs.groups = []; cmds = []; acc = 0;
   renderer.reset(); hud.reset(); modal.reset(); timeline.reset();
@@ -115,14 +115,14 @@ function startFront(f: FrontId, z: Zorluk = loadZorluk()) {
   applyCmd(cs.st, { t: 'start' }); started = true;
   audio.unlock(); audio.play('bugle', .7);
 }
-/** Çevrimiçi düello başladı: kendi karargâhımıza bak, hemen oyna. */
-function startDuel(st: GameState, me: 0 | 1) {
+/** Çevrimiçi maç başladı: kendi karargâhımıza bak, hemen oyna. */
+function startDuel(st: GameState, me: Pid) {
   setGame(st, me, true);
-  const H = hq(st, me)!; input.centerOn((H.tx + 1.5) * TS, (H.ty + 1.5) * TS);
+  const H = hq(st, me); if (H) input.centerOn((H.tx + 1.5) * TS, (H.ty + 1.5) * TS);
   started = true; audio.unlock(); audio.play('bugle', .7);
-  const n = natOf(st, me); toast(t('toast.commander', { nation: NATION_NAME(n), faction: FACTION(n), dir: t(me ? 'dir.west' : 'dir.east') }));
+  const n = natOf(st, me); toast(t('toast.commander', { nation: NATION_NAME(n), faction: FACTION(n), dir: t(cs.team ? 'dir.west' : 'dir.east') }));
 }
-const online = new Online({ start: startDuel, quit: () => { cs.online = false; started = false; openMenu(); } });
+const online = new Online({ start: startDuel, quit: () => { cs.online = false; started = false; openMenu(); }, note: msg => toast(msg) });
 function chooseFront(f?: FrontId) { if (started) autosave(); started = false; showFrontSelect(startFront, openMenu, f); }
 
 // ---------- Kayıt ----------
@@ -164,10 +164,10 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) autos
 
 function glob(g: string) {
   const st = cs.st;
-  if (g === 'hq') { const H = hq(st, cs.me); if (H) { cs.sel.clear(); cs.selN = 0; cs.selB = H.id; input.centerOn((H.tx + 1.5) * TS, (H.ty + 1.5) * TS); } }
-  else if (g === 'army') input.select(st.units.filter(u => u.side === cs.me && u.k !== 'isci'));
+  if (g === 'hq') { const H = hq(st, actor(st, cs.me)); if (H) { cs.sel.clear(); cs.selN = 0; cs.selB = H.id; input.centerOn((H.tx + 1.5) * TS, (H.ty + 1.5) * TS); } }
+  else if (g === 'army') input.select(st.units.filter(u => mineU(st, cs.me, u) && u.k !== 'isci'));
   else if (g === 'idle') {
-    const idle = st.units.filter(u => u.side === cs.me && u.k === 'isci' && u.s === 'idle'); if (!idle.length) return;
+    const idle = st.units.filter(u => mineU(st, cs.me, u) && u.k === 'isci' && u.s === 'idle'); if (!idle.length) return;
     const cur = [...cs.sel][0], i = (idle.findIndex(u => u.id === cur) + 1) % idle.length; input.select([idle[i]]); input.centerOn(idle[i].x, idle[i].y);
   }
 }

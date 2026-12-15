@@ -124,8 +124,8 @@ function network(seed: number, frames: number, opts: { tamperAt?: number; dropAt
     last[lane] = at; pipes.push({ at, go });
   };
   const clients: LockstepClient[] = [];
-  const room = new Room((to, m: ServerMsg) => {
-    for (const p of to === 'all' ? [0, 1] as Side[] : [to]) { const j = JSON.stringify(m); post(`s${p}`, () => clients[p].receive(JSON.parse(j))); }
+  const room = new Room(2, (to, m: ServerMsg) => {
+    for (const p of to === 'all' ? [0, 1] : [to]) { const j = JSON.stringify(m); post(`s${p}`, () => clients[p].receive(JSON.parse(j))); }
   });
   const join = (p: Side) => new LockstepClient(createGame('duello', seed), p, (m: ClientMsg) => { const j = JSON.stringify(m); post(`c${p}`, () => room.receive(p, JSON.parse(j))); });
   for (const p of [0, 1] as Side[]) clients[p] = join(p);

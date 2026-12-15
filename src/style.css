@@ -485,6 +485,46 @@ body.mob{overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-
 .lobby .act.nat{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:10px;align-items:center;text-align:start}
 .lobby .act.nat img{grid-row:span 2;border:1px solid rgba(0,0,0,.35);border-radius:2px}
 .lobby .nats .act{flex:1 1 220px}
+/* çok oyunculu: hesap, lobi, sıralama */
+.lobby .box{max-width:min(720px,94vw)}
+.lobby #oname{text-transform:none;letter-spacing:.02em}
+.lobby .small{font-size:.85em;opacity:.75;margin:6px 0}
+.lobby .who{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.lobby .link{background:none;border:0;padding:0 2px;color:var(--sea);text-decoration:underline;cursor:pointer;font:inherit}
+.lobby .chk{align-items:center;gap:8px;font-size:.95em}
+.lobby .chk input{flex:0 0 auto;width:18px;height:18px;padding:0}
+.lobby .fmts .act{flex:1 1 120px}
+.lobby .act.small{flex:0 1 auto;padding:4px 10px;font-size:.85em}
+.lobby .act.nat.on{outline:3px solid var(--olive);outline-offset:-3px}
+.lobby .act.google{flex:1 1 100%}
+.lobby .teams{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}
+@media (max-width:560px){.lobby .teams{grid-template-columns:1fr}}
+.lobby .tcol{border:1px solid var(--line);border-radius:10px;padding:8px 10px;border-block-start:4px solid var(--olive)}
+.lobby .tcol.t1{border-block-start-color:var(--sea)}
+.lobby .tcol h3{margin:0 0 6px}
+.lobby .tcol ul{list-style:none;margin:0 0 8px;padding:0}
+.lobby .tcol li{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 0;border-block-end:1px dashed var(--line)}
+.lobby .tcol li:last-child{border:0}
+.lobby .tcol li.me b{text-decoration:underline}
+.lobby .tcol li.off{opacity:.5}
+.lobby .tcol li.empty{opacity:.55;font-style:italic}
+.lobby .tcol .act{width:100%}
+.lobby img.flag{border:1px solid rgba(0,0,0,.35);border-radius:2px;vertical-align:middle}
+.lobby .host{color:#c9a227}
+.rank{display:inline-block;font-size:.78em;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--btn);color:#f3ecd2;white-space:nowrap}
+.rank.r-acemi{background:var(--line);color:var(--ink)}
+.rank.r-astegmen,.rank.r-tegmen,.rank.r-ustegmen,.rank.r-yuzbasi{background:#2f5f7a}
+.rank.r-binbasi,.rank.r-yarbay,.rank.r-albay{background:#7a2f2f}
+.rank.r-pasa{background:linear-gradient(90deg,#8a6a12,#c9a227);color:#1c1606}
+.lobby .lbwrap{max-height:55vh;overflow:auto}
+.lobby table.lb{border-collapse:collapse;width:100%}
+.lobby table.lb td,.lobby table.lb th{padding:4px 6px;text-align:start;border-block-end:1px solid var(--line);font-variant-numeric:tabular-nums}
+.lobby table.lb tr:first-child{opacity:.7}
+.lobby table.lb tr.me,.lobby .dstat tr.me{background:color-mix(in srgb,var(--olive) 18%,transparent)}
+.lobby .dstat tr.t1 th{border-inline-start:3px solid var(--sea);padding-inline-start:6px}
+.lobby .dstat tr.t0 th{border-inline-start:3px solid var(--olive);padding-inline-start:6px}
+.lobby .dstat td.up{color:var(--good)}
+.lobby .dstat td.down{color:var(--red)}
 .glob .act b{font-weight:inherit}
 /* dil seçici (ana menü) */
 .mb.mlang{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;cursor:default}

@@ -1,56 +1,75 @@
-// Online düello mesajları. Taşıma (WebSocket, test içi sahte ağ) bu dosyayı bilmez; düz JSON taşınır.
+// Çok oyunculu maç mesajları (1v1’den 4v4’e). Taşıma (WebSocket, test içi sahte ağ) bu dosyayı bilmez; düz JSON taşınır.
 //
 // Model: sunucu üzerinden kilitli adım (server-stamped lockstep).
 // - İstemci komutunu sunucuya yollar, kendisi uygulamaz.
-// - Sunucu her 100 ms’de bir “kare” (frame) yayınlar: o arada gelen komutlar, gönderen oyuncu damgasıyla.
-// - İki istemci de kareleri aynı sırayla step()’e verir. Simülasyon belirlenimci olduğundan durumlar aynı kalır.
-// - Her HASH_EVERY karede istemciler checksum yollar; sunucu karşılaştırır.
-// - Ayrışma (desync) olursa oyuncu 0’ın durumu oyuncu 1’e gönderilir ve “dönem” (e) bir artar.
-//   Eski dönemden kalan checksum’lar yok sayılır; böylece yolda kalmış eski mesajlar yanlış alarm vermez.
-// - Bağlantısı kopan oyuncu, koltuk anahtarıyla (tok) aynı odaya geri döner. O sırada kareler durur.
-//   Sunucu oyunu tutmaz: dönen oyuncunun durumu karşı oyuncudan istenir (need → snap) ve aradaki kareler geçmişten yeniden yollanır.
+// - Sunucu her 100 ms’de bir “kare” (frame) yayınlar: o arada gelen komutlar, gönderen oyuncu damgasıyla (p).
+//   Sunucunun kendi komutları (bağlantısı kopanın birliklerini devretmek, takımın maçı bırakması) p = SYS ile aynı karelere girer.
+// - Bütün istemciler kareleri aynı sırayla step()’e verir. Simülasyon belirlenimci olduğundan durumlar aynı kalır.
+// - Her HASH_EVERY karede istemciler checksum yollar; sunucu çoğunluğa bakar. Çoğunluktan ayrışan oyuncunun durumu
+//   çoğunluktaki bir oyuncudan istenip ona aktarılır ve “dönem” (e) bir artar. Eski dönemden kalan checksum’lar yok sayılır.
+// - Bağlantısı kopan oyuncu hesabıyla aynı odaya geri döner. Oyun durmaz (takımında bağlı kimse kalmadıysa durur):
+//   dönen oyuncunun durumu bağlı bir oyuncudan istenir (need → snap) ve aradaki kareler geçmişten yeniden yollanır.
+// - Oyun bitince istemciler sonucu (kazanan takım) bildirir; sunucu çoğunluğun dediğini kabul eder ve sıralamayı günceller.
 import { CFG } from '../sim/config';
-import type { CommandBody, FrontId, Nation, Side } from '../sim/types';
+import type { CommandBody, FrontId, Nation, Pid, Side, SysCommand } from '../sim/types';
 
-/** Protokol sürümü. Simülasyon ya da mesajlar değişince artırılır: farklı sürümlü iki istemci aynı odaya giremez (ayrışırlardı). */
-export const PROTO_V = 3;
+/** Protokol sürümü. Simülasyon ya da mesajlar değişince artırılır: farklı sürümlü istemciler aynı odaya giremez (ayrışırlardı). */
+export const PROTO_V = 4;
 
-/** Düello ülkeleri. Osmanlı bir cephe, ötekiler İtilaf; iki oyuncu karşı cephelerden olmalı. */
+/** Ülkeler. Osmanlı taraf 0, ötekiler İtilaf (taraf 1). Ülke yalnızca görünümü değiştirir. */
 export const NATIONS: readonly Nation[] = ['tr', 'gb', 'fr', 'au', 'nz'];
 /** Sunucu hata kodu: istemci kendi dilinde gösterir (msg Türkçe yedektir). */
-export type ErrCode = 'version' | 'running' | 'full' | 'noFoe' | 'timeUp';
+export type ErrCode = 'version' | 'running' | 'full' | 'noFoe' | 'timeUp' | 'auth' | 'kicked';
 export const isNation = (s: unknown): s is Nation => typeof s === 'string' && (NATIONS as readonly string[]).includes(s);
 /** İtilaf’tan mı (Osmanlı değil). */
 export const allied = (n: Nation) => n !== 'tr';
+/** Takımın varsayılan ülkesi. */
+export const teamNat = (team: Side, n?: Nation | null): Nation => team ? (n && allied(n) ? n : 'gb') : 'tr';
 /** Kaç karede bir checksum karşılaştırılır (5 sn). */
 export const HASH_EVERY = 50;
+/** Takım büyüklüğü: 1v1 … 4v4 (en çok 8 oyuncu). */
+export const MAX_TEAM = 4;
 /** Oda kodu: karıştırılması kolay harfler (0/O, 1/I/L) yok. */
 export const CODE_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', CODE_LEN = 5;
 export const isCode = (s: string) => s.length === CODE_LEN && [...s].every(c => CODE_ABC.includes(c));
 
 /** Bir karede uygulanacak komutlar. p’yi sunucu yazar; istemcinin yazdığı yok sayılır. */
-export interface Frame { n: number; cmds: (CommandBody & { p: Side })[] }
+export interface Frame { n: number; cmds: ((CommandBody | SysCommand) & { p: Pid })[] }
+
+/** Lobide bir oyuncu. pts: sıralama puanı, games: oynadığı dereceli maç (rütbe için). */
+export interface Seat { uid: number; name: string; team: Side; nat: Nation; pts: number; games: number; on: boolean }
+/** Maçtaki bir oyuncu (oyuncu numarası dizideki yeri). */
+export interface PlayerInfo { uid: number; name: string; team: Side; nat: Nation; pts: number; games: number }
+/** Maç sonunda bir oyuncunun puan değişimi. */
+export interface RankDelta { uid: number; name: string; before: number; after: number; games: number; left: boolean; won: boolean }
 
 /** İstemciden sunucuya. */
 export type ClientMsg =
   | { t: 'cmd'; cmd: CommandBody }
   | { t: 'hash'; n: number; h: number; e: number }
   | { t: 'snap'; n: number; data: string } // istenen tam durum (n: o ana kadar uygulanan kare)
-  | { t: 'nat'; nat: Nation }              // ülkemi seçtim (odaya ülkesiz katılan, kurucu Osmanlı’ysa)
+  | { t: 'team'; team: Side }              // lobide takım değiştir
+  | { t: 'nat'; nat: Nation }              // lobide ülkemi seçtim (İtilaf takımındaysa)
+  | { t: 'go' }                            // kurucu: maçı başlat
+  | { t: 'kick'; uid: number }             // kurucu: oyuncuyu lobiden çıkar
+  | { t: 'end'; n: number; win: Side }     // oyun bende bitti: kazanan takım
   | { t: 'bye' };                          // bilerek çıkıyorum: geri dönmem beklenmesin
 
 /** Sunucudan istemciye. */
 export type ServerMsg =
-  | { t: 'hello'; p: Side; code: string; tok: string; re?: boolean; foe?: Nation } // bağlandın, oyuncu p’sin (re: maça geri döndün); tok ile geri dönülür. foe: rakibin ülkesi (seçtiyse)
-  | { t: 'start'; front: FrontId; seed: number; nat: [Nation, Nation]; re?: boolean } // oyunu bu tohumla, bu ülkelerle kur (re: ardından snap gelecek)
+  | { t: 'hello'; code: string; uid: number; re?: boolean }  // bağlandın (re: süren maça geri döndün; ardından start gelir)
+  | { t: 'lobby'; code: string; size: number; ranked: boolean; host: number; seats: Seat[] } // lobinin durumu (her değişiklikte)
+  | { t: 'start'; front: FrontId; seed: number; me: Pid; pl: PlayerInfo[]; ranked: boolean; re?: boolean } // oyunu kur; me: senin oyuncu numaran
   | { t: 'frame'; f: Frame }
   | { t: 'desync'; n: number }
-  | { t: 'need' }                                     // tam durumunu yolla (rakip geri döndü ya da ayrışma oldu)
+  | { t: 'need' }                                     // tam durumunu yolla (biri geri döndü ya da ayrıştı)
   | { t: 'snap'; n: number; data: string; e: number } // bu durumu yükle, sonraki kareler arkadan gelir
-  | { t: 'epoch'; e: number }                          // oyuncu 0’a: eşitleme tamam, yeni dönem
-  | { t: 'wait'; p: Side; ms: number }                // p’nin bağlantısı koptu: ms boyunca dönmesi beklenir, oyun durur
-  | { t: 'back'; p: Side }                             // p geri döndü, oyun sürüyor
-  | { t: 'left'; p: Side }                             // rakip ayrıldı (dönmedi)
+  | { t: 'epoch'; e: number }                          // eşitleme tamam, yeni dönem
+  | { t: 'gone'; p: Pid; ms: number }                 // p’nin bağlantısı koptu; ms içinde dönmezse birlikleri takım arkadaşına geçer
+  | { t: 'wait'; p: Pid; ms: number }                 // p’nin takımında bağlı kimse kalmadı: oyun durdu, ms boyunca beklenir
+  | { t: 'back'; p: Pid }                              // p geri döndü
+  | { t: 'left'; p: Pid }                              // p maçı bıraktı (bilerek ya da dönmedi): kaybetmiş sayılır
+  | { t: 'result'; win: Side | null; ranked: boolean; deltas: RankDelta[] } // sunucunun kabul ettiği sonuç ve puan değişimleri
   | { t: 'error'; msg: string; code?: ErrCode };
 
 // ---- gelen mesajların doğrulanması (sunucuda) ----
@@ -76,7 +95,7 @@ export function cleanCmd(c: unknown): CommandBody | null {
     case 'train': return int(o.bid) && key(CFG.U, o.k) ? { t: 'train', bid: o.bid, k: o.k as keyof typeof CFG.U } : null;
     case 'cancel': case 'demolish': case 'upgrade': return int(o.bid) ? { t: o.t, bid: o.bid } : null;
     case 'rally': return int(o.bid) && num(o.x) && num(o.y) && int(o.node) ? { t: 'rally', bid: o.bid, x: o.x, y: o.y, node: o.node } : null;
-    default: return null; // start, decide, tanri: düelloda yok
+    default: return null; // start, decide, tanri: çok oyunculuda yok; ctl, gg: yalnızca sunucu
   }
 }
 
@@ -90,6 +109,10 @@ export function parseClientMsg(raw: string): ClientMsg | null {
   if (m.t === 'hash') return int(m.n) && int(m.h) && int(m.e) ? { t: 'hash', n: m.n, h: m.h, e: m.e } : null;
   if (m.t === 'snap') return int(m.n) && typeof m.data === 'string' ? { t: 'snap', n: m.n, data: m.data } : null;
   if (m.t === 'bye') return { t: 'bye' };
+  if (m.t === 'go') return { t: 'go' };
   if (m.t === 'nat') return isNation(m.nat) ? { t: 'nat', nat: m.nat } : null;
+  if (m.t === 'team') return m.team === 0 || m.team === 1 ? { t: 'team', team: m.team } : null;
+  if (m.t === 'kick') return int(m.uid) ? { t: 'kick', uid: m.uid } : null;
+  if (m.t === 'end') return int(m.n) && (m.win === 0 || m.win === 1) ? { t: 'end', n: m.n, win: m.win } : null;
   return null;
 }

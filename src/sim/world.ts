@@ -4,7 +4,7 @@ import { T_SEA, T_FAR, T_SAND } from './map';
 import { FRONTS } from './fronts';
 import { rnd } from './rng';
 import { M, type MsgArgs, type MsgId } from './msg';
-import type { Building, BuildingKind, Cost, EnemyKind, GameState, LogEntry, NodeKind, OurUnitKind, Pt, Res, ResNode, Side, Unit, UnitKind } from './types';
+import type { Building, BuildingKind, Cost, EnemyKind, GameState, LogEntry, NodeKind, OurUnitKind, Pid, Pt, Res, ResNode, Side, Unit, UnitKind } from './types';
 
 export interface Rect { x0: number; y0: number; x1: number; y1: number }
 
@@ -15,24 +15,41 @@ export function rdist(x: number, y: number, R: Rect) { const dx = Math.max(R.x0 
 
 // ---- sahiplik ----
 // Hikâyede taraf 0 oyuncu, taraf 1 yapay zekâ (inf/elite birimleri, binası yok).
-// PvP’de iki taraf da oyuncudur: aynı birimler, aynı binalar, ayrı kaynaklar.
-/** Binanın sahibi. */
+// PvP’de iki takım vardır (taraf 0 ve 1); her takımda 1–4 oyuncu. Düşmanlık tarafa göredir (takım arkadaşları birbirine ateş etmez),
+// emir, kaynak, nüfus ve karargâh ise oyuncuya göre (own). Oyuncu numarası p’nin tarafı p % 2’dir; 1v1’de own her zaman side’dır.
+/** Sunucunun komut damgası (SysCommand). */
+export const SYS = -1;
+/** Binanın tarafı. */
 export const bSide = (b: Building): Side => b.side ?? 0;
+/** Birimin sahibi oyuncu. */
+export const uOwn = (u: Unit): Pid => u.own ?? u.side;
+/** Binanın sahibi oyuncu. */
+export const bOwn = (b: Building): Pid => b.own ?? bSide(b);
+/** Oyuncunun tarafı (takımı). */
+export const teamOf = (st: GameState, p: Pid): Side => st.pl?.[p]?.team ?? (p % 2 ? 1 : 0);
+/** p’nin emir verdiği birliklerin sahibi: kendisi ya da (bağlantısı kopup döndüyse) birliklerini devralan takım arkadaşı. */
+export const actor = (st: GameState, p: Pid): Pid => st.pl?.[p]?.as ?? p;
 /** Yapay zekânın birimi mi (hikâyedeki çıkarma birlikleri)? */
 export const isAI = (u: Unit) => u.k === 'inf' || u.k === 'elite';
+/** p bu birime emir verebilir mi? */
+export const mineU = (st: GameState, p: Pid, u: Unit) => !isAI(u) && uOwn(u) === actor(st, p);
+/** p bu binaya emir verebilir mi? */
+export const mineB = (st: GameState, p: Pid, b: Building) => bOwn(b) === actor(st, p);
 /** Oyuncunun kaynakları. */
-export const resOf = (st: GameState, side: Side = 0): Res => side ? st.res1! : st.res;
-/** Bu taraf aç mı (tayın dağıtılamadı)? */
-export const hungry = (st: GameState, side: Side = 0) => !!st.flags[side ? 'hungry1' : 'hungry'];
+export const resOf = (st: GameState, p: Pid = 0): Res => st.pl ? st.pl[p].res : st.res;
+/** Bu oyuncu aç mı (tayın dağıtılamadı)? */
+export const hungry = (st: GameState, p: Pid = 0) => st.pl ? !!st.pl[p]?.hungry : !!st.flags.hungry;
+/** Kaynak yöneten oyuncular: hikâyede yalnızca 0. */
+export const players = (st: GameState): Pid[] => st.pl ? st.pl.map((_, i) => i) : [0];
 
-export function canPay(st: GameState, c: Cost | undefined, side: Side = 0) { if (!c) return true; const r = resOf(st, side); for (const k in c) if (r[k as keyof Cost]! < c[k as keyof Cost]!) return false; return true; }
-export function pay(st: GameState, c: Cost | undefined, side: Side = 0) { if (!c) return; const r = resOf(st, side); for (const k in c) r[k as keyof Cost] -= c[k as keyof Cost]!; }
-export function refund(st: GameState, c: Cost | undefined, side: Side = 0) { if (!c) return; const r = resOf(st, side); for (const k in c) r[k as keyof Cost] += c[k as keyof Cost]!; }
+export function canPay(st: GameState, c: Cost | undefined, p: Pid = 0) { if (!c) return true; const r = resOf(st, p); for (const k in c) if (r[k as keyof Cost]! < c[k as keyof Cost]!) return false; return true; }
+export function pay(st: GameState, c: Cost | undefined, p: Pid = 0) { if (!c) return; const r = resOf(st, p); for (const k in c) r[k as keyof Cost] -= c[k as keyof Cost]!; }
+export function refund(st: GameState, c: Cost | undefined, p: Pid = 0) { if (!c) return; const r = resOf(st, p); for (const k in c) r[k as keyof Cost] += c[k as keyof Cost]!; }
 export function log(st: GameState, text: string, kind: LogEntry['kind'] = 'info', from?: string) { st.log.push(from ? { day: st.day, text, kind, from } : { day: st.day, text, kind }); if (st.log.length > 80) st.log.shift(); }
 /** Bir oyuncuyu ilgilendiren mesaj. PvP’de yalnızca o oyuncunun telgraflarında görünür; hikâyede log ile aynı. */
-export function logP(st: GameState, side: Side, text: string, kind: LogEntry['kind'] = 'info') {
+export function logP(st: GameState, p: Pid, text: string, kind: LogEntry['kind'] = 'info') {
   if (!st.mode) { log(st, text, kind); return; }
-  st.log.push({ day: st.day, text, kind, p: side }); if (st.log.length > 80) st.log.shift();
+  st.log.push({ day: st.day, text, kind, p }); if (st.log.length > 80) st.log.shift();
 }
 /** Kalıbın Türkçesi: b → bina adı, r → kaynak adları, öteki değişkenler olduğu gibi. */
 export function msgTR(id: MsgId, a: MsgArgs = {}) {
@@ -51,24 +68,29 @@ export function logM(st: GameState, id: MsgId, a: MsgArgs = {}, kind: LogEntry['
   st.log.push(e); if (st.log.length > 80) st.log.shift();
 }
 /** msg.ts kalıbından bir oyuncuya telgraf (PvP’de yalnızca ona). */
-export function logPM(st: GameState, side: Side, id: MsgId, a: MsgArgs = {}, kind: LogEntry['kind'] = 'info') {
+export function logPM(st: GameState, p: Pid, id: MsgId, a: MsgArgs = {}, kind: LogEntry['kind'] = 'info') {
   logM(st, id, a, kind);
-  if (st.mode) st.log[st.log.length - 1].p = side;
+  if (st.mode) st.log[st.log.length - 1].p = p;
 }
 /** text: senaryo metni ya da msgTR(...) ile kalıbın Türkçesi; istemci çevirir. */
 export function end(st: GameState, r: 'won' | 'lost', text: string) { if (st.status !== 'play') return; st.status = r; st.endText = text; }
 
-export function popUsed(st: GameState, side: Side = 0) { let n = 0; for (const u of st.units) if (u.side === side && !isAI(u)) n++; return n; }
-export function popCap(st: GameState, side: Side = 0) { let n = 0; for (const b of st.blds) if (b.done && bSide(b) === side) n += CFG.B[b.k].pop ?? 0; return Math.min(CFG.POP_MAX, n); }
+export function popUsed(st: GameState, p: Pid = 0) { let n = 0; for (const u of st.units) if (uOwn(u) === p && !isAI(u)) n++; return n; }
+export function popCap(st: GameState, p: Pid = 0) { let n = 0; for (const b of st.blds) if (b.done && bOwn(b) === p) n += CFG.B[b.k].pop ?? 0; return Math.min(CFG.POP_MAX, n); }
 export const byId = (st: GameState, id: number) => st.uIdx.get(id);
 export const bById = (st: GameState, id: number) => st.blds.find(b => b.id === id);
 export const nById = (st: GameState, id: number) => st.nodes.find(n => n.id === id);
-export const hq = (st: GameState, side: Side = 0) => st.blds.find(b => b.k === 'karargah' && bSide(b) === side);
+/** Oyuncunun karargâhı. */
+export const hq = (st: GameState, p: Pid = 0) => st.blds.find(b => b.k === 'karargah' && bOwn(b) === p);
+/** Tarafın ayakta kalan bir karargâhı (takımın son karargâhı düşünce takım kaybeder). */
+export const teamHq = (st: GameState, side: Side) => st.blds.find(b => b.k === 'karargah' && bSide(b) === side && b.hp > 0);
 
 export function unitDef(k: UnitKind) { return (k === 'inf' || k === 'elite') ? CFG.E[k] : CFG.U[k]; }
 
-export function mkUnit(st: GameState, k: UnitKind, side: Side, x: number, y: number): Unit {
+/** own: sahibi oyuncu (PvP); taraftan farklıysa yazılır. */
+export function mkUnit(st: GameState, k: UnitKind, side: Side, x: number, y: number, own: Pid = side): Unit {
   const u: Unit = { id: st.nid++, k, side, x, y, hp: unitDef(k).hp, cd: 0, s: 'idle', path: [], tgt: 0, node: 0, bid: 0, carry: 0, ck: '', gt: 0, re: 0, face: side ? -1 : 1, auto: false, act: '', actT: -99, lx: x, ly: y, stuck: 0, mv: 0, run: 0, mor: 80, bay: 0 };
+  if (own !== side) u.own = own;
   st.units.push(u); st.uIdx.set(u.id, u); return u;
 }
 export function addNode(st: GameState, kind: NodeKind, tx: number, ty: number, bid = 0): ResNode {
@@ -76,10 +98,11 @@ export function addNode(st: GameState, kind: NodeKind, tx: number, ty: number, b
   const n: ResNode = { id: st.nid++, kind, res: D.res, amt: D.amt, max: D.amt, tx, ty, w: D.w, h: D.h, block: D.block, bid };
   st.nodes.push(n); st.dirty = true; return n;
 }
-export function addBld(st: GameState, k: BuildingKind, tx: number, ty: number, done: boolean, side: Side = 0): Building {
+export function addBld(st: GameState, k: BuildingKind, tx: number, ty: number, done: boolean, side: Side = 0, own: Pid = side): Building {
   const D = CFG.B[k];
   const b: Building = { id: st.nid++, k, tx, ty, hp: done ? D.hp : D.hp * .2, done, prog: 0, q: [], cd: 0, rally: null };
   if (side) b.side = side; // taraf 0 yazılmaz: hikâye kayıtları değişmez
+  if (own !== side) b.own = own;
   st.blds.push(b); st.dirty = true; return b;
 }
 

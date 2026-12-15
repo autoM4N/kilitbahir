@@ -79,6 +79,8 @@ export const TR_EKRAN = {
   'pl.Kilitbahir sırtı': 'Kilitbahir sırtı', 'pl.Kilitbahir yolu': 'Kilitbahir yolu', 'pl.Kumkale (Anadolu)': 'Kumkale (Anadolu)', 'pl.Marmara’ya': 'Marmara’ya',
   'pl.Suvla Koyu': 'Suvla Koyu', 'pl.Tuzla Gölü': 'Tuzla Gölü',
   'pl.Suvla Koyu (A)': 'Suvla Koyu (A)', 'pl.Anzak Koyu': 'Anzak Koyu', 'pl.Ertuğrul Koyu (V)': 'Ertuğrul Koyu (V)', 'pl.Teke Burnu (W)': 'Teke Burnu (W)', 'pl.Morto Koyu (S)': 'Morto Koyu (S)',
+  // --- çok oyunculu: hesap, lobi, sıralama ---
+  'f.meydan.b': 'İki takım, her oyuncuya aynı kuvvetler. Takım arkadaşlarınla ortadaki sırtı tut; karşı takımın bütün karargâhlarını düşüren kazanır.',
 } as const;
 
 /** Bir dilin ekran metinleri: TR_EKRAN’daki bütün anahtarlar. */

@@ -12,7 +12,7 @@ export type AnimName = 'idle' | 'walk' | 'fire' | 'gather' | 'build' | 'carry';
 /** Birim görünümü. Prosedürel çizim ya da sprite sheet ile değiştirilebilir. */
 export interface UnitSkin {
   draw(c: CanvasRenderingContext2D, u: Unit, a: AnimInfo): void;
-  drawCorpse(c: CanvasRenderingContext2D, x: number, y: number, k: UnitKind, side: 0 | 1, age: number): void;
+  drawCorpse(c: CanvasRenderingContext2D, x: number, y: number, k: UnitKind, side: 0 | 1, age: number, own?: number): void;
 }
 
 export function animName(u: Unit, a: AnimInfo): AnimName {
@@ -65,9 +65,10 @@ const ALLY: Record<Exclude<Nation, 'tr'>, Partial<Record<UnitKind, Look>>> = {
 /** Kodla çizilen, iskelet benzeri animasyonlu figürler. Dosya gerektirmez. */
 export class ProceduralSkin implements UnitSkin {
   /** Tarafın ülkesi (düello). Hikâyede herkes Osmanlı; düşman türleri (inf, elite) kendi görünümünü korur. */
-  nat: (side: Side) => Nation = () => 'tr';
-  private look(k: UnitKind, side: Side): Look {
-    const n = this.nat(side);
+  nat: (own: number) => Nation = () => 'tr';
+  /** own: sahibi oyuncu (çok oyunculuda her oyuncunun ülkesi ayrı); yoksa taraf. */
+  private look(k: UnitKind, side: Side, own: number = side): Look {
+    const n = this.nat(own);
     return (n !== 'tr' && ALLY[n][k]) || LOOK[k];
   }
   draw(c: CanvasRenderingContext2D, u: Unit, a: AnimInfo) {
@@ -75,7 +76,7 @@ export class ProceduralSkin implements UnitSkin {
     if (u.k === 'sipahi') return this.sipahi(c, u, a);
     if (u.k === 'kagni') return this.kagni(c, u, a);
     if (u.k === 'nusret') return this.nusret(c, u, a);
-    const L = this.look(u.k, u.side), f = u.face, an = animName(u, a), x = u.x;
+    const L = this.look(u.k, u.side, u.own ?? u.side), f = u.face, an = animName(u, a), x = u.x;
     const bob = an === 'walk' || an === 'carry' ? -Math.abs(Math.sin(a.phase)) * 1.6 : Math.sin(a.now / 520 + u.id) * .35;
     const y = u.y + bob;
     // gölge
@@ -134,7 +135,7 @@ export class ProceduralSkin implements UnitSkin {
   }
   /** Makineli tüfek ekibi. Kurulu/taşınıyor kararı tick bazlı hareketten ve son atıştan verilir: titreme yok. */
   private mg(c: CanvasRenderingContext2D, u: Unit, a: AnimInfo) {
-    const f = u.face, x = u.x, y = u.y, L = this.look('mg', u.side);
+    const f = u.face, x = u.x, y = u.y, L = this.look('mg', u.side, u.own ?? u.side);
     const firing = u.act === 'fire' && a.actAge < 240, deployed = !a.moving || (u.act === 'fire' && a.actAge < 700);
     c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(x, y + 9, 11, 3, 0, 0, 7); c.fill();
     if (!deployed) {
@@ -170,7 +171,7 @@ export class ProceduralSkin implements UnitSkin {
   }
   /** Sipahi: dörtnala koşan at, kalpaklı süvari, kılıç savurma. */
   private sipahi(c: CanvasRenderingContext2D, u: Unit, a: AnimInfo) {
-    const f = u.face, x = u.x, y = u.y, L = this.look('sipahi', u.side), run = a.moving, ph = a.phase * .8;
+    const f = u.face, x = u.x, y = u.y, L = this.look('sipahi', u.side, u.own ?? u.side), run = a.moving, ph = a.phase * .8;
     const bob = run ? Math.sin(ph * 2) * 1.6 : Math.sin(a.now / 700 + u.id) * .4;
     c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(x, y + 9, 14, 3.2, 0, 0, 7); c.fill();
     c.strokeStyle = '#4a2e1a'; c.lineWidth = 2.2; c.lineCap = 'round';
@@ -223,8 +224,8 @@ export class ProceduralSkin implements UnitSkin {
     }
     if (u.carry) { c.fillStyle = '#5a6040'; c.fillRect(x - 6, y - 10 - jolt, 10, 7); c.strokeStyle = '#2e3020'; c.lineWidth = 1; c.strokeRect(x - 5.5, y - 9.5 - jolt, 9, 6); }
   }
-  drawCorpse(c: CanvasRenderingContext2D, x: number, y: number, k: UnitKind, side: 0 | 1, age: number) {
-    const L = this.look(k, side), al = Math.max(0, 1 - age / 4000), fall = Math.min(1, age / 220);
+  drawCorpse(c: CanvasRenderingContext2D, x: number, y: number, k: UnitKind, side: 0 | 1, age: number, own: number = side) {
+    const L = this.look(k, side, own), al = Math.max(0, 1 - age / 4000), fall = Math.min(1, age / 220);
     if (al <= 0) return;
     if (k === 'kagni') { c.save(); c.globalAlpha = al * .8; c.fillStyle = '#4a3420'; c.fillRect(x - 12, y + 2, 20, 5); c.beginPath(); c.arc(x + 9, y + 6, 4, 0, 7); c.fill(); c.restore(); return; }
     if (k === 'sipahi') { c.save(); c.globalAlpha = al * .9; c.fillStyle = '#6b4226'; c.beginPath(); c.ellipse(x, y + 5, 11, 4.5, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(x + 12, y + 7, 4, 2.4, .3, 0, 7); c.fill(); c.restore(); }

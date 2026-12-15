@@ -2,7 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "kilitbahir",
   "compatibility_date": "2026-12-01",
-  // Worker: /api/* isteklerini karşılar (düello odaları). Geri kalan her şey doğrudan statik dosyadır.
+  // Worker: /api/* isteklerini karşılar (hesaplar, sıralama, maç odaları). Geri kalan her şey doğrudan statik dosyadır.
   "main": "worker/index.ts",
   "assets": {
     // `npm run build` çıktısı (dist) Workers Static Assets olarak sunulur
@@ -14,5 +14,10 @@
   "durable_objects": {
     "bindings": [{ "name": "ROOMS", "class_name": "DuelRoom" }]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DuelRoom"] }]
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DuelRoom"] }],
+  // Hesaplar, oturumlar, maç geçmişi ve sıralama. Kurulum: `npx wrangler d1 create kilitbahir`, çıkan database_id’yi aşağıya yaz,
+  // sonra `npm run db:migrate` (yayındaki) ya da `npm run db:migrate:local` (wrangler dev).
+  "d1_databases": [{ "binding": "DB", "database_name": "kilitbahir", "database_id": "d371ed39-561b-415b-b2e1-31c82c79d36f", "migrations_dir": "migrations" }],
+  // Google OAuth istemci kimliği gizli değildir; sır ise `npx wrangler secret put GOOGLE_CLIENT_SECRET` ile verilir (yerelde .dev.vars).
+  "vars": { "GOOGLE_CLIENT_ID": "73115474039-4mn013fsl1l5nh18td7uu506juu4chh2.apps.googleusercontent.com" }
 }

@@ -7,14 +7,14 @@ import { buildMap, T_FAR, T_GRASS, T_HILL, T_SAND, T_SEA } from './map';
 import { pathToPoint } from './path';
 import { localRng, rnd } from './rng';
 import { nearestEnemy, tickBuilding, tickEnemy, tickSoldier, tickWorker, separate } from './units';
-import { addBld, addNode, bById, bRect, bSide, byId, canPay, canPlace, damaged, end, hq, isAI, log, logM, logPM, reachable, mkUnit, nById, pay, queueWave, rdist, rebuild, refund, resOf, unstick } from './world';
+import { SYS, actor, addBld, addNode, bById, bOwn, bRect, bSide, byId, canPay, canPlace, damaged, end, hq, isAI, log, logM, logPM, mineB, mineU, reachable, mkUnit, nById, pay, queueWave, rdist, rebuild, refund, resOf, teamHq, teamOf, uOwn, unstick } from './world';
 import { nodeFor } from './units';
 import { fireTabya, layMine, spawnFleet, tickNusret, tickShips, upgradeTabya } from './naval';
 import { BUILDABLE, BUILDABLE_NAVAL } from './config';
 import { M } from './msg';
 import { daily, isNight, moraleEvent, senderFor, tickLagim, tickMorale } from './daily';
 import { tanri, tanriTick } from './tanri';
-import type { Command, FrontId, GameState, Side, Zorluk } from './types';
+import type { Command, FrontId, GameState, Pid, Side, SysCommand, Zorluk } from './types';
 
 /** Bu cephede kurulabilecek binalar. */
 export const buildableFor = (st: GameState) => FRONTS[st.front].naval ? BUILDABLE_NAVAL : BUILDABLE;
@@ -24,9 +24,10 @@ export function sheltered(st: GameState, x: number, y: number) {
   return false;
 }
 
-export function createGame(front: FrontId, seed: number, zor: Zorluk = 1): GameState {
+/** players: PvP’de oyuncu sayısı (2, 4, 6, 8); hikâyede kullanılmaz. */
+export function createGame(front: FrontId, seed: number, zor: Zorluk = 1, players = 2): GameState {
   const F = FRONTS[front], map = buildMap(F), N = map.w * map.h;
-  if (F.pvp) return createDuel(front, seed);
+  if (F.pvp) return createDuel(front, seed, players);
   const st: GameState = {
     front, zor, map, seed: (seed >>> 0) || 1, t: 0, day: 0, status: 'intro',
     res: { erzak: 200, cephane: 150, kereste: 200 },
@@ -67,15 +68,21 @@ export function createGame(front: FrontId, seed: number, zor: Zorluk = 1): GameS
 }
 
 /**
- * PvP düellosu: harita 180° döndürmeye göre simetriktir. Oyuncu 0 batıda, oyuncu 1 doğuda başlar.
- * Cephe tanımındaki orman, erzak, karargâh, çadır ve iskele oyuncu 0’ındır; oyuncu 1’inkiler aynalanarak kurulur.
+ * PvP maçı: harita 180° döndürmeye göre simetriktir. Taraf 0 batıda, taraf 1 doğuda başlar.
+ * n oyuncu (2, 4, 6 ya da 8): çift numaralılar taraf 0, tek numaralılar taraf 1. Takımın i’nci oyuncusu (p >> 1) cephenin
+ * sets[n/2][i] numaralı yerleşim yerine kurulur; taraf 1’inkiler aynalanır. Orman ve erzak da aynalanır.
  */
-function createDuel(front: FrontId, seed: number): GameState {
+function createDuel(front: FrontId, seed: number, n: number): GameState {
   const F = FRONTS[front], map = buildMap(F), { w, h } = map, N = w * h;
+  const slots = F.slots ?? [{ base: F.base, tents: F.tents, ikmal: F.ikmal! }], k = Math.max(1, Math.min(4, n >> 1));
+  const set = F.sets?.[k] ?? F.sets?.[1] ?? [0];
+  n = set.length * 2;
+  const zero = () => Array.from({ length: n }, () => 0);
   const st: GameState = {
     front, mode: 'pvp', zor: 1, map, seed: (seed >>> 0) || 1, t: 0, day: 0, status: 'play',
-    res: { ...CFG.PVP_RES }, res1: { ...CFG.PVP_RES },
-    pst: { lost: [0, 0], trained: [0, 0], bldLost: [0, 0], built: [0, 0], gathered: [0, 0] },
+    res: { erzak: 0, kereste: 0, cephane: 0 },
+    pl: Array.from({ length: n }, (_, p) => ({ team: (p % 2) as Side, res: { ...CFG.PVP_RES }, as: p })),
+    pst: { lost: zero(), trained: zero(), bldLost: zero(), built: zero(), gathered: zero() },
     units: [], blds: [], nodes: [], uIdx: new Map(), nid: 1,
     block: new Uint8Array(N), flow: new Int32Array(N), cover: new Uint8Array(N), dirty: true,
     si: 0, nextRaid: 1e9, nextBomb: 1e9, bomb: null, shells: [], spawns: [], quietUntil: -1,
@@ -84,14 +91,14 @@ function createDuel(front: FrontId, seed: number): GameState {
   };
   /** sol üst köşesi (tx, ty), boyu sw×sh olan nesnenin aynası */
   const M = (tx: number, ty: number, sw = 1, sh = 1): [number, number] => [w - tx - sw, h - ty - sh];
-  const [bx, by] = F.base, [cx, cy] = F.tents, [ix, iy] = F.ikmal!;
-  const res0 = (x: number, y: number) =>
+  // bütün yerleşim yerlerinin çevresi boş kalır (kullanılmayanlar da: harita oyuncu sayısından bağımsız aynı olsun)
+  const res0 = (x: number, y: number) => slots.some(({ base: [bx, by], tents: [cx, cy], ikmal: [ix, iy] }) =>
     (x >= bx - 3 && x <= bx + 5 && y >= by - 3 && y <= by + 5) || (x >= cx - 1 && x <= cx + 2 && y >= cy - 1 && y <= cy + 2) ||
-    (x >= ix - 2 && x <= ix + 3 && y >= iy - 2 && y <= iy + 3) || F.food.some(([, qx, qy]) => Math.abs(qx - x) <= 1 && Math.abs(qy - y) <= 1);
+    (x >= ix - 2 && x <= ix + 3 && y >= iy - 2 && y <= iy + 3)) || F.food.some(([, qx, qy]) => Math.abs(qx - x) <= 1 && Math.abs(qy - y) <= 1);
   const reserved = (x: number, y: number) => res0(x, y) || res0(...M(x, y));
   const used = new Set<number>();
-  const put = (k: Parameters<typeof addNode>[1], x: number, y: number, sw = 1, sh = 1) => {
-    for (const [px, py] of [[x, y], M(x, y, sw, sh)]) { if (used.has(py * w + px)) continue; used.add(py * w + px); addNode(st, k, px, py); }
+  const put = (kind: Parameters<typeof addNode>[1], x: number, y: number, sw = 1, sh = 1) => {
+    for (const [px, py] of [[x, y], M(x, y, sw, sh)]) { if (used.has(py * w + px)) continue; used.add(py * w + px); addNode(st, kind, px, py); }
   };
   const lr = localRng(front.length * 7919 + 17);
   for (const [fx, fy, r] of F.forests)
@@ -100,15 +107,16 @@ function createDuel(front: FrontId, seed: number): GameState {
       const v = map.t[y * w + x]; if ((v !== T_GRASS && v !== T_HILL) || reserved(x, y)) continue;
       put('tree', x, y);
     }
-  for (const [k, x, y] of F.food) put(k, x, y);
-  put('ikmal', ix, iy, 2, 2);
-  for (const side of [0, 1] as Side[]) {
+  for (const [kind, x, y] of F.food) put(kind, x, y);
+  for (const { ikmal: [ix, iy] } of slots) put('ikmal', ix, iy, 2, 2);
+  for (let p = 0; p < n; p++) {
+    const side = (p % 2) as Side, S = slots[set[p >> 1]], [bx, by] = S.base, [cx, cy] = S.tents;
     const B = side ? M(bx, by, 3, 3) : [bx, by], C = side ? M(cx, cy, 2, 2) : [cx, cy];
-    addBld(st, 'karargah', B[0], B[1], true, side); addBld(st, 'cadir', C[0], C[1], true, side);
+    addBld(st, 'karargah', B[0], B[1], true, side, p); addBld(st, 'cadir', C[0], C[1], true, side, p);
     // ilk birlikler: işçiler karargâhın yanında, piyade haritanın ortasına dönük
     const hx = B[0] + 1.5, hy = B[1] + 1.5, dx = w / 2 - hx, dy = h / 2 - hy, dl = dist(dx, dy) || 1, ux = dx / dl, uy = dy / dl;
-    for (let i = 0; i < 5; i++) { const ox = side ? -1 : 1; mkUnit(st, 'isci', side, (hx + ox * (2.1 + (i % 3) * .5)) * TS, (hy - .5 + ox * (i - 2) * .5) * TS); }
-    for (let i = 0; i < F.army; i++) { const o = (i - F.army / 2) * .7; mkUnit(st, 'piyade', side, (hx + ux * 5 - uy * o) * TS, (hy + uy * 5 + ux * o) * TS); }
+    for (let i = 0; i < 5; i++) { const ox = side ? -1 : 1; mkUnit(st, 'isci', side, (hx + ox * (2.1 + (i % 3) * .5)) * TS, (hy - .5 + ox * (i - 2) * .5) * TS, p); }
+    for (let i = 0; i < F.army; i++) { const o = (i - F.army / 2) * .7; mkUnit(st, 'piyade', side, (hx + ux * 5 - uy * o) * TS, (hy + uy * 5 + ux * o) * TS, p); }
   }
   rebuild(st);
   return st;
@@ -182,8 +190,28 @@ function newDay(st: GameState) {
   runScript(st);
 }
 
+/** Sunucunun komutları (bağlantı kopması, takımın maçı bırakması). Belirlenimci: her istemci aynı karede aynı şeyi yapar. */
+function applySys(st: GameState, c: SysCommand) {
+  const pl = st.pl; if (!pl || st.status !== 'play') return;
+  if (c.t === 'gg') {
+    const win: Side = c.team ? 0 : 1; if (c.team !== 0 && c.team !== 1) return;
+    end(st, win ? 'lost' : 'won', M[win ? 'dogu' : 'bati']); st.winner = win; return;
+  }
+  // ctl: of’un birlikleri, binaları ve kaynakları to’ya geçer. of’u (ya da of’un yönettiklerini) yöneten herkes artık to’yu yönetir.
+  const { of, to } = c;
+  if (!pl[of] || !pl[to] || of === to || pl[of].team !== pl[to].team) return;
+  for (const u of st.units) if (!isAI(u) && uOwn(u) === of) { if (to === u.side) delete u.own; else u.own = to; }
+  for (const b of st.blds) if (bOwn(b) === of) { if (to === bSide(b)) delete b.own; else b.own = to; }
+  const r = pl[of].res, R = pl[to].res; R.erzak += r.erzak; R.kereste += r.kereste; R.cephane += r.cephane; r.erzak = r.kereste = r.cephane = 0;
+  for (const P of pl) if (P.as === of) P.as = to;
+  pl[to].as = to; pl[of].as = to;
+  st.dirty = true;
+}
+
 export function applyCmd(st: GameState, c: Command) {
-  const me: Side = c.p ?? 0, pvp = !!st.mode;
+  if (c.p === SYS) { if (c.t === 'ctl' || c.t === 'gg') applySys(st, c); return; }
+  if (c.t === 'ctl' || c.t === 'gg') return; // yalnızca sunucu
+  const me: Pid = c.p ?? 0, pvp = !!st.mode, A = actor(st, me), team = teamOf(st, me);
   if (c.t === 'start') { if (st.status === 'intro') { st.status = 'play'; runScript(st); } return; }
   if (pvp && (c.t === 'decide' || c.t === 'tanri')) return; // düelloda karar penceresi ve hile yok
   if (c.t === 'decide') {
@@ -198,8 +226,8 @@ export function applyCmd(st: GameState, c: Command) {
   }
   if (st.status !== 'play' || st.pending) return;
   // sahiplik: oyuncu yalnızca kendi birimine ve binasına emir verebilir
-  const own = ('ids' in c ? c.ids : []).map(id => byId(st, id)).filter((u): u is NonNullable<typeof u> => !!u && u.side === me && !isAI(u) && u.hp > 0);
-  const myB = (id: number) => { const b = bById(st, id); return b && bSide(b) === me ? b : undefined; };
+  const own = ('ids' in c ? c.ids : []).map(id => byId(st, id)).filter((u): u is NonNullable<typeof u> => !!u && mineU(st, me, u) && u.hp > 0);
+  const myB = (id: number) => { const b = bById(st, id); return b && mineB(st, me, b) ? b : undefined; };
   for (const u of own) u.am = null; // her yeni emir önceki hücum hedefini iptal eder
   switch (c.t) {
     case 'move': case 'amove': {
@@ -221,11 +249,11 @@ export function applyCmd(st: GameState, c: Command) {
     case 'attack': {
       // hedef düşman askeri ya da (PvP’de) düşman binası olmalı
       const t = c.target > 0 ? byId(st, c.target) : pvp ? bById(st, -c.target) : undefined;
-      if (!t || ('side' in t ? t.side ?? 0 : 0) === me) break;
+      if (!t || (t.side ?? 0) === team) break; // takım arkadaşına da saldırılmaz
       for (const u of own) { if (u.k === 'isci') continue; u.s = 'attack'; u.tgt = c.target; u.auto = false; u.path = []; u.re = 0; } break;
     }
     case 'gather': {
-      const n = nById(st, c.node); if (!n || !nodeFor(st, n, me)) break;
+      const n = nById(st, c.node); if (!n || !nodeFor(st, n, A)) break;
       for (const u of own) {
         if (u.k !== 'isci' && !(u.k === 'kagni' && n.res === 'cephane')) { u.s = 'move'; pathToPoint(st, u, (n.tx + n.w / 2) * TS, (n.ty + n.h + .5) * TS); continue; }
         u.s = 'gather'; u.node = n.id; u.path = []; u.re = 0;
@@ -234,9 +262,9 @@ export function applyCmd(st: GameState, c: Command) {
       break;
     }
     case 'build': {
-      const D = CFG.B[c.k]; if (!D || !D.cost || !buildableFor(st).includes(c.k) || !canPlace(st, c.k, c.tx, c.ty) || !canPay(st, D.cost, me)) break;
+      const D = CFG.B[c.k]; if (!D || !D.cost || !buildableFor(st).includes(c.k) || !canPlace(st, c.k, c.tx, c.ty) || !canPay(st, D.cost, A)) break;
       const ws = own.filter(u => u.k === 'isci'); if (!ws.length) break;
-      pay(st, D.cost, me); const b = addBld(st, c.k, c.tx, c.ty, false, me); rebuild(st);
+      pay(st, D.cost, A); const b = addBld(st, c.k, c.tx, c.ty, false, team, A); rebuild(st);
       for (const u of ws) { u.s = 'build'; u.bid = b.id; u.path = []; u.re = 0; }
       break;
     }
@@ -244,7 +272,7 @@ export function applyCmd(st: GameState, c: Command) {
       const b = myB(c.bid); if (!b || !damaged(b)) break;
       const ws = own.filter(u => u.k === 'isci'); if (!ws.length) break;
       if (st.dirty) rebuild(st);
-      if (!reachable(st, b)) { logPM(st, me, 'ulasamiyor', { b: b.k }, 'warn'); break; }
+      if (!reachable(st, b)) { logPM(st, A, 'ulasamiyor', { b: b.k }, 'warn'); break; }
       for (const u of ws) { u.s = 'repair'; u.bid = b.id; u.path = []; u.re = 0; }
       break;
     }
@@ -253,9 +281,9 @@ export function applyCmd(st: GameState, c: Command) {
     case 'train': {
       const b = myB(c.bid); if (!b || !b.done) break; const D = CFG.B[b.k];
       if (!D.trains?.includes(c.k) || b.q.length >= 5) break;
-      const U = CFG.U[c.k]; if (!canPay(st, U.cost, me)) break; pay(st, U.cost, me); b.q.push({ k: c.k, p: 0 }); break;
+      const U = CFG.U[c.k]; if (!canPay(st, U.cost, A)) break; pay(st, U.cost, A); b.q.push({ k: c.k, p: 0 }); break;
     }
-    case 'cancel': { const b = myB(c.bid); if (!b || !b.q.length) break; const it = b.q.pop()!; refund(st, CFG.U[it.k].cost, me); break; }
+    case 'cancel': { const b = myB(c.bid); if (!b || !b.q.length) break; const it = b.q.pop()!; refund(st, CFG.U[it.k].cost, A); break; }
     case 'rally': { const b = myB(c.bid); if (b) b.rally = { x: c.x, y: c.y, node: c.node || 0 }; break; }
     case 'mine': { for (const u of own) if (u.k === 'nusret') layMine(st, u); break; }
     case 'bayonet': {
@@ -274,12 +302,12 @@ export function applyCmd(st: GameState, c: Command) {
     case 'tanri': if (st.status === 'play') tanri(st, c.op); break;
     case 'demolish': {
       const b = myB(c.bid); if (!b || b.k === 'karargah') break;
-      const D = CFG.B[b.k], back = b.done ? .5 : 1, r = resOf(st, me);
+      const D = CFG.B[b.k], back = b.done ? .5 : 1, r = resOf(st, A);
       for (const k in D.cost) r[k as keyof typeof r] += Math.floor(D.cost[k as keyof typeof D.cost]! * back);
       const R = bRect(b); st.fx.push({ t: 'demolish', bx: (R.x0 + R.x1) / 2, by: (R.y0 + R.y1) / 2 });
       st.blds.splice(st.blds.indexOf(b), 1);
       const n = st.nodes.find(n => n.bid === b.id); if (n) st.nodes.splice(st.nodes.indexOf(n), 1);
-      rebuild(st); logPM(st, me, b.done ? 'yikildiYari' : 'yikildiTum', { b: b.k }); break;
+      rebuild(st); logPM(st, A, b.done ? 'yikildiYari' : 'yikildiTum', { b: b.k }); break;
     }
   }
 }
@@ -316,23 +344,24 @@ export function step(st: GameState, cmds: Command[]) {
     st.units.splice(i, 1); st.uIdx.delete(u.id);
     if (u.retreat && u.hp === -999) continue; // gemiye bindi
     if (u.side) st.stats.kills++; else st.stats.lost++;
-    if (st.pst) st.pst.lost[u.side]++;
+    if (st.pst) st.pst.lost[uOwn(u)]++;
     moraleEvent(st, u.x, u.y, u.side);
-    st.fx.push({ t: 'die', bx: u.x, by: u.y, side: u.side, k: u.k });
+    st.fx.push({ t: 'die', bx: u.x, by: u.y, side: u.side, o: uOwn(u), k: u.k });
   }
   for (let i = st.blds.length - 1; i >= 0; i--) {
     const b = st.blds[i]; if (b.hp > 0) continue;
     const R = bRect(b); st.fx.push({ t: 'wreck', bx: (R.x0 + R.x1) / 2, by: (R.y0 + R.y1) / 2 });
     st.blds.splice(i, 1); const n = st.nodes.find(n => n.bid === b.id); if (n) st.nodes.splice(st.nodes.indexOf(n), 1);
     st.dirty = true;
-    const side = bSide(b);
-    if (st.pst) st.pst.bldLost[side]++;
+    const side = bSide(b), own = bOwn(b);
+    if (st.pst) st.pst.bldLost[own]++;
     if (b.k === 'karargah' && st.mode) {
-      // düello: karargâhı düşen kaybeder (status oyuncu 0’ın gözünden)
+      // PvP: takımın son karargâhı düşünce takım kaybeder (status taraf 0’ın gözünden)
+      if (teamHq(st, side)) { logPM(st, own, 'ateslaYikildi', { b: b.k }, 'bad'); continue; }
       const win: Side = side ? 0 : 1;
       end(st, win ? 'lost' : 'won', M[win ? 'dogu' : 'bati']); st.winner = win;
     } else if (b.k === 'karargah') end(st, 'lost', M.karargahDustu);
-    else { logPM(st, side, 'ateslaYikildi', { b: b.k }, 'bad'); if (!side) st.stats.bldLost++; }
+    else { logPM(st, own, 'ateslaYikildi', { b: b.k }, 'bad'); if (!side) st.stats.bldLost++; }
   }
 }
 
@@ -366,6 +395,7 @@ export function checksum(st: GameState) {
   for (const u of st.units) { mix(u.id); mix(u.x); mix(u.y); mix(u.hp); mix(u.mor); mix(u.carry); }
   for (const o of st.blds) { mix(o.id); mix(o.hp); mix(o.prog); mix(o.q.length); }
   for (const n of st.nodes) { mix(n.id); mix(n.amt); }
-  for (const r of st.res1 ? [st.res, st.res1] : [st.res]) { mix(r.erzak); mix(r.kereste); mix(r.cephane); }
+  for (const r of st.pl ? st.pl.map(p => p.res) : [st.res]) { mix(r.erzak); mix(r.kereste); mix(r.cephane); }
+  if (st.pl) { for (const u of st.units) mix(uOwn(u)); for (const b of st.blds) mix(bOwn(b)); for (const p of st.pl) mix(p.as); }
   return h;
 }

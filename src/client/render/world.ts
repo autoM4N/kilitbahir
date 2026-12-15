@@ -4,7 +4,7 @@ import type { ClientState } from '../state';
 import { renderTerrain } from './terrain';
 import { ProceduralSkin, type AnimInfo, type UnitSkin } from './skins';
 import { sprites, type SpriteName } from './sprites';
-import { T_LAKE, T_SEA, isNight, lit, nightLevel, rainAt, type Nation, type Ship } from '../../sim';
+import { T_LAKE, T_SEA, actor, bOwn, isNight, lit, mineB, mineU, nightLevel, rainAt, type Nation, type Ship } from '../../sim';
 import { tabyaRange } from '../../sim/naval';
 import { Fog } from './fog';
 import { topShip } from './ships';
@@ -13,7 +13,7 @@ import { BAKED_FLAG, medFlag, natFlag, natOf } from '../nations';
 import { sx, t as tr } from '../../i18n';
 
 interface Particle extends Fx { born: number }
-interface Corpse { x: number; y: number; k: UnitKind; side: 0 | 1; born: number }
+interface Corpse { x: number; y: number; k: UnitKind; side: 0 | 1; o: number; born: number }
 interface Track { px: number; py: number; cx: number; cy: number; dist: number; step: number; mt: number }
 export interface Mark { x: number; y: number; c: string; t: number }
 /** İkonu çizilecek şey: bina, kaynak ya da birim türü. */
@@ -48,8 +48,8 @@ export class Renderer {
   /** Köşedeki küçük harita (mobil arayüzde kapalı: oynanan alan büyüsün). */
   minimapOn = true;
   /** Düelloda rakibin binası yalnızca keşfedilmiş yerde çizilir. */
-  private bVis(b: Building) { if (bSide(b) === this.cs.me || this.iconMode) return true; const R = bRect(b); return this.fog.known((R.x0 + R.x1) / 2, (R.y0 + R.y1) / 2); }
-  reset() { const st = this.cs.st; if (this.skin instanceof ProceduralSkin) this.skin.nat = side => natOf(st, side); this.fog.me = this.cs.me; this.fog.reset(this.cs.st); this.terrain = renderTerrain(this.cs.st); this.fx = []; this.corpses = []; this.tracks.clear(); this.marks = []; this.decals = []; }
+  private bVis(b: Building) { if (bSide(b) === this.cs.team || this.iconMode) return true; const R = bRect(b); return this.fog.known((R.x0 + R.x1) / 2, (R.y0 + R.y1) / 2); }
+  reset() { const st = this.cs.st; if (this.skin instanceof ProceduralSkin) this.skin.nat = p => natOf(st, p); this.fog.me = this.cs.team; this.fog.reset(this.cs.st); this.terrain = renderTerrain(this.cs.st); this.fx = []; this.corpses = []; this.tracks.clear(); this.marks = []; this.decals = []; }
 
   /** İkon çiziliyor: etiket, seçim çerçevesi gibi harita ayrıntıları atlanır; tarla dolu gösterilir. */
   private iconMode = false;
@@ -80,7 +80,7 @@ export class Renderer {
     const { cam, view } = this.cs, cx = cam.x + view.w / cam.z / 2, cy = cam.y + view.h / cam.z / 2, span = view.w / cam.z;
     for (let f of list) {
       let wet = false;
-      if (f.t === 'die') { this.corpses.push({ x: f.bx, y: f.by, k: f.k as UnitKind, side: f.side ?? 0, born: now }); if (this.corpses.length > 160) this.corpses.shift(); }
+      if (f.t === 'die') { this.corpses.push({ x: f.bx, y: f.by, k: f.k as UnitKind, side: f.side ?? 0, o: f.o ?? f.side ?? 0, born: now }); if (this.corpses.length > 160) this.corpses.shift(); }
       else if ((f.t === 'bboom' || f.t === 'shell') && this.water(f.bx, f.by)) { // denize düşen mermi: iz bırakmaz, su sıçratır
         if (this.fx.length < 700) this.fx.push({ ...f, t: f.t === 'shell' ? 'shell' : 'splash', k: 'big', born: now });
         if (f.t === 'shell' && this.fx.length < 700) this.fx.push({ t: 'splash', bx: f.bx, by: f.by, k: 'big', born: now + 380 });
@@ -144,7 +144,7 @@ export class Renderer {
     this.decals = this.decals.filter(d => now - d.born < 45000);
     for (const d of this.decals) if (vis(d.x, d.y)) { c.globalAlpha = Math.min(.85, 1 - (now - d.born) / 45000); sprites.drawCenter(c, d.n, d.x, d.y, d.w); c.globalAlpha = 1; }
     for (const b of st.blds) if (CFG.B[b.k].walk && vis(b.tx * TS, b.ty * TS) && this.bVis(b)) this.bld(b, now);
-    for (const k of this.corpses) if (vis(k.x, k.y)) this.skin.drawCorpse(c, k.x, k.y, k.k, k.side, now - k.born);
+    for (const k of this.corpses) if (vis(k.x, k.y)) this.skin.drawCorpse(c, k.x, k.y, k.k, k.side, now - k.born, k.o);
     this.corpses = this.corpses.filter(k => now - k.born < 4200);
     for (const n of st.nodes) if (n.kind !== 'tarla' && vis(n.tx * TS, n.ty * TS)) this.node(n);
     // çıkarma gemileri ve sandallar
@@ -171,17 +171,19 @@ export class Renderer {
     }
     for (const s of st.ships) if (vis(s.x, s.y) && (this.fog.seen(s.x, s.y) || (isNight(st) && lit(st, s.x, s.y)))) this.warship(s, now);
     for (const b of st.blds) if (!CFG.B[b.k].walk && vis(b.tx * TS, b.ty * TS) && this.bVis(b)) this.bld(b, now);
-    const us = st.units.filter(u => vis(u.x, u.y) && (u.side === cs.me || this.iconMode || this.fog.seen(u.x, u.y))).sort((a, b) => a.y - b.y);
+    const us = st.units.filter(u => vis(u.x, u.y) && (u.side === cs.team || this.iconMode || this.fog.seen(u.x, u.y))).sort((a, b) => a.y - b.y);
     for (const u of us) {
       const { a, x, y } = this.anim(u, now, st, alpha), sel = cs.sel.has(u.id), wide = u.k === 'mg' || u.k === 'sipahi';
-      // düello: rakibin askerleri kendi birimlerimizle aynı görünür; ayaklarının altındaki kırmızı halka ve flama ayırır
-      if (st.mode && u.side !== cs.me) {
-        c.fillStyle = 'rgba(200,30,45,.38)'; c.strokeStyle = '#c81e2d'; c.lineWidth = 1.4; c.beginPath(); c.ellipse(x, y + 9, wide ? 14 : 9, 4, 0, 0, 7); c.fill(); c.stroke();
+      // çok oyunculu: karşı takımın askerleri kendi birimlerimizle aynı görünür; ayaklarının altındaki kırmızı halka ve flama ayırır.
+      // takım arkadaşlarının askerleri mavi halkalıdır
+      const foe = st.mode && u.side !== cs.team, ally = st.mode && !foe && !mineU(st, cs.me, u);
+      if (foe || ally) {
+        c.fillStyle = foe ? 'rgba(200,30,45,.38)' : 'rgba(50,120,215,.32)'; c.strokeStyle = foe ? '#c81e2d' : '#3278d7'; c.lineWidth = 1.4; c.beginPath(); c.ellipse(x, y + 9, wide ? 14 : 9, 4, 0, 0, 7); c.fill(); c.stroke();
       }
       if (sel) { c.strokeStyle = '#9fe07a'; c.lineWidth = 1.6; c.beginPath(); c.ellipse(x, y + 9, wide ? 14 : 9, 4, 0, 0, 7); c.stroke(); }
       this.skin.draw(c, x === u.x && y === u.y ? u : { ...u, x, y }, a);
       const D = unitDef(u.k); if (u.hp < D.hp || sel) hpBar(c, x, y - (u.k === 'sipahi' ? 28 : 21), 18, u.hp / D.hp);
-      if (st.mode && u.side !== cs.me) { const hy = y - (u.k === 'sipahi' ? 34 : 27); c.fillStyle = '#c81e2d'; c.beginPath(); c.moveTo(x - 3, hy - 4); c.lineTo(x + 3, hy - 4); c.lineTo(x, hy + 1); c.closePath(); c.fill(); }
+      if (foe) { const hy = y - (u.k === 'sipahi' ? 34 : 27); c.fillStyle = '#c81e2d'; c.beginPath(); c.moveTo(x - 3, hy - 4); c.lineTo(x + 3, hy - 4); c.lineTo(x, hy + 1); c.closePath(); c.fill(); }
     }
     if (!this.iconMode) {
       this.night(st, now, alpha);
@@ -220,7 +222,7 @@ export class Renderer {
       c.restore();
     }
     if (cs.placing && this.hover) {
-      const D = CFG.B[cs.placing], tx = Math.round(this.hover.x / TS - D.w / 2), ty = Math.round(this.hover.y / TS - D.h / 2), ok = canPlace(st, cs.placing, tx, ty) && canPay(st, D.cost, cs.me);
+      const D = CFG.B[cs.placing], tx = Math.round(this.hover.x / TS - D.w / 2), ty = Math.round(this.hover.y / TS - D.h / 2), ok = canPlace(st, cs.placing, tx, ty) && canPay(st, D.cost, actor(st, cs.me));
       c.fillStyle = ok ? 'rgba(120,220,100,.35)' : 'rgba(220,40,50,.35)'; c.fillRect(tx * TS, ty * TS, D.w * TS, D.h * TS);
       c.strokeStyle = ok ? '#9fe07a' : '#e04050'; c.lineWidth = 2; c.strokeRect(tx * TS, ty * TS, D.w * TS, D.h * TS);
       if (D.range) { c.strokeStyle = 'rgba(255,255,255,.35)'; c.setLineDash([6, 6]); c.beginPath(); c.arc((tx + D.w / 2) * TS, (ty + D.h / 2) * TS, D.range, 0, 7); c.stroke(); c.setLineDash([]); }
@@ -308,7 +310,7 @@ export class Renderer {
     // işçilerin idare lambası: elinde küçük alev, önünde yerde küçük sarı ışık havuzu (karanlıkla yanar, şafakta söner)
     const { cam, view } = this.cs, vx0 = cam.x - 40, vy0 = cam.y - 40, vx1 = cam.x + view.w / cam.z + 40, vy1 = cam.y + view.h / cam.z + 40;
     for (const u of st.units) {
-      if (u.side !== this.cs.me || u.k !== 'isci' || u.hp <= 0) continue;
+      if (u.side !== this.cs.team || u.k !== 'isci' || u.hp <= 0) continue;
       const { x, y } = this.anim(u, now, st, alpha); if (x < vx0 || x > vx1 || y < vy0 || y > vy1) continue;
       const f = u.face, fl = 1 + Math.sin(now / 90 + u.id * 1.7) * .06 + Math.sin(now / 37 + u.id) * .03; // alev titremesi
       const px = x + f * 13, py = y + 8, r = 17 * fl; // ışık havuzu: önünde, ayak hizasında, basık
@@ -325,9 +327,9 @@ export class Renderer {
   private minimap() {
     const { c } = this, cs = this.cs, st = cs.st, m = this.mmRect();
     c.fillStyle = 'rgba(20,20,12,.7)'; c.fillRect(m.x - 3, m.y - 3, m.w + 6, m.h + 6); c.drawImage(this.terrain.mini, m.x, m.y, m.w, m.h);
-    for (const b of st.blds) { if (!this.bVis(b)) continue; c.fillStyle = bSide(b) === cs.me ? '#efe2c0' : '#e06070'; c.fillRect(m.x + b.tx * m.s, m.y + b.ty * m.s, CFG.B[b.k].w * m.s, CFG.B[b.k].h * m.s); }
+    for (const b of st.blds) { if (!this.bVis(b)) continue; c.fillStyle = mineB(st, cs.me, b) ? '#efe2c0' : bSide(b) === cs.team ? '#8fb6ee' : '#e06070'; c.fillRect(m.x + b.tx * m.s, m.y + b.ty * m.s, CFG.B[b.k].w * m.s, CFG.B[b.k].h * m.s); }
     if (this.fog.enabled) c.drawImage(this.fog.canvas, m.x, m.y, m.w, m.h);
-    for (const u of st.units) { if (u.side !== cs.me && !this.fog.seen(u.x, u.y)) continue; c.fillStyle = u.side !== cs.me ? '#e03040' : (cs.sel.has(u.id) ? '#c8ffb0' : '#f0d060'); c.fillRect(m.x + u.x / TS * m.s - 1, m.y + u.y / TS * m.s - 1, 2.5, 2.5); }
+    for (const u of st.units) { if (u.side !== cs.team && !this.fog.seen(u.x, u.y)) continue; c.fillStyle = u.side !== cs.team ? '#e03040' : !mineU(st, cs.me, u) ? '#7fb0f0' : (cs.sel.has(u.id) ? '#c8ffb0' : '#f0d060'); c.fillRect(m.x + u.x / TS * m.s - 1, m.y + u.y / TS * m.s - 1, 2.5, 2.5); }
     for (const s of st.ships) { if (!this.fog.seen(s.x, s.y) && !(isNight(st) && lit(st, s.x, s.y))) continue; c.fillStyle = s.k === 'tarak' ? '#ff9080' : '#e03040'; c.fillRect(m.x + s.x / TS * m.s - 2, m.y + s.y / TS * m.s - 2, 4, 4); }
     for (const k of st.mines) { c.fillStyle = '#20252c'; c.fillRect(m.x + k.x / TS * m.s - 1, m.y + k.y / TS * m.s - 1, 2, 2); }
     if (st.bomb) { c.strokeStyle = '#ff4050'; c.lineWidth = 1.5; c.beginPath(); c.arc(m.x + st.bomb.x / TS * m.s, m.y + st.bomb.y / TS * m.s, 105 / TS * m.s, 0, 7); c.stroke(); }
@@ -526,7 +528,7 @@ export class Renderer {
   private bldSprite(b: Building, x: number, y: number, w: number, h: number, now: number) {
     if (!sprites.ready) return false;
     const c = this.c, cx = x + w / 2, by = y + h + 2;
-    const nat = natOf(this.cs.st, bSide(b));
+    const nat = natOf(this.cs.st, bOwn(b));
     /** Bayraklı görseli çizer; İtilaf binasında görseldeki Türk bayrağının üstüne tarafın bayrağını çizer. */
     const flagged = (n: SpriteName, x0: number, y0: number, w0: number) => {
       sprites.draw(c, n, x0, y0, w0);
@@ -563,7 +565,7 @@ export class Renderer {
       c.fillStyle = g; c.beginPath(); c.ellipse(gx, gy, w * .62, h * .5, 0, 0, 7); c.fill();
     }
     // düello: rakibin binası kırmızı kesik çizgiyle çevrilir
-    if (cs.st.mode && bSide(b) !== cs.me) { c.save(); c.strokeStyle = 'rgba(200,30,45,.85)'; c.lineWidth = 2; c.setLineDash([7, 5]); c.strokeRect(x - 2, y - 2, w + 4, h + 4); c.restore(); }
+    if (cs.st.mode && !mineB(cs.st, cs.me, b)) { c.save(); c.strokeStyle = bSide(b) !== cs.team ? 'rgba(200,30,45,.85)' : 'rgba(50,120,215,.8)'; c.lineWidth = 2; c.setLineDash([7, 5]); c.strokeRect(x - 2, y - 2, w + 4, h + 4); c.restore(); }
     const drawn = this.bldSprite(b, x, y, w, h, now);
     if (!drawn) switch (b.k) {
       case 'karargah':
@@ -572,7 +574,7 @@ export class Renderer {
         c.fillStyle = '#6e3a20'; c.beginPath(); c.moveTo(x + w / 2, y + 6); c.lineTo(x + w - 2, y + 30); c.lineTo(x + w / 2, y + 30); c.fill();
         c.fillStyle = '#3a2a1a'; c.fillRect(x + w / 2 - 6, y + h - 24, 12, 18); c.fillStyle = '#8fb4c8'; c.fillRect(x + 16, y + 40, 10, 9); c.fillRect(x + w - 26, y + 40, 10, 9);
         c.strokeStyle = '#3a2a1a'; c.lineWidth = 2; c.beginPath(); c.moveTo(x + w / 2, y + 6); c.lineTo(x + w / 2, y - 20); c.stroke();
-        c.save(); c.translate(x + w / 2, y - 20); c.transform(1, Math.sin(now / 300) * .06, 0, 1, 0, 0); natFlag(c, natOf(cs.st, bSide(b)), 0, 0, 1.1); c.restore(); break;
+        c.save(); c.translate(x + w / 2, y - 20); c.transform(1, Math.sin(now / 300) * .06, 0, 1, 0, 0); natFlag(c, natOf(cs.st, bOwn(b)), 0, 0, 1.1); c.restore(); break;
       case 'cadir':
         for (const [dx, dy] of [[4, 12], [30, 26]]) {
           c.fillStyle = '#e6dcbd'; c.beginPath(); c.moveTo(x + dx, y + dy + 26); c.lineTo(x + dx + 14, y + dy); c.lineTo(x + dx + 28, y + dy + 26); c.fill();
@@ -582,7 +584,7 @@ export class Renderer {
       case 'kisla':
         c.fillStyle = '#b99a6a'; c.fillRect(x + 6, y + 30, w - 12, h - 36); c.fillStyle = '#6d4a2c'; c.fillRect(x + 2, y + 16, w - 4, 18); c.fillStyle = '#57391f'; c.fillRect(x + 2, y + 28, w - 4, 6);
         c.fillStyle = '#3a2a1a'; for (let i = 0; i < 3; i++) c.fillRect(x + 16 + i * 26, y + 48, 10, 14);
-        c.strokeStyle = '#3a2a1a'; c.lineWidth = 2; c.beginPath(); c.moveTo(x + w - 10, y + 16); c.lineTo(x + w - 10, y - 6); c.stroke(); natFlag(c, natOf(cs.st, bSide(b)), x + w - 10, y - 6, .8); break;
+        c.strokeStyle = '#3a2a1a'; c.lineWidth = 2; c.beginPath(); c.moveTo(x + w - 10, y + 16); c.lineTo(x + w - 10, y - 6); c.stroke(); natFlag(c, natOf(cs.st, bOwn(b)), x + w - 10, y - 6, .8); break;
       case 'ahir': {
         c.fillStyle = '#a5844f'; c.fillRect(x + 4, y + 18, w - 8, h - 22);
         c.fillStyle = '#5e3f22'; c.beginPath(); c.moveTo(x, y + 22); c.lineTo(x + 12, y + 6); c.lineTo(x + w - 12, y + 6); c.lineTo(x + w, y + 22); c.fill();
@@ -617,7 +619,7 @@ export class Renderer {
         c.stroke(); c.fillStyle = '#c4ae7b';
         for (let yy = y + 4; yy < y + h - 4; yy += 8) { c.beginPath(); c.ellipse(x + w - 4, yy, 4, 3, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(x + 3, yy + 4, 3.5, 2.8, 0, 0, 7); c.fill(); }
         break;
-      case 'sihhiye': this.medTent(x, y, w, h, now, false, natOf(cs.st, bSide(b))); break;
+      case 'sihhiye': this.medTent(x, y, w, h, now, false, natOf(cs.st, bOwn(b))); break;
       case 'siginak': {
         c.fillStyle = '#7f7768'; c.beginPath(); c.ellipse(x + w / 2, y + h / 2 + 6, w / 2 - 2, h / 2 - 6, 0, Math.PI, 0); c.fill();
         c.fillStyle = '#2b2620'; c.fillRect(x + w / 2 - 8, y + h / 2 - 2, 16, 10); c.fillStyle = '#c4ae7b';
@@ -661,7 +663,7 @@ export class Renderer {
         const r = D.shelter; c.strokeStyle = 'rgba(200,200,220,.7)'; c.fillStyle = 'rgba(200,200,220,.08)'; c.setLineDash([3, 5]);
         c.beginPath(); c.roundRect(x - r, y - r, w + 2 * r, h + 2 * r, r); c.fill(); c.stroke(); c.setLineDash([]);
       }
-      if (b.rally) { c.strokeStyle = 'rgba(240,208,96,.7)'; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(x + w / 2, y + h / 2); c.lineTo(b.rally.x, b.rally.y); c.stroke(); c.setLineDash([]); natFlag(c, natOf(cs.st, bSide(b)), b.rally.x, b.rally.y - 14, .6); }
+      if (b.rally) { c.strokeStyle = 'rgba(240,208,96,.7)'; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(x + w / 2, y + h / 2); c.lineTo(b.rally.x, b.rally.y); c.stroke(); c.setLineDash([]); natFlag(c, natOf(cs.st, bOwn(b)), b.rally.x, b.rally.y - 14, .6); }
     }
     if (b.q.length) { const it = b.q[0]; hpBar(c, x + w / 2, y + h + 2, w - 12, it.p / CFG.U[it.k].time); }
   }

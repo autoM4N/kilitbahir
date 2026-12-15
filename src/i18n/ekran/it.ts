@@ -71,4 +71,6 @@ export default {
   'pl.Kilitbahir sırtı': 'Altura di Kilitbahir', 'pl.Kilitbahir yolu': 'Strada di Kilitbahir', 'pl.Kumkale (Anadolu)': 'Kumkale (Asia)', 'pl.Marmara’ya': 'verso il Marmara',
   'pl.Suvla Koyu': 'Baia di Suvla', 'pl.Tuzla Gölü': 'Lago salato',
   'pl.Suvla Koyu (A)': 'Baia di Suvla (A)', 'pl.Anzak Koyu': 'Anzac Cove', 'pl.Ertuğrul Koyu (V)': 'Baia di Ertuğrul (V)', 'pl.Teke Burnu (W)': 'Capo Teke (W)', 'pl.Morto Koyu (S)': 'Baia di Morto (S)',
+  // --- çok oyunculu: hesap, lobi, sıralama ---
+  'f.meydan.b': 'Due squadre, forze pari per ogni giocatore. Tieni l’altura centrale con i compagni; vince la squadra che abbatte tutti i quartier generali avversari.',
 } satisfies EkranDict;
