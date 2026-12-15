@@ -241,6 +241,26 @@ const TEMEL = {
   'rank.yarbay': 'Yarbay',
   'rank.albay': 'Albay',
   'rank.pasa': 'Paşa',
+  // --- profil ---
+  'prof.mine': 'Profilim',
+  'prof.since': 'Katılım: {date}',
+  'prof.next': 'Sonraki rütbe {rank}: {n} puan kaldı',
+  'prof.top': 'En yüksek rütbeye ulaştın.',
+  'prof.won': 'Galibiyet',
+  'prof.history': 'Son maçlar',
+  'prof.noGames': 'Henüz maç yok.',
+  'prof.date': 'Tarih',
+  'prof.fmt': 'Format',
+  'prof.result': 'Sonuç',
+  'prof.with': 'Takım arkadaşları',
+  'prof.vs': 'Rakipler',
+  'prof.win': 'Zafer',
+  'prof.loss': 'Yenilgi',
+  'prof.left': 'Bıraktı',
+  'prof.void': 'Sonuçsuz',
+  'prof.friendly': 'dostluk',
+  'prof.rename': 'Adını değiştir',
+  'prof.notFound': 'Bu oyuncu bulunamadı.',
 } as const;
 /** Bütün Türkçe metinler: arayüz (1. aşama) + ekranlar (2. aşama). */
 export const TR = { ...TEMEL, ...TR_EKRAN } as const;

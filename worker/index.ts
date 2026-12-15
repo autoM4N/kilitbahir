@@ -310,12 +310,26 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
   }
   const pm = p.match(/^\/api\/oyuncu\/([^/]+)$/);
   if (pm) {
-    const name = decodeURIComponent(pm[1]);
-    const u = await env.DB.prepare('SELECT id, name, mu, sigma, games, wins FROM users WHERE name = ?').bind(name).first<{ id: number; name: string; mu: number; sigma: number; games: number; wins: number }>();
+    let name: string; try { name = decodeURIComponent(pm[1]); } catch { return json({ error: 'yok' }, 404); }
+    if (!validName(name)) return json({ error: 'yok' }, 404);
+    const u = await env.DB.prepare('SELECT id, name, mu, sigma, games, wins, created FROM users WHERE name = ?').bind(name)
+      .first<{ id: number; name: string; mu: number; sigma: number; games: number; wins: number; created: number }>();
     if (!u) return json({ error: 'yok' }, 404);
-    const ms = await env.DB.prepare(`SELECT m.size, m.ranked, m.winner, m.ended, mp.team, mp.nat, mp.won, mp.left_game AS left, mp.pts_before AS before, mp.pts_after AS after
-      FROM match_players mp JOIN matches m ON m.id = mp.match_id WHERE mp.user_id = ? ORDER BY m.id DESC LIMIT 20`).bind(u.id).all();
-    return json({ ...pub(u), matches: ms.results });
+    const ms = await env.DB.prepare(`SELECT m.id, m.size, m.ranked, m.winner, m.ended, mp.team, mp.nat, mp.won, mp.left_game AS left, mp.pts_before AS before, mp.pts_after AS after
+      FROM match_players mp JOIN matches m ON m.id = mp.match_id WHERE mp.user_id = ? ORDER BY m.id DESC LIMIT 20`).bind(u.id)
+      .all<{ id: number; size: number; ranked: number; winner: number | null; ended: number; team: number; nat: string; won: number; left: number; before: number; after: number }>();
+    // aynı maçlardaki öteki oyuncular (takım arkadaşları ve rakipler); adını henüz seçmemiş hesap olmaz, yine de boş geçilir
+    const ids = ms.results.map(r => r.id), others = new Map<number, { name: string; team: number; left: boolean }[]>();
+    if (ids.length) {
+      const os = await env.DB.prepare(`SELECT mp.match_id AS mid, u.name, mp.team, mp.left_game AS left FROM match_players mp JOIN users u ON u.id = mp.user_id
+        WHERE mp.match_id IN (${ids.map(() => '?').join(',')}) AND mp.user_id != ? AND u.name IS NOT NULL`).bind(...ids, u.id)
+        .all<{ mid: number; name: string; team: number; left: number }>();
+      for (const o of os.results) { const a = others.get(o.mid) ?? []; a.push({ name: o.name, team: o.team, left: !!o.left }); others.set(o.mid, a); }
+    }
+    return json({
+      ...pub(u), since: u.created,
+      matches: ms.results.map(({ id, ...r }) => ({ ...r, ranked: !!r.ranked, won: !!r.won, left: !!r.left, others: others.get(id) ?? [] })),
+    });
   }
   const m = p.match(/^\/api\/oda\/([A-Z0-9]+)$/);
   if (m) {
@@ -325,7 +339,8 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
     if (!u || !u.name) return new Response('Giriş gerekli', { status: 401 });
     // kimlik odaya Worker’dan geçer; istemcinin yolladığı X-Kb-* başlıkları üzerine yazılır
     const h = new Headers(req.headers);
-    h.set('X-Kb-Uid', String(u.id)); h.set('X-Kb-Name', encodeURIComponent(u.name)); // başlık yalnızca Latin-1 taşır: ad kodlanır h.set('X-Kb-Mu', String(u.mu)); h.set('X-Kb-Sigma', String(u.sigma)); h.set('X-Kb-Games', String(u.games));
+    h.set('X-Kb-Uid', String(u.id)); h.set('X-Kb-Name', encodeURIComponent(u.name)); // başlık yalnızca Latin-1 taşır: ad kodlanır
+    h.set('X-Kb-Mu', String(u.mu)); h.set('X-Kb-Sigma', String(u.sigma)); h.set('X-Kb-Games', String(u.games));
     return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(new Request(req, { headers: h }));
   }
   return new Response('Bulunamadı', { status: 404 });

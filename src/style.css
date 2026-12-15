@@ -533,3 +533,11 @@ body.mob{overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-
 .act .nm{font-weight:inherit;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [dir=rtl] .act .hk{right:auto;left:4px}
 [dir=rtl] .act:has(.ico){padding-right:9px;padding-left:22px}
+.lobby h2 .rank{vertical-align:middle;font-size:.55em}
+.lobby table.prof td,.lobby table.prof th{font-size:.9em;vertical-align:middle}
+.lobby table.prof td.ppl{min-width:8em}
+.lobby table.prof tr.r-win th{color:var(--good)}
+.lobby table.prof tr.r-loss th,.lobby table.prof tr.r-left th{color:var(--red)}
+.lobby table.prof tr.r-void th{opacity:.6}
+.lobby table.prof .up{color:var(--good);font-weight:700}
+.lobby table.prof .down{color:var(--red);font-weight:700}

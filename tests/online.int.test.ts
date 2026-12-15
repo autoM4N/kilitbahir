@@ -47,6 +47,7 @@ describe.skipIf(!BASE)('çevrimiçi (gerçek sunucu)', () => {
     await A.until(m => m.t === 'lobby' && m.seats.length === 4);
     const L = A.last('lobby')!;
     expect(L.size).toBe(2); expect(L.seats.filter(s => s.team === 0)).toHaveLength(2);
+    expect(L.seats.every(s => s.pts === 1000 && s.games === 0)).toBe(true); // kimlik başlıkları odaya ulaştı
     // dolu takıma geçilemez; kurucu olmayan başlatamaz
     others[0].send({ t: 'go' }); await wait(300); expect(A.inbox.some(m => m.t === 'start')).toBe(false);
     // ülke: İtilaf takımındaki oyuncu seçer, Osmanlı’dakininki değişmez
@@ -85,8 +86,11 @@ describe.skipIf(!BASE)('çevrimiçi (gerçek sunucu)', () => {
     for (const d of res.deltas) expect(d.won ? d.after > d.before : d.after < d.before).toBe(true);
     const board = await (await fetch(`${BASE}/api/siralama`)).json() as { name: string; games: number }[];
     expect(board.filter(b => b.name.endsWith(tag))).toHaveLength(4);
-    const prof = await (await fetch(`${BASE}/api/oyuncu/a_${tag}`)).json() as { games: number; matches: unknown[] };
-    expect(prof.games).toBe(1); expect(prof.matches).toHaveLength(1);
+    const prof = await (await fetch(`${BASE}/api/oyuncu/a_${tag}`)).json() as { games: number; since: number; matches: { team: number; won: boolean; others: { name: string; team: number }[] }[] };
+    expect(prof.games).toBe(1); expect(prof.matches).toHaveLength(1); expect(prof.since).toBeGreaterThan(0);
+    const pm = prof.matches[0];
+    expect(pm.others).toHaveLength(3); expect(pm.others.filter(o => o.team === pm.team)).toHaveLength(1);
+    expect((await fetch(`${BASE}/api/oyuncu/${encodeURIComponent('yok yok')}`)).status).toBe(404);
     for (const X of all) X.ws.close();
   }, 30000);
 });

@@ -4,9 +4,9 @@ import { CFG, createGame, teamOf, type CommandBody, type GameState, type Nation,
 import { NATION_NAME, NATION_SHORT, natFlag } from './nations';
 import { LockstepClient } from '../net/lockstep';
 import { CODE_ABC, CODE_LEN, MAX_TEAM, NATIONS, PROTO_V, allied, isCode, isNation, type PlayerInfo, type RankDelta, type Seat, type ServerMsg } from '../net/protocol';
-import { NAME_RE, PLACEMENT, rankOf, validName } from '../net/rank';
+import { NAME_RE, PLACEMENT, RANKS, rankOf, validName } from '../net/rank';
 import { esc } from './state';
-import { t, type Key } from '../i18n';
+import { locale, t, type Key } from '../i18n';
 
 export interface OnlineEvents {
   /** Maç başladı: oyun kuruldu. me: bu ekrandaki oyuncunun numarası. */
@@ -18,6 +18,9 @@ export interface OnlineEvents {
 }
 
 interface Me { id: number; name: string | null; pts: number; games: number; wins: number }
+/** Profil sayfasındaki bir maç (sunucunun /api/oyuncu/:ad cevabı). */
+interface ProfMatch { size: number; ranked: boolean; winner: number | null; ended: number; team: number; nat: string; won: boolean; left: boolean; before: number; after: number; others: { name: string; team: number; left: boolean }[] }
+interface Profile { name: string; pts: number; games: number; wins: number; since: number; matches: ProfMatch[] }
 
 /** Sekmenin sürmekte olan maçı: sayfa yenilenince aynı odaya dönmek için (kimlik hesaptan gelir). */
 const KEY = 'canakkale1915-oda';
@@ -80,6 +83,8 @@ export class Online {
   private seats: Extract<ServerMsg, { t: 'lobby' }> | null = null;
   private pl: PlayerInfo[] = [];
   private ranked = true;
+  /** Profilden “Geri” denince dönülecek sayfa. */
+  private from: 'home' | 'board' = 'home';
   constructor(private on: OnlineEvents) {
     this.box = new Box((a, el) => this.click(a, el), id => { if (id === 'ocode') this.click('join', document.getElementById(id)!); else if (id === 'oname') this.click('name', document.getElementById(id)!); });
   }
@@ -112,10 +117,11 @@ export class Online {
   }
 
   private askName(err = '') {
-    this.box.show(`<h2>${t('acc.nameTitle')}</h2><p>${t('acc.nameIntro')}</p>
-      <div class="lrow"><input id="oname" maxlength="16" autocomplete="nickname" spellcheck="false" aria-label="${t('acc.nameTitle')}" pattern="${esc(NAME_RE.source)}" autofocus><button class="act main" data-on="name">${t('acc.save')}</button></div>
+    const cur = this.user?.name ?? '';
+    this.box.show(`<h2>${t(cur ? 'prof.rename' : 'acc.nameTitle')}</h2><p>${t('acc.nameIntro')}</p>
+      <div class="lrow"><input id="oname" maxlength="16" autocomplete="nickname" spellcheck="false" aria-label="${t('acc.nameTitle')}" pattern="${esc(NAME_RE.source)}" value="${esc(cur)}" autofocus><button class="act main" data-on="name">${t('acc.save')}</button></div>
       <p class="lerr" id="oerr">${esc(err)}</p><p class="small">${t('acc.nameRule')}</p>
-      <div class="lrow"><button class="act alt" data-on="quit">${t('on.mainMenu')}</button></div>`);
+      <div class="lrow">${cur ? `<button class="act alt" data-on="prof" data-name="${esc(cur)}">${t('on.cancel')}</button>` : `<button class="act alt" data-on="quit">${t('on.mainMenu')}</button>`}</div>`);
   }
 
   /** Çevrimiçi ana sayfası: hesap, oda kur, koda katıl, sıralama. */
@@ -123,14 +129,14 @@ export class Online {
     const u = this.user!;
     const fmt = [1, 2, 3, 4].filter(k => k <= MAX_TEAM).map(k => `<button class="act fmt${k === 1 ? ' main' : ''}" data-on="create" data-size="${k}">${k}v${k}<span>${t(k === 1 ? 'on.fmt1' : 'on.fmtN', { n: k * 2 })}</span></button>`).join('');
     this.box.show(`<h2>${t('on.title')}</h2>
-      <p class="who">${t('acc.signedIn', { name: `<b>${esc(u.name!)}</b>` })} ${rankBadge(u.pts, u.games)} <button class="link" data-on="logout">${t('acc.logout')}</button></p>
+      <p class="who">${t('acc.signedIn', { name: `<b>${esc(u.name!)}</b>` })} ${rankBadge(u.pts, u.games)} <button class="link" data-on="prof" data-name="${esc(u.name!)}">${t('prof.mine')}</button> <button class="link" data-on="logout">${t('acc.logout')}</button></p>
       <p>${t('on.intro')}</p>
       <h3>${t('on.create')}</h3><div class="lrow fmts">${fmt}</div>
       <label class="lrow chk"><input type="checkbox" id="oranked" checked> ${t('on.ranked')}</label>
       <h3>${t('on.join')}</h3>
       <div class="lrow"><input id="ocode" maxlength="${CODE_LEN}" placeholder="${t('on.code')}" autocomplete="off" spellcheck="false" aria-label="${t('on.codeAria')}" dir="ltr"><button class="act" data-on="join">${t('on.join')}</button></div>
       <p class="lerr" id="oerr"></p>
-      <div class="lrow"><button class="act" data-on="board">${t('lb.title')}</button><button class="act alt" data-on="quit">${t('on.mainMenu')}</button></div>`);
+      <div class="lrow"><button class="act" data-on="prof" data-name="${esc(u.name!)}">${t('prof.mine')}</button><button class="act" data-on="board">${t('lb.title')}</button><button class="act alt" data-on="quit">${t('on.mainMenu')}</button></div>`);
   }
 
   private async board() {
@@ -138,10 +144,41 @@ export class Online {
     let rows: { name: string; pts: number; games: number; wins: number }[] = [];
     try { const r = await fetch('/api/siralama'); if (r.ok) rows = await r.json(); } catch { /* boş kalır */ }
     const me = this.user?.name;
-    const body = rows.map((r, i) => `<tr class="${r.name === me ? 'me' : ''}"><td>${i + 1}</td><th>${esc(r.name)}</th><td>${rankBadge(r.pts, r.games)}</td><td>${r.games}</td><td>${r.games ? Math.round(r.wins / r.games * 100) : 0}%</td></tr>`).join('');
+    const body = rows.map((r, i) => `<tr class="${r.name === me ? 'me' : ''}"><td>${i + 1}</td><th><button class="link" data-on="prof" data-name="${esc(r.name)}">${esc(r.name)}</button></th><td>${rankBadge(r.pts, r.games)}</td><td>${r.games}</td><td>${r.games ? Math.round(r.wins / r.games * 100) : 0}%</td></tr>`).join('');
     this.box.show(`<h2>${t('lb.title')}</h2><p class="small">${t('lb.intro', { n: PLACEMENT })}</p>
       ${rows.length ? `<div class="lbwrap"><table class="lb"><tr><td>#</td><th>${t('lb.player')}</th><td>${t('lb.rank')}</td><td>${t('lb.games')}</td><td>${t('lb.winRate')}</td></tr>${body}</table></div>` : `<p>${t('lb.empty')}</p>`}
       <div class="lrow"><button class="act alt" data-on="home">${t('on.back')}</button></div>`);
+  }
+
+  /** Oyuncu profili: rütbe, sonraki rütbeye kalan puan, istatistikler ve son 20 maç. Kendi profilinde ad değiştirme ve çıkış. */
+  private async profile(name: string) {
+    this.box.show(`<h2>${esc(name)}</h2><p>${t('on.connecting')}</p>`);
+    let P: Profile | null = null;
+    try { const r = await fetch(`/api/oyuncu/${encodeURIComponent(name)}`); if (r.ok) P = await r.json() as Profile; } catch { /* aşağıda */ }
+    const back = `<button class="act alt" data-on="${this.from}">${t('on.back')}</button>`;
+    if (!P) { this.box.show(`<h2>${esc(name)}</h2><p>${t('prof.notFound')}</p><div class="lrow">${back}</div>`); return; }
+    const mine = P.name === this.user?.name, day = (s: number) => new Intl.DateTimeFormat(locale(), { dateStyle: 'medium' }).format(s * 1000);
+    if (mine && this.user) Object.assign(this.user, { pts: P.pts, games: P.games, wins: P.wins });
+    // sonraki rütbe
+    let next: string;
+    if (P.games < PLACEMENT) next = t('rk.placement', { n: PLACEMENT - P.games });
+    else { const nx = RANKS.find(([, min]) => min > P!.pts); next = nx ? t('prof.next', { rank: t(`rank.${nx[0]}` as Key), n: nx[1] - P.pts }) : t('prof.top'); }
+    const who = (o: { name: string; left: boolean }) => `<button class="link" data-on="prof" data-name="${esc(o.name)}">${esc(o.name)}</button>${o.left ? ` <span class="small">${t('out.left')}</span>` : ''}`;
+    const rows = P.matches.map(m => {
+      const res = m.left ? 'left' : m.winner === null ? 'void' : m.won ? 'win' : 'loss', d = m.after - m.before;
+      const pts = !m.ranked ? `<span class="small">${t('prof.friendly')}</span>` : `<span class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : ''}${d}</span>`;
+      const mates = m.others.filter(o => o.team === m.team), foes = m.others.filter(o => o.team !== m.team);
+      return `<tr class="r-${res}"><td>${day(m.ended)}</td><td dir="ltr">${m.size}v${m.size}</td><td>${isNation(m.nat) ? flagImgTag(m.nat, 22) : ''}</td><th>${t(`prof.${res}` as Key)}</th><td>${pts}</td>
+        <td class="ppl">${mates.map(who).join(', ') || '–'}</td><td class="ppl">${foes.map(who).join(', ') || '–'}</td></tr>`;
+    }).join('');
+    const rate = P.games ? Math.round(P.wins / P.games * 100) : 0;
+    this.box.show(`<h2>${esc(P.name)} ${rankBadge(P.pts, P.games)}</h2>
+      <p class="small">${t('prof.since', { date: day(P.since) })}</p>
+      <p>${next}</p>
+      <table class="dstat"><tr><th>${t('lb.games')}</th><td>${P.games}</td></tr><tr><th>${t('prof.won')}</th><td>${P.wins}</td></tr><tr><th>${t('lb.winRate')}</th><td>${rate}%</td></tr></table>
+      <h3>${t('prof.history')}</h3>
+      ${rows ? `<div class="lbwrap"><table class="lb prof"><tr><td>${t('prof.date')}</td><td>${t('prof.fmt')}</td><td></td><th>${t('prof.result')}</th><td>${t('out.title')}</td><td>${t('prof.with')}</td><td>${t('prof.vs')}</td></tr>${rows}</table></div>` : `<p>${t('prof.noGames')}</p>`}
+      <div class="lrow">${mine ? `<button class="act" data-on="rename">${t('prof.rename')}</button><button class="act alt" data-on="logout">${t('acc.logout')}</button>` : ''}${back}</div>`);
   }
 
   private async click(a: string, el: HTMLElement) {
@@ -151,11 +188,14 @@ export class Online {
       if (!validName(v)) { err.textContent = t('acc.nameBad'); return; }
       const r = await fetch('/api/me/name', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: v }) }).catch(() => null);
       if (!r || !r.ok) { err.textContent = t(r?.status === 409 ? 'acc.nameTaken' : 'acc.nameBad'); return; }
+      if (this.user?.name) { this.user.name = v; this.from = 'home'; this.profile(v); return; } // ad değişti: profile dön
       this.open(); return;
     }
     if (a === 'logout') { await fetch('/api/auth/logout', { method: 'POST' }).catch(() => null); this.user = null; this.login(); return; }
-    if (a === 'board') { this.board(); return; }
-    if (a === 'home') { this.home(); return; }
+    if (a === 'board') { this.from = 'board'; this.board(); return; }
+    if (a === 'home') { this.from = 'home'; this.home(); return; }
+    if (a === 'prof') { const n = el.dataset.name; if (n) this.profile(n); return; }
+    if (a === 'rename') { this.askName(); return; }
     if (a === 'create') {
       const ranked = (document.getElementById('oranked') as HTMLInputElement | null)?.checked ?? true;
       this.make = { size: Number(el.dataset.size) || 1, ranked }; this.connect(newCode()); return;
