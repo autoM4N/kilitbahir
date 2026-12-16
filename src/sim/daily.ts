@@ -7,10 +7,11 @@ import { LETTERS } from './letters';
 import { rnd } from './rng';
 import { bRect, hq, hungry, log, logM, logPM, players, rdist, resOf, teamHq, uOwn } from './world';
 import { M } from './msg';
+import { inAura } from './hero';
 import type { Building, GameState, Pid, Side, Unit } from './types';
 
 /** Oyuncu askeri (yapay zekânın inf/elite birimleri sayılmaz). Tarafı u.side. */
-const SOLDIER = (u: Unit) => u.k === 'piyade' || u.k === 'mg' || u.k === 'sipahi';
+const SOLDIER = (u: Unit) => u.k === 'piyade' || u.k === 'mg' || u.k === 'sipahi' || u.k === 'bombaci' || u.k === 'keskin' || u.k === 'komutan';
 
 /** Günün ne kadarı geçti: 0 (şafak) … 1 (gece yarısı sonu). */
 export const dayFrac = (st: GameState) => (st.t % CFG.DAY) / CFG.DAY;
@@ -98,6 +99,7 @@ export function tickMorale(st: GameState) {
     if (H && rdist(u.x, u.y, H) < 160) target += 15;     // karargâh yakını
     if (heal.some(b => (b.side ?? 0) === u.side && rdist(u.x, u.y, bRect(b)) < 120)) target += 10;
     if (hungry(st, uOwn(u))) target -= 30;
+    if (inAura(st, u)) target += CFG.HERO.auraMor;      // kahramanın yanında
     if (st.cover[Math.floor(u.y / TS) * st.map.w + Math.floor(u.x / TS)] === u.side + 1) target += 8; // kendi siperinde
     target = Math.max(5, Math.min(100, target));
     u.mor += (target - u.mor) * .06;

@@ -1,4 +1,4 @@
-import type { Nation, Side, Unit, UnitKind } from '../../sim';
+import type { HeroId, Nation, Side, Unit, UnitKind } from '../../sim';
 import { sprites } from './sprites';
 
 /**
@@ -33,6 +33,10 @@ const LOOK: Record<UnitKind, Look> = {
   sipahi: { coat: '#6a6640', legs: '#4f4a2e', skin: '#d6b089', hat: 'kalpak', hatCol: '#2a2420', band: '#a3242a' },
   inf: { coat: '#4f5f73', legs: '#3d4a5a', skin: '#e3be96', hat: 'brodie', hatCol: '#3b4654' },
   elite: { coat: '#36424f', legs: '#2b3440', skin: '#e3be96', hat: 'slouch', hatCol: '#4a3d2b', band: '#b23a2a' },
+  bombaci: { coat: '#7a6f45', legs: '#5a5435', skin: '#d6b089', hat: 'kabalak', hatCol: '#857a4d', band: '#4a3a22' }, // bomba çantası kayışı
+  keskin: { coat: '#5e6a3c', legs: '#4c5232', skin: '#d6b089', hat: 'kabalak', hatCol: '#6a7440' },                    // dal ve yaprakla gizlenmiş
+  komutan: { coat: '#6e6a4a', legs: '#3e3a2a', skin: '#d6b089', hat: 'kalpak', hatCol: '#2a2420', band: '#c9a24a' },  // subay: kalpak, altın apolet
+  oto: { coat: '#5c6650', legs: '#3a3f34', skin: '#e3be96', hat: 'brodie', hatCol: '#3b4654' },                        // araç; yalnızca yedek
 };
 
 /**
@@ -66,9 +70,13 @@ const ALLY: Record<Exclude<Nation, 'tr'>, Partial<Record<UnitKind, Look>>> = {
 export class ProceduralSkin implements UnitSkin {
   /** Tarafın ülkesi (düello). Hikâyede herkes Osmanlı; düşman türleri (inf, elite) kendi görünümünü korur. */
   nat: (own: number) => Nation = () => 'tr';
+  /** Cephenin kahramanı (komutanın görünümü buna göre). */
+  hero: () => HeroId | undefined = () => undefined;
   /** own: sahibi oyuncu (çok oyunculuda her oyuncunun ülkesi ayrı); yoksa taraf. */
   private look(k: UnitKind, side: Side, own: number = side): Look {
     const n = this.nat(own);
+    if (n !== 'tr' && (k === 'bombaci' || k === 'keskin')) { const p = ALLY[n].piyade!; return k === 'keskin' ? { ...p, coat: '#4f5a3a' } : { ...p, band: '#4a3a22' }; } // düelloda İtilaf bombacısı ve nişancısı
+    if (k === 'komutan' && this.hero() === 'yahya') return { ...LOOK.komutan, hat: 'kabalak', hatCol: '#8b8053', band: '#a3242a' }; // çavuş: kabalak, kırmızı şerit
     return (n !== 'tr' && ALLY[n][k]) || LOOK[k];
   }
   draw(c: CanvasRenderingContext2D, u: Unit, a: AnimInfo) {
@@ -76,6 +84,7 @@ export class ProceduralSkin implements UnitSkin {
     if (u.k === 'sipahi') return this.sipahi(c, u, a);
     if (u.k === 'kagni') return this.kagni(c, u, a);
     if (u.k === 'nusret') return this.nusret(c, u, a);
+    if (u.k === 'oto') return this.oto(c, u, a);
     const L = this.look(u.k, u.side, u.own ?? u.side), f = u.face, an = animName(u, a), x = u.x;
     const bob = an === 'walk' || an === 'carry' ? -Math.abs(Math.sin(a.phase)) * 1.6 : Math.sin(a.now / 520 + u.id) * .35;
     const y = u.y + bob;
@@ -111,12 +120,18 @@ export class ProceduralSkin implements UnitSkin {
         const asw = an === 'walk' || an === 'carry' ? Math.sin(a.phase) * 3 : 0;
         c.beginPath(); c.moveTo(sh.x, sh.y); c.lineTo(sh.x + asw * f, sh.y + 6); c.stroke();
       }
+    } else if (u.k === 'bombaci') { // el bombası: atışta kol baştan geriye savrulur; yürürken elde bomba
+      const p = an === 'fire' ? Math.min(1, a.actAge / 260) : 0, ang = an === 'fire' ? -2.6 + p * 2.4 : .9;
+      const hx = sh.x + Math.cos(ang) * 6 * f, hy = sh.y + Math.sin(ang) * 6;
+      c.beginPath(); c.moveTo(sh.x, sh.y); c.lineTo(hx, hy); c.stroke();
+      if (an !== 'fire' || p < .4) { c.fillStyle = '#2f3328'; c.beginPath(); c.arc(hx, hy, 1.8, 0, 7); c.fill(); }
+      c.fillStyle = '#3a3324'; c.beginPath(); c.arc(x - 2.6 * f, y + 1.5, 1.6, 0, 7); c.arc(x - .6 * f, y + 2, 1.6, 0, 7); c.fill(); // kemerdeki bombalar
     } else {
       if (an === 'fire') {
-        const rec = a.actAge < 90 ? -2 : 0;
+        const rec = a.actAge < 90 ? -2 : 0, L2 = u.k === 'keskin' ? 4 : 0; // nişancı tüfeği daha uzun
         c.beginPath(); c.moveTo(sh.x - 2 * f, sh.y + 1); c.lineTo(sh.x + (5 + rec) * f, sh.y - .5); c.stroke();
-        c.strokeStyle = '#3b2a1a'; c.lineWidth = 1.7; c.beginPath(); c.moveTo(x + (rec - 2) * f, y - 4); c.lineTo(x + (13 + rec) * f, y - 4.5); c.stroke();
-        if (a.actAge < 70) { c.fillStyle = 'rgba(255,226,130,.95)'; c.beginPath(); c.arc(x + (15 + rec) * f, y - 4.6, 2.6, 0, 7); c.fill(); }
+        c.strokeStyle = '#3b2a1a'; c.lineWidth = 1.7; c.beginPath(); c.moveTo(x + (rec - 2) * f, y - 4); c.lineTo(x + (13 + rec + L2) * f, y - 4.5); c.stroke();
+        if (a.actAge < 70) { c.fillStyle = 'rgba(255,226,130,.95)'; c.beginPath(); c.arc(x + (15 + rec + L2) * f, y - 4.6, 2.6, 0, 7); c.fill(); }
       } else {
         const asw = an === 'walk' ? Math.sin(a.phase) * 2.5 : 0;
         c.beginPath(); c.moveTo(sh.x, sh.y); c.lineTo(sh.x + (2 + asw) * f, sh.y + 5); c.stroke();
@@ -132,6 +147,23 @@ export class ProceduralSkin implements UnitSkin {
     else if (L.hat === 'kalpak') { c.fillRect(x - 3.4 + .4 * f, y - 14, 7.6, 4.5); }
     else if (L.hat === 'kepi') { c.moveTo(x - 2.8, y - 10); c.lineTo(x - 2.2, y - 14.2); c.lineTo(x + 2.6, y - 13.4); c.lineTo(x + 3, y - 10); c.fill(); c.fillStyle = '#2a2a2a'; c.fillRect(x + (f > 0 ? 1.6 : -5.2), y - 10.4, 3.6, 1.3); } // Fransız kepi: siperlik öne
     else { c.ellipse(x, y - 10.4, 6.4, 1.6, -.15 * f, 0, 7); c.fill(); c.beginPath(); c.ellipse(x, y - 11.2, 3.3, 2.6, 0, Math.PI, 0); c.fill(); }
+    if (u.k === 'keskin') { c.fillStyle = '#4e6a2e'; for (const [dx, dy] of [[-3, -12], [0, -14], [3, -12.5], [-1, -3], [2, 0]]) { c.beginPath(); c.arc(x + dx * f, y + dy, 1.5, 0, 7); c.fill(); } } // başlıkta ve sırtta yaprak
+    if (u.k === 'komutan') { // apoletler ve dürbün
+      c.fillStyle = '#d8b24a'; c.fillRect(x - 4.2, y - 5.4, 2.4, 1.3); c.fillRect(x + 1.8, y - 5.4, 2.4, 1.3);
+      c.fillStyle = '#1e1e1e'; c.fillRect(x - 1.6 * f - 1, y - 2.6, 2.4, 1.8);
+    }
+  }
+  /** İtilaf zırhlı otomobili: kutu gövde, dört tekerlek, döner kulede makineli. */
+  private oto(c: CanvasRenderingContext2D, u: Unit, a: AnimInfo) {
+    const f = u.face, x = u.x, y = u.y + (a.moving ? Math.sin(a.phase * 2) * .4 : 0);
+    c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(x, u.y + 8, 15, 3.6, 0, 0, 7); c.fill();
+    c.fillStyle = '#20221e'; for (const dx of [-9, 8]) { c.beginPath(); c.arc(x + dx * f, y + 5, 3.4, 0, 7); c.fill(); } // tekerlekler
+    c.fillStyle = '#5c6650'; c.beginPath(); c.roundRect(x - 13, y - 5, 26, 10, 2); c.fill();                          // gövde
+    c.fillStyle = '#4a5240'; c.beginPath(); c.moveTo(x + 13 * f, y - 5); c.lineTo(x + 18 * f, y - 1); c.lineTo(x + 18 * f, y + 4); c.lineTo(x + 13 * f, y + 5); c.fill(); // motor kaputu
+    c.fillStyle = '#4f5845'; c.beginPath(); c.arc(x - 2 * f, y - 6, 5.2, Math.PI, 0); c.fill();                    // kule
+    c.strokeStyle = '#2a2a26'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(x - 2 * f, y - 8); c.lineTo(x + 9 * f, y - 8.6); c.stroke(); // makineli
+    c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 1; c.strokeRect(x - 13, y - 5, 26, 10);
+    if (u.act === 'fire' && a.actAge < 70) { c.fillStyle = 'rgba(255,226,130,.95)'; c.beginPath(); c.arc(x + 11 * f, y - 8.7, 2.4, 0, 7); c.fill(); }
   }
   /** Makineli tüfek ekibi. Kurulu/taşınıyor kararı tick bazlı hareketten ve son atıştan verilir: titreme yok. */
   private mg(c: CanvasRenderingContext2D, u: Unit, a: AnimInfo) {
@@ -227,6 +259,7 @@ export class ProceduralSkin implements UnitSkin {
   drawCorpse(c: CanvasRenderingContext2D, x: number, y: number, k: UnitKind, side: 0 | 1, age: number, own: number = side) {
     const L = this.look(k, side, own), al = Math.max(0, 1 - age / 4000), fall = Math.min(1, age / 220);
     if (al <= 0) return;
+    if (k === 'oto') { c.save(); c.globalAlpha = al; c.fillStyle = '#2e2c28'; c.beginPath(); c.roundRect(x - 13, y - 4, 26, 10, 2); c.fill(); c.fillStyle = `rgba(90,90,90,${.5 * al})`; c.beginPath(); c.arc(x - 3, y - 10 - age / 300, 6 + age / 600, 0, 7); c.fill(); c.restore(); return; } // yanmış araç, tüten duman
     if (k === 'kagni') { c.save(); c.globalAlpha = al * .8; c.fillStyle = '#4a3420'; c.fillRect(x - 12, y + 2, 20, 5); c.beginPath(); c.arc(x + 9, y + 6, 4, 0, 7); c.fill(); c.restore(); return; }
     if (k === 'sipahi') { c.save(); c.globalAlpha = al * .9; c.fillStyle = '#6b4226'; c.beginPath(); c.ellipse(x, y + 5, 11, 4.5, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(x + 12, y + 7, 4, 2.4, .3, 0, 7); c.fill(); c.restore(); }
     c.save(); c.globalAlpha = al * .9; c.translate(x, y + 6); c.rotate(fall * (side ? 1.45 : -1.45));

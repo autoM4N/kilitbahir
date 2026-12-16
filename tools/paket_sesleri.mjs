@@ -44,9 +44,12 @@ const MAP = {
   armour: 'Armour_Hits/bullet_on_armour_01.ogg',      // gemiye isabette zırh sacı
   pistol: 'Pistols/pistol_near_01.ogg',               // karargâhı savunan subaylar
   plane: 'Aircraft/aircraft_flyby_01.ogg',            // kara cephelerinde arada bir geçen İtilaf keşif uçağı (1915'ten itibaren)
+  sniper: 'Rifles/anti_tank_rifle_near_01.ogg',       // keskin nişancının ağır tüfeği
+  airmg: 'Aircraft/aircraft_mg_near_01.ogg',          // gözcü uçağı geçerken makineli tüfeklerimizin uçağa ateşi
+  flak: 'Explosions/flak_burst_near_01.ogg',          // gözcü uçağı vuruldu
+  engine: 'Vehicles/tank_engine_loop_01.ogg',         // zırhlı otomobil karaya çıktı
 };
-// Henüz kullanılmayanlar (yeni birlikler için): anti_tank_rifle (keskin nişancı), trench_mortar (havan),
-// aircraft_mg/flak_burst (gözcü uçağı), tank_engine/tank_tracks (zırhlı otomobil).
+// Henüz kullanılmayanlar: trench_mortar (havan), tank_tracks (zırhlı otomobil tekerlekli; paletli tank 1915'te yok).
 // Kullanılmayacaklar: smg_burst (1915'te makineli tabanca yok), flamethrower (Çanakkale'de alev silahı kullanılmadı).
 for (const [ad, f] of Object.entries(MAP)) {
   const src = join(SRC, f); if (!existsSync(src)) { console.error('yok:', src); process.exitCode = 1; continue; }

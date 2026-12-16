@@ -1,10 +1,14 @@
 // Oyundaki adların çevirisi: birim, bina, kaynak, cephe. Simülasyondaki Türkçe adlar (config.ts, fronts.ts) yedek olarak kalır.
-import { CFG, FRONTS, M, type BuildingKind, type FrontId, type LogEntry, type MsgId, type NodeKind, type ResKind, type UnitKind } from '../sim';
+import { CFG, FRONTS, M, type BuildingKind, type FrontId, type HeroId, type LogEntry, type MsgId, type NodeKind, type ResKind, type UnitKind } from '../sim';
 import { locale, sx, t, tk } from '../i18n';
 
 const U = CFG.U as Record<string, { name: string; desc?: string }>, E = CFG.E as Record<string, { name: string }>;
 export const uName = (k: UnitKind) => tk('u.' + k, U[k]?.name ?? E[k]?.name ?? k);
 export const uDesc = (k: UnitKind) => tk('u.' + k + '.d', U[k]?.desc ?? '');
+/** Kahramanın adı ve emri (komutan birimi bunlarla gösterilir). */
+export const heroName = (h: HeroId) => t(`hero.${h}` as const);
+export const heroAb = (h: HeroId) => t(`hero.${h}.ab` as const);
+export const heroAbT = (h: HeroId) => t(`hero.${h}.abT` as const, { s: Math.round(CFG.HERO.dur * CFG.TICK_MS / 1000), d: CFG.HERO.cd });
 export const bName = (k: BuildingKind) => tk('b.' + k, CFG.B[k].name);
 /** Komut düğmelerindeki kısa ad. */
 export const bShort = (k: BuildingKind) => tk('bs.' + k, bName(k));

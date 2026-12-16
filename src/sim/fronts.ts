@@ -51,6 +51,10 @@ export interface FrontDef {
   naval?: { passLimit: number; forts: [number, number][]; nusret: [number, number] };
   /** PvP haritası: iki takım, senaryo yok. Orman, erzak ve yerleşim yerleri taraf 0 için yazılır, taraf 1’e (180° döndürülerek) aynalanır. */
   pvp?: boolean;
+  /** Cephenin kahramanı (karargâhta eğitilir; hikâye modunda). */
+  hero?: import('./types').HeroId;
+  /** Bu günden sonra büyük dalgalarda İtilaf zırhlı otomobili de çıkar. */
+  carsFrom?: number;
   /** PvP: taraf 0’ın yerleşim yerleri (karargâh, çadır, iskele). Taraf 1’inkiler aynalanır. */
   slots?: PvpSlot[];
   /** PvP: takım büyüklüğüne göre kullanılan yerleşim yerleri (slots dizinleri). Takımın i’nci oyuncusu i’nci yere yerleşir. */
@@ -63,7 +67,7 @@ const W = 64, H = 44; // tasarım ızgarası; oyunda LAND_W × LAND_H’e ölçe
 // 18 Mart (bogaz) aşağıda ayrıca tanımlanır.
 const LAND_FRONTS: Omit<Record<FrontId, FrontDef>, 'bogaz' | 'duello' | 'meydan'> = {
   anafartalar: {
-    id: 'anafartalar', name: 'Anafartalar', sub: 'Suvla Koyu · Ağustos 1915',
+    id: 'anafartalar', name: 'Anafartalar', sub: 'Suvla Koyu · Ağustos 1915', hero: 'kemal',
     blurb: 'İngilizler Suvla Koyu’na yeni bir ordu çıkaracak. Kuzeyde kuvvetin az, hazırlık süren kısa. Kireçtepe ve Anafartalar sırtlarını tut.',
     start: [1915, 7, 1], landingDay: 36, endDay: 172, w: W, h: H,
     land: [[9, 0], [57, 0], [56, 12], [55, 24], [56, 34], [55, 44], [9, 44], [10, 36], [9, 28], [13, 27], [17, 24], [18, 20], [17, 16], [13, 13], [8, 11], [8, 6]],
@@ -104,7 +108,7 @@ const LAND_FRONTS: Omit<Record<FrontId, FrontDef>, 'bogaz' | 'duello' | 'meydan'
     epilogue: '6–7 Ağustos 1915’te Suvla’ya çıkan İngiliz kuvvetleri Anafartalar sırtlarına ulaşamadı. 9–10 Ağustos’taki Türk karşı taarruzları ve 21 Ağustos’taki son İngiliz taarruzunun başarısızlığıyla cephe kilitlendi. İtilaf kuvvetleri 19–20 Aralık gecesi Suvla’yı tahliye etti.',
   },
   ariburnu: {
-    id: 'ariburnu', name: 'Arıburnu', sub: 'Anzak Koyu · Nisan–Aralık 1915',
+    id: 'ariburnu', name: 'Arıburnu', sub: 'Anzak Koyu · Nisan–Aralık 1915', hero: 'kemal',
     blurb: 'Avustralya ve Yeni Zelanda kolordusu Arıburnu’na çıkacak. Conkbayırı ve Kocaçimen sırtlarını kaybedersen Boğaz’a giden yol açılır.',
     start: [1915, 3, 18], landingDay: 38, endDay: 277, w: W, h: H,
     land: [[9, 0], [57, 0], [56, 10], [56, 20], [55, 28], [54, 36], [52, 44], [11, 44], [10, 38], [9, 34], [10, 30], [8, 26], [8, 22], [10, 20], [10, 18], [8, 17], [6, 15], [7, 13], [8, 10], [9, 6]],
@@ -151,7 +155,7 @@ const LAND_FRONTS: Omit<Record<FrontId, FrontDef>, 'bogaz' | 'duello' | 'meydan'
     epilogue: '25 Nisan 1915’te Arıburnu’na çıkan Anzak birlikleri Conkbayırı ve Kocaçimen sırtlarına hâkim olamadı. Ağustos taarruzunda ele geçirilen Conkbayırı 10 Ağustos’ta geri alındı. Anzaklar 19–20 Aralık gecesi sessizce tahliye edildi.',
   },
   seddulbahir: {
-    id: 'seddulbahir', name: 'Seddülbahir', sub: 'Yarımadanın ucu · Nisan 1915–Ocak 1916',
+    id: 'seddulbahir', name: 'Seddülbahir', sub: 'Yarımadanın ucu · Nisan 1915–Ocak 1916', hero: 'yahya', carsFrom: 78, // 4 Haziran, III. Kirte: zırhlı otomobiller
     blurb: 'İngiliz ve Fransızlar yarımadanın güney ucundaki koylara aynı sabah çıkacak. Alçıtepe düşerse Kilitbahir tabyaları tehlikeye girer.',
     start: [1915, 3, 18], landingDay: 38, endDay: 297, w: W, h: H,
     land: [[8, 0], [58, 0], [56, 10], [52, 18], [47, 25], [42, 30], [37, 33], [34, 35], [30, 37], [24, 37], [18, 35], [14, 30], [12, 24], [10, 16], [9, 8]],
@@ -198,7 +202,7 @@ const LAND_FRONTS: Omit<Record<FrontId, FrontDef>, 'bogaz' | 'duello' | 'meydan'
   },
 };
 const BOGAZ_BASE: FrontDef = {
-  id: 'bogaz', name: 'Boğaz', sub: '18 Mart deniz savaşı · Şubat–Mart 1915',
+  id: 'bogaz', name: 'Boğaz', sub: '18 Mart deniz savaşı · Şubat–Mart 1915', hero: 'cevat',
   blurb: 'İtilaf donanması Boğaz’ı zorlayacak. Kıyıya tabya ve ışıldak kur, Nusret ile geceleri mayın dök. Tek bir zırhlı bile dar boğazı geçerse İstanbul yolu açılır.',
   // Yatay şematik harita: solda Adalar Denizi (giriş), sağda Marmara. Üstte Gelibolu yakası (oynanabilir),
   // altta Anadolu yakası. Kanal girişte geniş, Kilitbahir–Çanakkale arasında (x 52–55) daralır; Erenköy Koyu

@@ -1,6 +1,6 @@
 import { CFG, FRONTS, M, buildableFor, RES_NAME, TS, actor, bById, bSide, hungry, mineB, mineU, resOf, canPay, damaged, isNight, rainAt, reachable, repairLeft, nById, popCap, popUsed, type BuildingKind, type NodeKind, type OurUnitKind, type ResKind, type Unit } from '../../sim';
 import { dateOf, esc, rumiOf, type ClientState } from '../state';
-import { bDesc, bName, bShort, fName, logText, nDesc, nName, rName, sx, t, uDesc, uName } from '../names';
+import { bDesc, bName, bShort, fName, heroAb, heroAbT, heroName, logText, nDesc, nName, rName, sx, t, uDesc, uName } from '../names';
 import type { OurUnitDef } from '../../sim/config';
 import { icon } from './icons';
 import { audio } from '../audio';
@@ -8,6 +8,8 @@ import { audio } from '../audio';
 /** Kendi sesi olmayan uyarı telgrafları gelince sahra telefonu çalar (açlık, tamir durdu, topçunun cephanesi bitti). */
 const PHONE_MSG = new Set(['ac', 'tamirDurdu', 'topcuCephane']);
 import { kuleLv, kuleNext, kuleSight, tabyaLv, tabyaNext, tabyaRange } from '../../sim/naval';
+import { abilityWait, heroBlock, heroOf, unitCost } from '../../sim/hero';
+import { portrait } from './portrait';
 
 /** Gözcü kulesinin seviye adı. */
 const kuleName = (n: number) => t(n >= 3 ? 'kule.lv3' : n === 2 ? 'kule.lv2' : 'kule.lv1');
@@ -23,9 +25,11 @@ const touchUI = () => TOUCH.matches || document.body.classList.contains('mob');
 export const BUILD_KEY: Partial<Record<BuildingKind, string>> = { cadir: 'c', sihhiye: 'u', tarla: 't', dalyan: 'y', depo: 'p', kisla: 'k', ahir: 'r', siper: 'v', topcu: 'b', siginak: 'n', kule: 'l', tabya: 'b', isildak: 'i' };
 /** Süngü tak: piyade seçiliyken. */
 export const BAYONET_KEY = 'g';
-export const TRAIN_KEY: Record<OurUnitKind, string> = { isci: 'i', kagni: 'k', piyade: 'p', mg: 't', sipahi: 'v', nusret: '' };
+export const TRAIN_KEY: Record<OurUnitKind, string> = { isci: 'i', kagni: 'k', piyade: 'p', mg: 't', sipahi: 'v', nusret: '', bombaci: 'o', keskin: 'e', komutan: 'j' };
 /** Nusret seçiliyken mayın dök. */
 export const MINE_KEY = 'n';
+/** Kahraman seçiliyken emrini ver. */
+export const ABILITY_KEY = 'x';
 export const REPAIR_KEY = 'r'; // bina seçiliyken: tamir et
 /** Kısayol rozeti: butonun sağ üst köşesinde. */
 const kb = (k?: string) => k ? `<kbd class="hk">${k.toUpperCase()}</kbd>` : '';
@@ -87,7 +91,8 @@ export class Hud {
     } else if (us.length === 1) {
       const u = us[0], D: OurUnitDef = CFG.U[u.k as 'isci'], ck = u.ck ? rName(u.ck as ResKind) : '', ST: Record<string, string> = { idle: t('st.idle'), move: t('st.move'), attack: u.bay > st.t ? t('st.bayonet') : t('st.attack'), gather: t('st.gather', { res: ck, n: u.carry, max: D.carry ?? CFG.CARRY }), return: t('st.return', { res: ck }), build: t('st.build') };
       const cover = st.cover[Math.floor(u.y / TS) * st.map.w + Math.floor(u.x / TS)];
-      s = `${icon.unit(u.k, 'selico')}<h3>${uName(u.k)}</h3><div class="sub">${ST[u.s] ?? ''}${cover ? t('st.cover') : ''}</div><div class="bar"><i style="width:${u.hp / D.hp * 100}%"></i></div>
+      const hid = u.k === 'komutan' ? heroOf(st) : undefined; // kahraman: portre ve adı
+      s = `${hid ? portrait(hid, 'selico') : icon.unit(u.k, 'selico')}<h3>${hid ? heroName(hid) : uName(u.k)}</h3><div class="sub">${ST[u.s] ?? ''}${cover ? t('st.cover') : ''}</div><div class="bar"><i style="width:${u.hp / D.hp * 100}%"></i></div>
         ${D.range ? `<div class="kv mor"><span>${t('sel.morale')}</span><b class="${u.mor < CFG.MOR_BREAK ? 'bad' : u.mor < 50 ? 'warn' : ''}">${moraleWord(u.mor)} (${Math.round(u.mor)})</b></div>` : ''}
         <div class="sub">${t('sel.unitHp', { hp: Math.ceil(u.hp), max: D.hp })}${D.range ? t('sel.range', { n: Math.round(D.range / TS) }) + (st.map.t[Math.floor(u.y / TS) * st.map.w + Math.floor(u.x / TS)] === 3 ? t('sel.hill') : '') : ''} · ${uDesc(u.k)}</div>`;
     } else if (us.length) {
@@ -108,11 +113,18 @@ export class Hud {
     if (b && !ab) sub = t('cmd.rivalB');
     // süngü tak: morali yeten piyade en yakın düşmana koşar
     const pi = us.filter(u => u.k === 'piyade'), ready = pi.filter(u => u.mor >= CFG.BAYONET_MOR && u.bay <= st.t).length;
-    const bayBtn = pi.length ? `<button class="act" data-bayonet="1" ${ready && play ? '' : 'disabled'} title="${t('cmd.bayonetT', { n: CFG.BAYONET_MOR })}">${t('cmd.bayonet')}<span>${t('cmd.bayonetSub', { n: ready, all: pi.length })}${kb(BAYONET_KEY)}</span></button>` : '';
+    const hero = us.find(u => u.k === 'komutan'), hid = hero && heroOf(st), wait = abilityWait(st);
+    const abBtn = hid ? `<button class="act hero" data-ability="1" ${play && !wait ? '' : 'disabled'} title="${esc(heroAbT(hid))}">${heroAb(hid)}<span>${wait ? t('hero.abWait', { n: Math.ceil(wait / CFG.DAY) }) : t('hero.abReady')}${kb(ABILITY_KEY)}</span></button>` : '';
+    const bayBtn = abBtn + (pi.length ? `<button class="act" data-bayonet="1" ${ready && play ? '' : 'disabled'} title="${t('cmd.bayonetT', { n: CFG.BAYONET_MOR })}">${t('cmd.bayonet')}<span>${t('cmd.bayonetSub', { n: ready, all: pi.length })}${kb(BAYONET_KEY)}</span></button>` : '');
     if (ab && ab.done && CFG.B[ab.k].trains) { const b = ab;
       sub = pu >= pc ? t('cmd.popFull') : tap ? t('cmd.train') : t('cmd.trainRally');
       if (!tap) sub += t('cmd.trainShift');
-      h = CFG.B[b.k].trains!.map(k => `<button class="act" data-train="${k}" ${can(CFG.U[k].cost) && b.q.length < 5 ? '' : 'disabled'}>${icon.unit(k)}${uName(k)}<span>${costTxt(CFG.U[k].cost)}${kb(TRAIN_KEY[k])}</span></button>`).join('')
+      h = CFG.B[b.k].trains!.map(k => {
+        if (k !== 'komutan') return `<button class="act" data-train="${k}" ${can(CFG.U[k].cost) && b.q.length < 5 ? '' : 'disabled'} title="${esc(uDesc(k))}">${icon.unit(k)}${uName(k)}<span>${costTxt(CFG.U[k].cost)}${kb(TRAIN_KEY[k])}</span></button>`;
+        const hid = heroOf(st), blk = heroBlock(st); if (!hid) return ''; // kahraman: hikâyede, cephenin komutanı
+        const c = unitCost(st, k), why = blk?.why === 'busy' ? t('hero.busy') : blk?.why === 'wait' ? t('hero.wait', { n: blk.days! }) : costTxt(c);
+        return `<button class="act hero" data-train="${k}" ${!blk && can(c) && b.q.length < 5 ? '' : 'disabled'} title="${esc(uDesc(k) + ' ' + heroAbT(hid))}">${portrait(hid, 'ico')}${heroName(hid)}<span>${why}${kb(TRAIN_KEY[k])}</span></button>`;
+      }).join('')
         + (b.q.length ? `<button class="act alt" data-cancel="1">${t('cmd.dequeue')}<span>${t('cmd.dequeueSub')}</span></button>` : '')
         + (tap ? `<button class="act alt${cs.rallying ? ' on' : ''}" data-rally="1">${t('cmd.rally')}<span>${cs.rallying ? t('cmd.rallyOn') : t('cmd.rallySub')}</span></button>` : '');
     }

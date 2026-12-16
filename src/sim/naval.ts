@@ -181,7 +181,7 @@ export function fireTabya(st: GameState, b: Building) {
     if (d < bd && d < tabyaRange(b) * CFG.KULE_LV.range[Math.max(0, w - 1)]) { bd = d; best = s; bw = w; }
   }
   if (!best) return false;
-  b.cd = D.cd!;
+  b.cd = st.tabyaRush && st.tabyaRush > st.t ? Math.ceil(D.cd! / 2) : D.cd!; // Cevat Paşa'nın emri: seri ateş
   st.fx.push({ t: 'shell', ax: cx, ay: cy - 8, bx: best.x, by: best.y - 6 });
   // rasat istasyonunun gördüğü gemi daha kolay vurulur
   if (rnd(st) < D.hit! + (bw ? CFG.KULE_LV.hit[bw - 1] : 0)) { best.hp -= tabyaDmg(b); best.hitBy = b.id; st.fx.push({ t: 'shiphit', bx: best.x, by: best.y }); }

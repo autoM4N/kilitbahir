@@ -12,6 +12,8 @@ import { nodeFor } from './units';
 import { fireTabya, layMine, spawnFleet, tickNusret, tickShips, upgradeKule, upgradeTabya } from './naval';
 import { BUILDABLE, BUILDABLE_NAVAL } from './config';
 import { M } from './msg';
+import { heroBlock, heroFell, unitCost, useAbility } from './hero';
+import { schedulePlane, tickPlanes } from './air';
 import { daily, isNight, moraleEvent, senderFor, tickLagim, tickMorale } from './daily';
 import { tanri, tanriTick } from './tanri';
 import type { Command, FrontId, GameState, Pid, Side, SysCommand, Zorluk } from './types';
@@ -172,9 +174,12 @@ function newDay(st: GameState) {
     const H = hq(st), hx = H ? (H.tx + 1.5) * TS : 0, hy = H ? (H.ty + 1.5) * TS : 0;
     const pts = [...st.units.filter(u => !u.side), ...st.blds.map(b => { const R = bRect(b); return { x: (R.x0 + R.x1) / 2, y: (R.y0 + R.y1) / 2 }; })]
       .filter(p => dist(p.x - hx, p.y - hy) > 7 * TS);
-    // karşı batarya: son iki günde ateş etmiş topçumuz varsa donanma çoğunlukla onu arar
+    // keşif uçağının tespit ettiği yer önce gelir; sonra karşı batarya: son iki günde ateş etmiş topçumuz varsa donanma çoğunlukla onu arar
     const hot = st.blds.filter(b => b.k === 'topcu' && !bSide(b) && b.shot !== undefined && st.t - b.shot < 2 * CFG.DAY);
-    if (hot.length && rnd(st) < CFG.COUNTER_P) {
+    if (st.spot) {
+      st.bomb = { x: st.spot.x, y: st.spot.y, day: st.day + 1, cb: true }; st.spot = null;
+      logM(st, 'bombaUyari', {}, 'warn'); st.fx.push({ t: 'alarm', bx: st.bomb.x, by: st.bomb.y });
+    } else if (hot.length && rnd(st) < CFG.COUNTER_P) {
       const R = bRect(hot[Math.floor(rnd(st) * hot.length)]), x = (R.x0 + R.x1) / 2, y = (R.y0 + R.y1) / 2;
       st.bomb = { x, y, day: st.day + 1, cb: true };
       logM(st, 'karsiBatarya', {}, 'warn');
@@ -196,12 +201,15 @@ function newDay(st: GameState) {
   }
   // büyük taarruz: küçük baskınlar seyrek, arada iki koydan birden gelen, hücum birlikli büyük dalgalar.
   // Senaryodaki bir çıkarmaya yakınsa birkaç gün ertelenir (üst üste binmesin).
+  schedulePlane(st);
   st.nextAssault ??= st.day + 10;
   if (st.day >= st.nextAssault && !isNight(st) && st.day > st.quietUntil && st.day < F.raidUntil && !st.flags.tahliye) {
     if (F.script.some(ev => ev.type === 'wave' && Math.abs(ev.d - st.day) <= 6)) st.nextAssault = st.day + 4;
     else {
       const bs = F.raidBeaches(st.day), k = st.day - F.landingDay, a = bs[Math.floor(rnd(st) * bs.length)];
-      queueWave(st, a, 5 + Math.floor(k / 25), 1 + Math.floor(k / 60));
+      // zırhlı otomobil (Seddülbahir, Haziran'dan): büyük taarruzların yarısına bir tane, en çok CARS_MAX kez
+      const cars = F.carsFrom !== undefined && st.day >= F.carsFrom && (st.carsSent ?? 0) < CFG.CARS_MAX && rnd(st) < .5 ? 1 : 0; st.carsSent = (st.carsSent ?? 0) + cars;
+      queueWave(st, a, 5 + Math.floor(k / 25), 1 + Math.floor(k / 60), cars);
       const o = bs.filter(x => x !== a); if (o.length) queueWave(st, o[Math.floor(rnd(st) * o.length)], 3 + Math.floor(k / 40), 1);
       logM(st, 'taarruz', { y: F.beaches[a].name }, 'warn');
       st.nextAssault = st.day + CFG.ZOR.assaultGap[st.zor] + Math.floor(rnd(st) * 6);
@@ -302,9 +310,11 @@ export function applyCmd(st: GameState, c: Command) {
     case 'train': {
       const b = myB(c.bid); if (!b || !b.done) break; const D = CFG.B[b.k];
       if (!D.trains?.includes(c.k) || b.q.length >= 5) break;
-      const U = CFG.U[c.k]; if (!canPay(st, U.cost, A)) break; pay(st, U.cost, A); b.q.push({ k: c.k, p: 0 }); break;
+      if (c.k === 'komutan' && heroBlock(st)) break; // kahraman: cephede ya da eğitimde biri varsa, ya da düştükten sonraki bekleme
+      const cost = unitCost(st, c.k); if (!canPay(st, cost, A)) break; pay(st, cost, A); b.q.push({ k: c.k, p: 0 }); break;
     }
-    case 'cancel': { const b = myB(c.bid); if (!b || !b.q.length) break; const it = b.q.pop()!; refund(st, CFG.U[it.k].cost, A); break; }
+    case 'cancel': { const b = myB(c.bid); if (!b || !b.q.length) break; const it = b.q.pop()!; refund(st, unitCost(st, it.k), A); break; }
+    case 'ability': useAbility(st); break;
     case 'rally': { const b = myB(c.bid); if (b) b.rally = { x: c.x, y: c.y, node: c.node || 0 }; break; }
     case 'mine': { for (const u of own) if (u.k === 'nusret') layMine(st, u); break; }
     case 'bayonet': {
@@ -343,7 +353,7 @@ export function step(st: GameState, cmds: Command[]) {
   if (st.t % CFG.DAY === 0) { st.day++; newDay(st); if (st.status !== 'play' || st.pending) return; }
   // ilk gece bir kez anlatılır: her günün sonu gecedir
   if (!st.flags.firstNight && isNight(st)) { st.flags.firstNight = true; logM(st, 'gece', {}, 'info', 'gozcu'); }
-  st.spawns = st.spawns.filter(s => { if (s.at <= st.t) { mkUnit(st, s.k, 1, s.x, s.y); return false; } return true; });
+  st.spawns = st.spawns.filter(s => { if (s.at <= st.t) { mkUnit(st, s.k, 1, s.x, s.y); if (s.k === 'oto') st.fx.push({ t: 'car', bx: s.x, by: s.y }); return false; } return true; });
   st.shells = st.shells.filter(s => {
     if (s.at > st.t) return true;
     st.fx.push({ t: 'bboom', bx: s.x, by: s.y });
@@ -355,6 +365,7 @@ export function step(st: GameState, cmds: Command[]) {
   for (const b of st.blds) tickBuilding(st, b);
   if (st.lagim.length) tickLagim(st);
   if (st.ships.length) tickShips(st);
+  tickPlanes(st);
   if (st.t % 10 === 0) tickMorale(st);
   if (st.dirty) rebuild(st);
   separate(st);
@@ -367,6 +378,7 @@ export function step(st: GameState, cmds: Command[]) {
     if (u.side) st.stats.kills++; else st.stats.lost++;
     if (st.pst) st.pst.lost[uOwn(u)]++;
     moraleEvent(st, u.x, u.y, u.side);
+    if (u.k === 'komutan') heroFell(st, u);
     st.fx.push({ t: 'die', bx: u.x, by: u.y, side: u.side, o: uOwn(u), k: u.k });
   }
   for (let i = st.blds.length - 1; i >= 0; i--) {

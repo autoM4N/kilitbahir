@@ -4,7 +4,7 @@ import { audio } from './audio';
 import { Input, type HoverKind } from './input';
 import { Renderer } from './render/world';
 import { dateOf, type ClientState } from './state';
-import { BAYONET_KEY, BUILD_KEY, Hud, MINE_KEY, REPAIR_KEY, TRAIN_KEY } from './ui/hud';
+import { ABILITY_KEY, BAYONET_KEY, BUILD_KEY, Hud, MINE_KEY, REPAIR_KEY, TRAIN_KEY } from './ui/hud';
 import { icon, initIcons, onIconsChanged } from './ui/icons';
 import { Timeline } from './ui/timeline';
 import { showGuide } from './ui/guide';
@@ -72,6 +72,7 @@ function hotkey(k: string, shift: boolean) {
     audio.play('click', .5); return true;
   }
   if (k === BAYONET_KEY && bayonet()) return true;
+  if (k === ABILITY_KEY && ability()) return true;
   if (k === MINE_KEY && mine()) return true;
   const bk = buildableFor(st).find(x => BUILD_KEY[x] === k);
   if (!bk || ![...cs.sel].some(id => st.uIdx.get(id)?.k === 'isci')) return false;
@@ -90,6 +91,11 @@ function repair() {
 function mine() {
   const ids = [...cs.sel].filter(id => cs.st.uIdx.get(id)?.k === 'nusret'); if (!ids.length) return false;
   send({ t: 'mine', ids }); return true;
+}
+/** Kahramanın emri (kahraman seçiliyken). */
+function ability() {
+  if (![...cs.sel].some(id => cs.st.uIdx.get(id)?.k === 'komutan')) return false;
+  send({ t: 'ability' }); return true;
 }
 /** Süngü tak: seçili piyade en yakın düşmana hücum eder. */
 function bayonet() {
@@ -195,6 +201,7 @@ document.querySelector('.hud')!.addEventListener('click', e => {
   else if (d.log) { const on = document.body.classList.toggle('showlog'); b.setAttribute('aria-pressed', String(on)); if (on) (b.closest('.hud') as HTMLElement).scrollTop = 0; }
   else if (d.amove) { cs.amove = !cs.amove; cs.placing = null; }
   else if (d.bayonet) bayonet();
+  else if (d.ability) ability();
   else if (d.mine) mine();
   else if (d.medic) input.toMedic();
   else if (d.build) cs.placing = cs.placing === d.build ? null : d.build as typeof cs.placing;

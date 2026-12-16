@@ -546,3 +546,4 @@ body.mob{overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-
 .lobby table.prof tr.r-void th{opacity:.6}
 .lobby table.prof .up{color:var(--good);font-weight:700}
 .lobby table.prof .down{color:var(--red);font-weight:700}
+.act.hero{border-color:#c9a24a;box-shadow:inset 0 0 0 1px rgba(201,162,74,.35)}.act.hero svg.ico{border-radius:6px}

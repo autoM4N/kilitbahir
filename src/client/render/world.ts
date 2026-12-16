@@ -8,6 +8,7 @@ import { T_LAKE, T_SEA, actor, bOwn, isNight, lit, mineB, mineU, nightLevel, rai
 import { tabyaRange } from '../../sim/naval';
 import { Fog } from './fog';
 import { topShip } from './ships';
+import { heroOf } from '../../sim/hero';
 import { drawDebug } from './debug';
 import { BAKED_FLAG, medFlag, natFlag, natOf } from '../nations';
 import { sx, t as tr } from '../../i18n';
@@ -22,6 +23,17 @@ export type IconSubject = { b: BuildingKind } | { n: NodeKind } | { u: UnitKind 
 const ICON_ID = 1e9;
 /** Ateş eden ya da isabet alan gemi sisin içinde bu kadar süre görünür (ms). */
 const SHIP_FLASH_MS = 4000;
+/** 1915 keşif çift kanatlısı (soldan sağa uçar): iki kanat, gövde, pervane, İngiliz halkası. s: ölçek. */
+function drawPlane(c: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = '#b9ad8a'; c.fillRect(-16, -2, 30, 4);                                   // gövde
+  c.fillStyle = '#cfc4a0'; c.fillRect(-6, -9, 12, 3); c.fillRect(-6, 4, 12, 3);           // üst ve alt kanat (yandan)
+  c.strokeStyle = '#5a5244'; c.lineWidth = .8; c.beginPath(); c.moveTo(-4, -6); c.lineTo(-4, 4); c.moveTo(4, -6); c.lineTo(4, 4); c.stroke(); // dikmeler
+  c.fillStyle = '#b9ad8a'; c.beginPath(); c.moveTo(-16, -2); c.lineTo(-20, -8); c.lineTo(-14, -2); c.fill(); // kuyruk
+  c.fillStyle = '#c8102e'; c.beginPath(); c.arc(-11, 0, 1.8, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(-11, 0, 1.1, 0, 7); c.fill(); c.fillStyle = '#1f3a93'; c.beginPath(); c.arc(-11, 0, .6, 0, 7); c.fill();
+  c.strokeStyle = 'rgba(40,40,40,.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(15, -5 * Math.abs(Math.sin(performance.now() / 30))); c.lineTo(15, 5 * Math.abs(Math.sin(performance.now() / 30))); c.stroke(); // pervane
+  c.restore();
+}
 
 /** Türk bayrağı (menü ve hikâye). Düelloda binalar natFlag ile tarafın bayrağını taşır. */
 export const flagImg = (c: CanvasRenderingContext2D, x: number, y: number, s = 1) => natFlag(c, 'tr', x, y, s);
@@ -57,7 +69,7 @@ export class Renderer {
   minimapOn = true;
   /** Düelloda rakibin binası yalnızca keşfedilmiş yerde çizilir. */
   private bVis(b: Building) { if (bSide(b) === this.cs.team || this.iconMode) return true; const R = bRect(b); return this.fog.known((R.x0 + R.x1) / 2, (R.y0 + R.y1) / 2); }
-  reset() { const st = this.cs.st; if (this.skin instanceof ProceduralSkin) this.skin.nat = p => natOf(st, p); this.fog.me = this.cs.team; this.fog.reset(this.cs.st); this.terrain = renderTerrain(this.cs.st); this.fx = []; this.corpses = []; this.tracks.clear(); this.marks = []; this.decals = []; this.flashed.clear(); this.ghosts.clear(); this.seenShips.clear(); }
+  reset() { const st = this.cs.st; if (this.skin instanceof ProceduralSkin) { this.skin.nat = p => natOf(st, p); this.skin.hero = () => heroOf(st); } this.fog.me = this.cs.team; this.fog.reset(this.cs.st); this.terrain = renderTerrain(this.cs.st); this.fx = []; this.corpses = []; this.tracks.clear(); this.marks = []; this.decals = []; this.flashed.clear(); this.ghosts.clear(); this.seenShips.clear(); }
 
   /** İkon çiziliyor: etiket, seçim çerçevesi gibi harita ayrıntıları atlanır; tarla dolu gösterilir. */
   private iconMode = false;
@@ -116,6 +128,16 @@ export class Renderer {
         if (!ship) { audio.play('echo', .6 * near, -pan, .35); if (!wet) audio.play('shrapnel', .7 * Math.max(0, 1 - Math.hypot(f.bx - cx, f.by - cy) / (span * 1.1)), (f.bx - cx) / (span * .6), .45); }
         continue;
       }
+      if (f.t === 'shot' && f.k === 'keskin') { audio.play('sniper', .8 * near, pan); audio.play('echo', .3 * near, -pan, .3); continue; } // keskin nişancı: ağır, yankılı tek atış
+      if (f.t === 'eshot' && f.k === 'oto') { audio.play('mg', .5 * near, pan); continue; } // zırhlı otomobilin makinelisi
+      if (f.t === 'grenade') { audio.play('blast', .55 * near, pan, .32); continue; } // fitil, sonra patlama
+      if (f.t === 'hero') { audio.play('bugle', 1); audio.play('charge', f.k === 'kemal' ? .9 : .5, pan, .6); continue; } // emir: boru ve askerlerin cevabı
+      if (f.t === 'plane') { audio.play('plane', .9); continue; }
+      if (f.t === 'car') { audio.play('engine', Math.max(.5, near), pan); continue; } // zırhlı otomobil karaya çıktı
+      if (f.t === 'down') { audio.play('flak', near, pan); audio.play('boom', .7 * near, pan, 1.6); continue; }
+      if (f.t === 'trained' && f.k === 'komutan') { audio.play('bugle', 1); audio.play('charge', .5, pan, .5); continue; }
+      if (f.t === 'die' && f.k === 'oto') { audio.play('blast', near, pan); audio.play('debris', .7 * near, pan, .4); continue; }
+      if (f.t === 'mg' && (this.cs.st.planes ?? []).some(p => Math.abs(p.x - f.bx) < 60)) { audio.play('airmg', .6 * near, pan); continue; } // uçağa ateş
       if (f.t === 'shot' && f.k === 'karargah') { audio.play('pistol', .7 * near, pan); continue; } // karargâhı subaylar savunur
       if (f.t === 'charge' && f.k === 'sipahi') { audio.play('hooves', near, pan); continue; } // sipahi dörtnala yüklenir
       if (f.t === 'built' && f.k === 'siper') audio.play('wire', Math.max(.4, near), pan, .3); // siperin önüne tel örgü
@@ -220,8 +242,14 @@ export class Renderer {
         c.fillStyle = foe ? 'rgba(200,30,45,.38)' : 'rgba(50,120,215,.32)'; c.strokeStyle = foe ? '#c81e2d' : '#3278d7'; c.lineWidth = 1.4; c.beginPath(); c.ellipse(x, y + 9, wide ? 14 : 9, 4, 0, 0, 7); c.fill(); c.stroke();
       }
       if (sel) { c.strokeStyle = '#9fe07a'; c.lineWidth = 1.6; c.beginPath(); c.ellipse(x, y + 9, wide ? 14 : 9, 4, 0, 0, 7); c.stroke(); }
+      if (u.k === 'komutan') { // kahramanın aurası: altın kesikli halka (seçiliyken belirgin)
+        c.strokeStyle = sel ? 'rgba(232,196,90,.75)' : 'rgba(232,196,90,.3)'; c.lineWidth = 1.5; c.setLineDash([6, 6]);
+        c.beginPath(); c.ellipse(x, y + 9, CFG.HERO.aura, CFG.HERO.aura * .5, 0, 0, 7); c.stroke(); c.setLineDash([]);
+      }
+      if ((u.ins && u.ins > st.t) || (u.guard && u.guard > st.t)) { c.fillStyle = u.ins && u.ins > st.t ? 'rgba(220,60,40,.35)' : 'rgba(90,150,230,.35)'; c.beginPath(); c.ellipse(x, y + 9, 10, 4.5, 0, 0, 7); c.fill(); } // emir altında
       this.skin.draw(c, x === u.x && y === u.y ? u : { ...u, x, y }, a);
       const D = unitDef(u.k); if (u.hp < D.hp || sel) hpBar(c, x, y - (u.k === 'sipahi' ? 28 : 21), 18, u.hp / D.hp);
+      if (u.k === 'komutan') { c.fillStyle = '#e8c45a'; const hy = y - 28; c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 2.2 : 5, a = i * Math.PI / 5 - Math.PI / 2; c.lineTo(x + Math.cos(a) * r, hy + Math.sin(a) * r); } c.fill(); } // yıldız
       if (foe) { const hy = y - (u.k === 'sipahi' ? 34 : 27); c.fillStyle = '#c81e2d'; c.beginPath(); c.moveTo(x - 3, hy - 4); c.lineTo(x + 3, hy - 4); c.lineTo(x, hy + 1); c.closePath(); c.fill(); }
     }
     if (!this.iconMode) {
@@ -242,6 +270,11 @@ export class Renderer {
       const b = st.bomb; c.strokeStyle = `rgba(200,16,46,${.55 + .35 * Math.sin(now / 180)})`; c.lineWidth = 3; c.setLineDash([10, 7]);
       c.beginPath(); c.arc(b.x, b.y, 105, 0, 7); c.stroke(); c.setLineDash([]); c.fillStyle = 'rgba(200,16,46,.12)'; c.fill();
       c.font = '600 14px "Source Sans 3", sans-serif'; c.textAlign = 'center'; c.fillStyle = '#c8102e'; c.fillRect(b.x - 78, b.y - 122, 156, 20); c.fillStyle = '#fff'; c.fillText(tr('map.bombard'), b.x, b.y - 107);
+    }
+    for (const p of st.planes ?? []) { // gözcü uçağı: sisin üstünde, her zaman görünür (sesi de duyulur); gölgesi yerde
+      c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(p.x, p.y + 10, 16, 4, 0, 0, 7); c.fill();
+      drawPlane(c, p.x, p.y - 60 + Math.sin(now / 400 + p.id) * 3, 1);
+      hpBar(c, p.x, p.y - 82, 26, p.hp / CFG.PLANE.hp);
     }
     this.particles(now);
     this.marks = this.marks.filter(m => now - m.t < 650);
@@ -722,7 +755,7 @@ export class Renderer {
   private particles(now: number) {
     const c = this.c;
     this.fx = this.fx.filter(f => {
-      const age = now - f.born, life = ({ shot: 110, eshot: 110, mg: 140, shell: 450, bboom: 800, wreck: 1200, demolish: 900, chop: 300, hammer: 250, built: 900, trained: 700, slash: 220, charge: 420, embark: 600, heal: 900, rout: 1400, bayonet: 900, lagim: 1800, defuse: 1400, mine: 1600, sink: 3200, shiphit: 700, splash: 700 } as Record<string, number>)[f.t] ?? 0;
+      const age = now - f.born, life = ({ grenade: 750, hero: 1600, down: 2400, shot: 110, eshot: 110, mg: 140, shell: 450, bboom: 800, wreck: 1200, demolish: 900, chop: 300, hammer: 250, built: 900, trained: 700, slash: 220, charge: 420, embark: 600, heal: 900, rout: 1400, bayonet: 900, lagim: 1800, defuse: 1400, mine: 1600, sink: 3200, shiphit: 700, splash: 700 } as Record<string, number>)[f.t] ?? 0;
       if (age > life) return false;
       if (age < 0) return true; // henüz başlamadı (mermi düşünce sıçrayacak su)
       const k = 1 - age / life;
@@ -783,6 +816,18 @@ export class Renderer {
         if (sprites.ready) { c.globalAlpha = Math.min(1, k * 2); sprites.drawCenter(c, 'patlama1', f.bx, f.by - 12, 70 * (.6 + p)); c.globalAlpha = 1; }
       } else if (f.t === 'defuse') {
         c.strokeStyle = `rgba(130,220,120,${k})`; c.lineWidth = 3; c.beginPath(); c.moveTo(f.bx - 8, f.by - 20); c.lineTo(f.bx - 2, f.by - 14); c.lineTo(f.bx + 10, f.by - 28); c.stroke();
+      } else if (f.t === 'grenade') { // el bombası: yay çizerek uçar, düşünce küçük patlama
+        const p = Math.min(1, (1 - k) / .45), x = f.ax! + (f.bx - f.ax!) * p, y = f.ay! + (f.by - f.ay!) * p - Math.sin(p * Math.PI) * 26 - 8;
+        if (p < 1) { c.fillStyle = '#2f3328'; c.beginPath(); c.arc(x, y, 2, 0, 7); c.fill(); }
+        else { const q = (1 - k - .45) / .55; if (!sprites.drawCenter(c, 'patlama2', f.bx, f.by - 6, 30 * (.6 + q * .6))) { c.fillStyle = `rgba(255,170,60,${k * 1.5})`; c.beginPath(); c.arc(f.bx, f.by, 6 + 16 * q, 0, 7); c.fill(); } }
+      } else if (f.t === 'hero') { // kahramanın emri: genişleyen altın halka ve sancak
+        const p = 1 - k; c.strokeStyle = `rgba(232,196,90,${k})`; c.lineWidth = 3; c.beginPath(); c.ellipse(f.bx, f.by + 6, CFG.HERO.aura * 1.2 * p, CFG.HERO.aura * .6 * p, 0, 0, 7); c.stroke();
+        c.fillStyle = `rgba(200,20,30,${Math.min(1, k * 2)})`; c.fillRect(f.bx - 1, f.by - 46, 2, 24); c.fillRect(f.bx + 1, f.by - 46, 14, 9);
+      } else if (f.t === 'down') { // vurulan uçak: dumanla süzülüp yere çakılır
+        const p = 1 - k, x = f.bx + p * 90, y = f.by - 60 + p * 60;
+        if (p < .8) { c.save(); c.translate(x, y); c.rotate(.5 + p); drawPlane(c, 0, 0, 1); c.restore(); }
+        c.fillStyle = `rgba(60,60,60,${k * .5})`; for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(x - i * 9, y - i * 6, 4 + i * 1.5, 0, 7); c.fill(); }
+        if (p > .78) sprites.drawCenter(c, 'patlama1', f.bx + 72, f.by - 12, 50 * (p - .5));
       } else if (f.t === 'built' || f.t === 'trained' || f.t === 'repaired') {
         c.strokeStyle = `rgba(250,240,200,${k})`; c.lineWidth = 2; c.beginPath(); c.arc(f.bx, f.by, (1 - k) * (f.t === 'trained' ? 20 : 50), 0, 7); c.stroke();
       }

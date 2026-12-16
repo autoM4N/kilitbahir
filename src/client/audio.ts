@@ -6,14 +6,15 @@
 export type Sfx = 'rifle' | 'erifle' | 'mg' | 'cannon' | 'boom' | 'chop' | 'pick' | 'hammer' | 'deposit' | 'built' | 'trained' | 'bugle' | 'bell' | 'click' | 'die' | 'wreck'
   | 'slash' | 'charge' | 'baa' | 'splash' | 'victory' | 'defeat' | 'letter' | 'rain' | 'horn' | 'war'
   | 'echo' | 'howitzer' | 'blast' | 'shrapnel' | 'debris' | 'incoming' | 'overhead' | 'gong' | 'phone' | 'thunder' | 'crickets' | 'trench'
-  | 'skylark' | 'hooves' | 'snort' | 'talk' | 'flare' | 'bullet' | 'wire' | 'armour' | 'pistol' | 'plane';
+  | 'skylark' | 'hooves' | 'snort' | 'talk' | 'flare' | 'bullet' | 'wire' | 'armour' | 'pistol' | 'plane'
+  | 'sniper' | 'airmg' | 'flak' | 'engine';
 
 /** Kayıt dosyaları (Vite derlemede URL’ye, tek dosyalık sürümde gömülü veriye çevirir). */
 const SAMPLE_URLS = import.meta.glob('./assets/sfx/*.{wav,ogg,mp3}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 /** Kayıtların sentez seslerine göre düzeyi (kayıtlar -1 dB tepeye eşitlenmiş; sık çalan sesler kısık). */
 const SAMPLE_GAIN: Partial<Record<Sfx, number>> = {
   rifle: .4, erifle: .32, mg: .32, cannon: .8, echo: .35, howitzer: .85, boom: .9, blast: .6, shrapnel: .45, debris: .5, incoming: .6, overhead: .5,
-  wire: .5, armour: .45, pistol: .4, plane: .45,
+  wire: .5, armour: .45, pistol: .4, plane: .45, sniper: .5, airmg: .4, flak: .6, engine: .45,
   wreck: .8, charge: .7, gong: .5, phone: .55, thunder: .75, skylark: .35, hooves: .5, snort: .4, talk: .4, flare: .5, bullet: .3,
   hammer: .3, chop: .3, bugle: .55, horn: .6, war: .6,
 };

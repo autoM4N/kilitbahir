@@ -30,7 +30,7 @@ export const teamOf = (st: GameState, p: Pid): Side => st.pl?.[p]?.team ?? (p % 
 /** p’nin emir verdiği birliklerin sahibi: kendisi ya da (bağlantısı kopup döndüyse) birliklerini devralan takım arkadaşı. */
 export const actor = (st: GameState, p: Pid): Pid => st.pl?.[p]?.as ?? p;
 /** Yapay zekânın birimi mi (hikâyedeki çıkarma birlikleri)? */
-export const isAI = (u: Unit) => u.k === 'inf' || u.k === 'elite';
+export const isAI = (u: Unit) => u.k === 'inf' || u.k === 'elite' || u.k === 'oto';
 /** p bu birime emir verebilir mi? */
 export const mineU = (st: GameState, p: Pid, u: Unit) => !isAI(u) && uOwn(u) === actor(st, p);
 /** p bu binaya emir verebilir mi? */
@@ -85,7 +85,7 @@ export const hq = (st: GameState, p: Pid = 0) => st.blds.find(b => b.k === 'kara
 /** Tarafın ayakta kalan bir karargâhı (takımın son karargâhı düşünce takım kaybeder). */
 export const teamHq = (st: GameState, side: Side) => st.blds.find(b => b.k === 'karargah' && bSide(b) === side && b.hp > 0);
 
-export function unitDef(k: UnitKind) { return (k === 'inf' || k === 'elite') ? CFG.E[k] : CFG.U[k]; }
+export function unitDef(k: UnitKind) { return (k === 'inf' || k === 'elite' || k === 'oto') ? CFG.E[k] : CFG.U[k]; }
 
 /** own: sahibi oyuncu (PvP); taraftan farklıysa yazılır. */
 export function mkUnit(st: GameState, k: UnitKind, side: Side, x: number, y: number, own: Pid = side): Unit {
@@ -188,7 +188,8 @@ export function spawnOurs(st: GameState, k: OurUnitKind, n: number) {
   for (let i = 0; i < n; i++) { const p = freeAround(st, H, i); mkUnit(st, k, 0, p.x, p.y); }
 }
 /** Bir koydan dalga halinde düşman çıkarır (kara karelerinden rastgele). */
-export function queueWave(st: GameState, beach: number, n: number, e: number) {
+/** cars: dalgaya katılan zırhlı otomobil sayısı (yalnızca büyük taarruzlar). */
+export function queueWave(st: GameState, beach: number, n: number, e: number, cars = 0) {
   const F = FRONTS[st.front], B = F.beaches[beach], { w, t } = st.map;
   const cells: Pt[] = [];
   for (let y = B.y0; y <= B.y1; y++) for (let x = B.x0; x <= B.x1; x++) { const v = t[y * w + x]; if (v !== T_SEA && v !== T_FAR) cells.push({ x, y }); }
@@ -198,6 +199,7 @@ export function queueWave(st: GameState, beach: number, n: number, e: number) {
   n = Math.round(n * m) - ex; e = Math.round(e * m) + ex;
   const ks: EnemyKind[] = []; for (let i = 0; i < n; i++) ks.push('inf');
   for (let i = 0; i < e; i++) ks.splice(Math.floor(rnd(st) * (ks.length + 1)), 0, 'elite');
+  if (cars > 0) { for (let i = 0; i < cars; i++) ks.push('oto'); logM(st, 'oto', { y: B.name }, 'warn'); }
   ks.forEach((k, i) => {
     const c = pool[Math.floor(rnd(st) * pool.length)];
     st.spawns.push({ k, beach, x: (c.x + .2 + rnd(st) * .6) * TS, y: (c.y + .2 + rnd(st) * .6) * TS, at: st.t + 20 + i * 4 });
@@ -208,6 +210,8 @@ export function damageUnit(st: GameState, v: Unit, d: number) {
   // siper yalnızca kendi sahibinin askerini korur (hikâyede bütün siperler bizim)
   if (!isAI(v) && st.cover[Math.floor(v.y / TS) * st.map.w + Math.floor(v.x / TS)] === v.side + 1) d *= .5;
   if (isAI(v)) d /= CFG.ZOR.tough[st.zor ?? 1]; // zorluk: düşman askeri daha dayanıklı
+  if (v.k === 'oto' && d < CFG.ARMOR_MIN) d *= CFG.ARMOR_MUL; // zırh: tüfek ve makineli az işler
+  if (v.guard && v.guard > st.t) d *= CFG.HERO.guardMul; // kahramanın savunma emri
   v.hp -= d;
 }
 

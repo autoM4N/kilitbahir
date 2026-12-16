@@ -1,5 +1,16 @@
 // Simülasyon metinleri (telgraf, karar, hikâye, mektup): anahtar Türkçe kaynağın kimliği (hid), kaynaklar src/i18n/simKaynak.ts.
 export default {
+  '13jp0do': 'Mustafa Kemal Bey',
+  '18rypsj': 'Cevat Pascha',
+  '178pm9m': '{s} ist an der Front eingetroffen.',
+  'ea5tl9': '{s} wurde schwer verwundet und hat die Front verlassen! Die Moral der Soldaten wankt. Er kann in {n} Tagen zurückkehren.',
+  '5w07hi': '{s}: Angriffsbefehl! Die Soldaten um ihn weichen nicht zurück.',
+  'xcojht': '{s}: Stellung halten! Die Soldaten um ihn halten in ihren Gräben stand.',
+  '1vpwy9w': '{s}: alle Forts, Schnellfeuer!',
+  '56wsmc': 'Ausguck: ein feindliches Aufklärungsflugzeug über unseren Stellungen! Maschinengewehre, Feuer frei.',
+  'mi76qc': 'Das Aufklärungsflugzeug wurde abgeschossen!',
+  '1wzltxy': 'Das Aufklärungsflugzeug hat unsere Stellungen erkannt. Dort kann morgen beschossen werden!',
+  '1ltph03': '{y}: feindliche Panzerwagen sind gelandet! Gewehre durchschlagen sie nicht; schickt Grenadiere, Scharfschützen oder Artillerie.',
   '1pkqyt3': '{y}: Der Feind hat einen Großangriff begonnen! Sturmtruppen rücken auf unsere Batterien und Wachtürme vor.',
   't6h7qw': 'Beobachter: Feindliche Panzerschiffe haben unsere Batterie geortet. Morgen wird die Geschützstellung beschossen!',
   '1j8damu': '{b}: Munition verbraucht, die Geschütze schweigen.',

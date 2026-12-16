@@ -22,6 +22,18 @@ export const M = {
   taarruz: '{y}: düşman büyük bir taarruz başlattı! Hücum birlikleri bataryalarımıza ve gözcü kulelerimize yöneliyor.',
   karsiBatarya: 'Gözcü: düşman zırhlıları bataryamızın yerini tespit etti. Yarın topçu mevzisi bombalanacak!',
   topcuCephane: '{b}: cephane tükendi, toplar susuyor.',
+  // kahramanlar (adlar da çevrilir)
+  kemal: 'Mustafa Kemal Bey', cevat: 'Cevat Paşa', yahya: 'Yahya Çavuş',
+  komutanGeldi: '{s} cepheye geldi.',
+  komutanDustu: '{s} ağır yaralandı ve cepheden çekildi! Askerlerin morali sarsıldı. {n} gün sonra yeniden gelebilir.',
+  emirTaarruz: '{s}: taarruz emri! Çevresindeki askerler geri çekilmeyecek.',
+  emirSavunma: '{s}: mevzileri tutun! Çevresindeki askerler siperde direnecek.',
+  emirTabya: '{s}: bütün tabyalar seri ateşe!',
+  // gözcü uçağı ve zırhlı otomobil
+  ucak: 'Gözcü: düşman keşif uçağı mevzilerimizin üstünde! Makineli tüfekler ateş açsın.',
+  ucakDustu: 'Keşif uçağı düşürüldü!',
+  ucakKacti: 'Keşif uçağı mevzilerimizi tespit etti. Yarın orası bombalanabilir!',
+  oto: '{y}: düşman zırhlı otomobilleri karaya çıktı! Tüfek işlemiyor; bombacı, keskin nişancı ya da topçu gönder.',
   yeniden: '{y}: düşman yeniden yükleniyor!',
   hikayeBasligi: '{t} ({w})',
   karar: '{t}: {o}.',

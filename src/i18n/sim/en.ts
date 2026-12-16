@@ -1,5 +1,16 @@
 // Simülasyon metinleri (telgraf, karar, hikâye, mektup): anahtar Türkçe kaynağın kimliği (hid), kaynaklar src/i18n/simKaynak.ts.
 export default {
+  '13jp0do': 'Mustafa Kemal Bey',
+  '18rypsj': 'Cevat Pasha',
+  '178pm9m': '{s} has arrived at the front.',
+  'ea5tl9': '{s} has been badly wounded and has left the front! The soldiers’ morale is shaken. He can return in {n} days.',
+  '5w07hi': '{s}: order to attack! The soldiers around him will not fall back.',
+  'xcojht': '{s}: hold the line! The soldiers around him will stand fast in their trenches.',
+  '1vpwy9w': '{s}: all forts, rapid fire!',
+  '56wsmc': 'Lookout: an enemy reconnaissance plane is over our positions! Machine guns, open fire.',
+  'mi76qc': 'The reconnaissance plane has been shot down!',
+  '1wzltxy': 'The reconnaissance plane has spotted our positions. That spot may be shelled tomorrow!',
+  '1ltph03': '{y}: enemy armoured cars have landed! Rifles do not pierce them; send grenadiers, sharpshooters or artillery.',
   '1pkqyt3': '{y}: the enemy has launched a major assault! Storm troops are heading for our batteries and watchtowers.',
   't6h7qw': 'Lookout: enemy battleships have located our battery. The artillery position will be shelled tomorrow!',
   '1j8damu': '{b}: out of ammunition, the guns fall silent.',

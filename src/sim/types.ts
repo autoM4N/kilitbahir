@@ -4,8 +4,10 @@ export type ResKind = 'erzak' | 'kereste' | 'cephane';
 export type Res = Record<ResKind, number>;
 export type Cost = Partial<Res>;
 
-export type OurUnitKind = 'isci' | 'piyade' | 'mg' | 'sipahi' | 'kagni' | 'nusret';
-export type EnemyKind = 'inf' | 'elite';
+export type OurUnitKind = 'isci' | 'piyade' | 'mg' | 'sipahi' | 'kagni' | 'nusret' | 'bombaci' | 'keskin' | 'komutan';
+export type EnemyKind = 'inf' | 'elite' | 'oto';
+/** Cephenin kahramanı (karargâhta eğitilen komutan). */
+export type HeroId = 'kemal' | 'cevat' | 'yahya';
 export type UnitKind = OurUnitKind | EnemyKind;
 export type BuildingKind = 'karargah' | 'cadir' | 'kisla' | 'ahir' | 'depo' | 'tarla' | 'dalyan' | 'siper' | 'topcu' | 'sihhiye' | 'siginak' | 'kule' | 'tabya' | 'isildak';
 /** Erzak kaynakları Çanakkale’nin ürünleri: zeytinlik, böğürtlen çalısı, koyun sürüsü, buğday tarlası. Ganimet: tahliyede düşmanın bıraktığı ikmal. */
@@ -24,6 +26,9 @@ export type UnitState = 'idle' | 'move' | 'attack' | 'gather' | 'return' | 'buil
 export type UnitAct = '' | 'fire' | 'gather' | 'build';
 
 export interface Pt { x: number; y: number }
+
+/** Gözcü uçağı: haritayı batıdan doğuya geçer, gördüğü binaları donanmaya bildirir; makineli tüfek düşürebilir. */
+export interface Plane { id: number; x: number; y: number; vx: number; hp: number; seen: number[] }
 
 export interface Unit {
   id: number;
@@ -51,6 +56,8 @@ export interface Unit {
   mor: number;               // moral (0–100): kayıp, açlık, yalnızlık düşürür; karargâh, zafer yükseltir
   bay: number;               // piyade: süngü hücumunun bittiği tick (0: yok)
   retreat?: boolean;         // düşman: tahliyede gemiye dönüyor
+  ins?: number;              // komutanın taarruz emri: bu tick'e kadar geri çekilmez, daha sert vurur
+  guard?: number;            // komutanın savunma emri: bu tick'e kadar yarı hasar alır
   am?: Pt | null;            // hücumla ilerle: varış noktası (yolda düşmanla çatışır, sonra devam eder)
 }
 
@@ -84,7 +91,8 @@ export interface ResNode {
 }
 
 export type FxKind = 'shot' | 'eshot' | 'mg' | 'shell' | 'bboom' | 'die' | 'chop' | 'pick' | 'deposit' | 'hammer'
-  | 'built' | 'trained' | 'landing' | 'alarm' | 'wreck' | 'slash' | 'charge' | 'baa' | 'demolish' | 'loot' | 'embark' | 'heal' | 'rout' | 'bayonet' | 'lagim' | 'defuse' | 'mine' | 'sink' | 'pass' | 'letter' | 'shiphit' | 'splash' | 'repaired' | 'horn' | 'incoming';
+  | 'built' | 'trained' | 'landing' | 'alarm' | 'wreck' | 'slash' | 'charge' | 'baa' | 'demolish' | 'loot' | 'embark' | 'heal' | 'rout' | 'bayonet' | 'lagim' | 'defuse' | 'mine' | 'sink' | 'pass' | 'letter' | 'shiphit' | 'splash' | 'repaired' | 'horn' | 'incoming'
+  | 'grenade' | 'hero' | 'plane' | 'down' | 'car';
 export interface Fx { t: FxKind; ax?: number; ay?: number; bx: number; by: number; side?: 0 | 1; o?: Pid /* sahibi oyuncu (PvP) */; k?: string }
 
 /** Düşman gemisi: zırhlı (bombardıman, geçmeye çalışır) ya da tarak (mayın tarama gemisi). */
@@ -108,6 +116,7 @@ export type CommandBody =
   | { t: 'move'; ids: number[]; x: number; y: number }
   | { t: 'amove'; ids: number[]; x: number; y: number }
   | { t: 'bayonet'; ids: number[] }
+  | { t: 'ability' } // kahramanın özel yeteneği
   | { t: 'mine'; ids: number[] }
   | { t: 'attack'; ids: number[]; target: number } // target > 0 birim id, < 0 bina id (PvP’de düşman binası)
   | { t: 'gather'; ids: number[]; node: number }
@@ -189,6 +198,17 @@ export interface GameState {
   lagim: (Pt & { id: number; at: number; prog: number })[];
   /** 18 Mart cephesi: Boğaz’daki düşman gemileri, döşenmiş mayınlar, geçen gemi sayısı. */
   ships: Ship[];
+  /** Kahraman: kaç kez düştü, en son hangi gün düştü, yeteneği hangi tick'te hazır. Eski kayıtlarda yok. */
+  hero?: { lost: number; deadDay: number; ready: number };
+  /** Cevat Bey'in tabya ateşi: bu tick'e kadar tabyalar iki kat hızlı ateş eder. */
+  tabyaRush?: number;
+  /** Gözcü uçakları (hikâye, kara cepheleri). */
+  planes?: Plane[];
+  nextPlane?: number;
+  /** Gönderilen zırhlı otomobil sayısı. */
+  carsSent?: number;
+  /** Keşif uçağının tespit ettiği yer: bir sonraki bombardıman buraya. */
+  spot?: Pt | null;
   mines: (Pt & { id: number })[];
   passed: number;
   nextLagim: number;

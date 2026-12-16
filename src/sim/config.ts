@@ -3,7 +3,7 @@ import type { BuildingKind, Cost, EnemyKind, OurUnitKind } from './types';
 /** Kare (tile) boyutu, dünya pikseli. */
 export const TS = 32;
 
-export interface OurUnitDef { name: string; hp: number; spd: number; cost: Cost; time: number; range?: number; dmg?: number; cd?: number; hit?: number; desc: string; carry?: number; only?: 'cephane' }
+export interface OurUnitDef { name: string; hp: number; spd: number; cost: Cost; time: number; range?: number; dmg?: number; cd?: number; hit?: number; desc: string; carry?: number; only?: 'cephane'; splash?: number }
 export interface EnemyDef { name: string; hp: number; spd: number; range: number; dmg: number; cd: number; hit: number }
 export interface BuildingDef {
   name: string; w: number; h: number; hp: number; cost?: Cost; time: number;
@@ -27,6 +27,23 @@ export const CFG = {
   CARRY: 10,
   AGGRO: 210,
   EAGGRO: 230,
+  /** Zırh: bu hasarın altındaki vuruşlar (tüfek, makineli) zırhlı otomobile yalnızca bu oranda işler. */
+  ARMOR_MIN: 10, ARMOR_MUL: .3, CARS_MAX: 4,
+  /** Kahraman (komutan): aura, emir, düşerse. */
+  HERO: {
+    aura: 190,        // bu mesafedeki askerlerimize etki eder (piksel)
+    auraHit: .1,      // isabet artışı
+    auraMor: 12,      // moral hedefi artışı
+    cd: 3,            // emir bekleme süresi (gün)
+    dur: 300,         // emrin süresi (tick, 30 sn)
+    insDmg: 1.25,     // taarruz emri: hasar çarpanı
+    guardMul: .5,     // savunma emri: alınan hasar çarpanı
+    lostMor: 20,      // kahraman düşerse bütün askerlerin morali bu kadar düşer
+    again: 5,         // düşen kahraman bu kadar gün sonra yeniden eğitilebilir
+    costUp: .5,       // her düşüşte bedel bu oranda artar
+  },
+  /** Gözcü uçağı. */
+  PLANE: { hp: 45, spd: 2.6, spot: 260, aa: 200, aaDmg: 4, aaHit: .45, first: 10, every: [16, 13, 10] },
   // Topçu (hikâye): her atış cephane ister, çok yakına ateş edemez, mermi hedefin çevresine dağılır.
   // Ateş eden batarya düşman donanmasının öncelikli hedefi olur (karşı batarya).
   TOPCU_AMMO: 2,       // atış başına cephane
@@ -101,16 +118,20 @@ export const CFG = {
     mg: { name: 'Makineli tüfek', hp: 55, spd: 1.7, range: 190, dmg: 4, cd: 3, hit: .45, cost: { cephane: 60, kereste: 40 }, time: 90, desc: 'Yavaş, uzun menzil, seri atış' },
     sipahi: { name: 'Sipahi', hp: 75, spd: 4.4, range: 24, dmg: 11, cd: 9, hit: .85, cost: { erzak: 70, cephane: 20 }, time: 80, desc: 'Hızlı süvari: yakın dövüş, uzaktan gelince hücum bonusu' },
     nusret: { name: 'Nusret', hp: 160, spd: 5, cost: {}, time: 0, carry: 0, desc: 'Mayın gemisi. Yalnızca denizde yüzer; geceleri mayın döker (mayın başına 25 cephane).' },
+    bombaci: { name: 'Bombacı', hp: 40, spd: 2.6, range: 80, dmg: 12, cd: 24, hit: .9, splash: 34, cost: { erzak: 45, cephane: 35 }, time: 70, desc: 'El bombası atar: kısa menzil, alan hasarı. Siperdeki kalabalığa ve zırhlı otomobile karşı etkili.' },
+    keskin: { name: 'Keskin nişancı', hp: 30, spd: 2.4, range: 270, dmg: 24, cd: 45, hit: .85, cost: { erzak: 60, cephane: 30 }, time: 90, desc: 'Çok uzun menzil, yavaş ama sert atış. Ateş edene kadar düşman onu fark etmez.' },
+    komutan: { name: 'Komutan', hp: 240, spd: 2.8, range: 170, dmg: 9, cd: 10, hit: .85, cost: { erzak: 400, cephane: 250 }, time: 300, desc: 'Cephenin kahramanı. Çevresindeki askerler daha isabetli vurur, morali yüksek kalır. Özel bir emri vardır.' },
     kagni: { name: 'Kağnı', hp: 45, spd: 2.2, cost: { erzak: 50, kereste: 30 }, time: 60, carry: 30, only: 'cephane', desc: 'Kağnı kolu: iskeleden depoya bir seferde 30 cephane taşır' },
   } satisfies Record<OurUnitKind, OurUnitDef>,
   E: {
     inf: { name: 'İtilaf piyadesi', hp: 30, spd: 2.3, range: 140, dmg: 5, cd: 14, hit: .6 },
     elite: { name: 'Hücum birliği', hp: 50, spd: 2.5, range: 150, dmg: 7, cd: 12, hit: .65 },
+    oto: { name: 'Zırhlı otomobil', hp: 220, spd: 3.2, range: 170, dmg: 4, cd: 4, hit: .5 }, // 1915 Haziran, III. Kirte: İngiliz donanmasının zırhlı otomobilleri
   } satisfies Record<EnemyKind, EnemyDef>,
   B: {
-    karargah: { name: 'Karargâh', w: 3, h: 3, hp: 2000, pop: 10, drop: true, trains: ['isci', 'kagni'], time: 1, range: 200, dmg: 8, cd: 8, hit: .7, desc: 'Komuta merkezi. Düşerse harekât biter.' },
+    karargah: { name: 'Karargâh', w: 3, h: 3, hp: 2000, pop: 10, drop: true, trains: ['isci', 'kagni', 'komutan'], time: 1, range: 200, dmg: 8, cd: 8, hit: .7, desc: 'Komuta merkezi. Düşerse harekât biter.' },
     cadir: { name: 'Çadır', w: 2, h: 2, hp: 250, pop: 6, cost: { kereste: 40 }, time: 60, desc: '+6 nüfus' },
-    kisla: { name: 'Kışla', w: 3, h: 3, hp: 800, cost: { kereste: 150 }, time: 150, trains: ['piyade', 'mg'], desc: 'Piyade ve makineli tüfek eğitir' },
+    kisla: { name: 'Kışla', w: 3, h: 3, hp: 800, cost: { kereste: 150 }, time: 150, trains: ['piyade', 'mg', 'bombaci', 'keskin'], desc: 'Piyade, makineli tüfek, bombacı ve keskin nişancı eğitir' },
     ahir: { name: 'Ahır', w: 3, h: 2, hp: 600, cost: { kereste: 120, erzak: 40 }, time: 120, trains: ['sipahi'], desc: 'Sipahi yetiştirir' },
     dalyan: { name: 'Dalyan', w: 2, h: 2, hp: 200, cost: { kereste: 80 }, time: 70, coast: true, income: .12, desc: 'Kıyıya kurulur; balıkçılar kendiliğinden günde 6 erzak getirir' },
     sihhiye: { name: 'Sıhhiye çadırı', w: 2, h: 2, hp: 300, cost: { kereste: 60, erzak: 40 }, time: 70, heal: .3, healR: 64, desc: 'Hilal-i Ahmer çadırı. Yanına gönderilen yaralılar iyileşir.' },

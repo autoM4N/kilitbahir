@@ -1,5 +1,16 @@
 // Simülasyon metinleri (telgraf, karar, hikâye, mektup): anahtar Türkçe kaynağın kimliği (hid), kaynaklar src/i18n/simKaynak.ts.
 export default {
+  '13jp0do': 'Mustafa Kemal Bey',
+  '18rypsj': 'Cevat Pacha',
+  '178pm9m': '{s} est arrivé au front.',
+  'ea5tl9': '{s} a été grièvement blessé et a quitté le front ! Le moral des soldats est ébranlé. Il pourra revenir dans {n} jours.',
+  '5w07hi': '{s} : ordre d’attaque ! Les soldats autour de lui ne reculeront pas.',
+  'xcojht': '{s} : tenez la position ! Les soldats autour de lui tiendront dans leurs tranchées.',
+  '1vpwy9w': '{s} : tous les forts, tir rapide !',
+  '56wsmc': 'Guetteur : un avion de reconnaissance ennemi survole nos positions ! Mitrailleuses, ouvrez le feu.',
+  'mi76qc': 'L’avion de reconnaissance a été abattu !',
+  '1wzltxy': 'L’avion de reconnaissance a repéré nos positions. Cet endroit pourrait être bombardé demain !',
+  '1ltph03': '{y} : des automitrailleuses ennemies ont débarqué ! Les fusils ne les percent pas ; envoyez grenadiers, tireurs d’élite ou artillerie.',
   '1pkqyt3': '{y} : l’ennemi a lancé un grand assaut ! Les troupes d’assaut se dirigent vers nos batteries et nos tours de guet.',
   't6h7qw': 'Guetteur : les cuirassés ennemis ont repéré notre batterie. La position d’artillerie sera bombardée demain !',
   '1j8damu': '{b} : plus de munitions, les canons se taisent.',

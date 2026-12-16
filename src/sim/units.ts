@@ -2,11 +2,12 @@ import { dist } from './fmath';
 import { CFG, TS, type OurUnitDef } from './config';
 import { T_HILL } from './map';
 import { fireTabya } from './naval';
+import { heroArrived, inAura } from './hero';
 import { approach, follow, moveToward, pathToPoint, pathToRect } from './path';
 import { rnd } from './rng';
 import { FRONTS } from './fronts';
 import { addNode, bById, bOwn, bRect, bSide, byId, canPay, damaged, damageUnit, freeAround, hq, hungry, teamHq, isAI, logPM, mkUnit, msgTR, nById, nRect, pay, popCap, popUsed, rdist, repairFull, repairRate, resOf, uOwn, unitDef } from './world';
-import type { Building, Cost, GameState, Pid, ResKind, ResNode, Unit } from './types';
+import type { Building, Cost, GameState, OurUnitKind, Pid, ResKind, ResNode, Unit } from './types';
 
 /** İşçinin yükünü bırakacağı, sahibinin en yakın bitmiş depo ya da karargâhı (kuş uçuşu). */
 export function nearestDrop(st: GameState, u: Unit) {
@@ -174,15 +175,17 @@ export function power(st: GameState, u: Unit, range: number, hit: number, dmg: n
     if (tx >= 0 && ty >= 0 && tx < st.map.w && ty < st.map.h && st.map.t[ty * st.map.w + tx] === T_HILL) { range *= CFG.HILL_RANGE; hit += CFG.HILL_HIT; }
   }
   if (!isAI(u)) dmg *= moraleFactor(u.mor) * (hungry(st, uOwn(u)) ? .8 : 1);
+  if (!isAI(u) && inAura(st, u)) hit += CFG.HERO.auraHit;          // kahramanın yanında daha isabetli
+  if (u.ins && u.ins > st.t) dmg *= CFG.HERO.insDmg;               // taarruz emri
   return { range, hit: Math.min(.97, hit), dmg };
 }
 export const moraleFactor = (m: number) => m >= 70 ? 1 + (m - 70) / 300 : .7 + .3 * m / 70;
 
 export function tickSoldier(st: GameState, u: Unit) {
   const bay = u.k === 'piyade' && u.bay > st.t; // süngü hücumu sürüyor: piyade yakın dövüşe geçer
-  const D: OurUnitDef = bay ? CFG.BAYONET : CFG.U[u.k as 'piyade' | 'mg' | 'sipahi'], melee = u.k === 'sipahi' || bay, aggro = CFG.AGGRO * (melee ? 1.3 : 1);
+  const D: OurUnitDef = bay ? CFG.BAYONET : CFG.U[u.k as OurUnitKind], melee = u.k === 'sipahi' || bay, aggro = CFG.AGGRO * (melee ? 1.3 : 1);
   // moral çöktü: kendiliğinden girdiği çatışmayı bırakıp karargâha çekilir (doğrudan emre ve süngü hücumuna uyar)
-  if (!bay && u.mor < CFG.MOR_BREAK && u.auto && (u.s === 'attack' || u.s === 'idle')) {
+  if (!bay && !(u.ins && u.ins > st.t) && u.mor < CFG.MOR_BREAK && u.auto && (u.s === 'attack' || u.s === 'idle')) {
     const H = hq(st, uOwn(u)) ?? teamHq(st, u.side);
     if (H && rdist(u.x, u.y, bRect(H)) > 96) { u.s = 'move'; u.tgt = 0; u.auto = false; u.am = null; pathToPoint(st, u, (H.tx + 1.5) * TS, (H.ty + 3.6) * TS); if ((st.t + u.id) % 40 === 0) st.fx.push({ t: 'rout', bx: u.x, by: u.y }); return; }
   }
@@ -216,8 +219,15 @@ export function tickSoldier(st: GameState, u: Unit) {
           if (rnd(st) < P.hit) hurt(P.dmg * (charge ? 2.2 : 1));
           u.run = 0;
         } else {
-          st.fx.push({ t: u.k === 'mg' ? 'mg' : 'shot', ax: u.x, ay: u.y, bx: tx, by: ty, side: u.side });
-          if (rnd(st) < P.hit) hurt(P.dmg);
+          if (D.splash) { // bombacı: el bombası hedefin yakınına düşer, çevresindeki herkese işler
+            const ix = tx + (rnd(st) - .5) * 20, iy = ty + (rnd(st) - .5) * 20;
+            st.fx.push({ t: 'grenade', ax: u.x, ay: u.y, bx: ix, by: iy, side: u.side });
+            for (const e of st.units) if (e.side !== u.side && dist(e.x - ix, e.y - iy) < D.splash) damageUnit(st, e, P.dmg);
+            if (tb) hurt(P.dmg);
+          } else {
+            st.fx.push({ t: u.k === 'mg' ? 'mg' : 'shot', ax: u.x, ay: u.y, bx: tx, by: ty, side: u.side, k: u.k });
+            if (rnd(st) < P.hit) hurt(P.dmg);
+          }
         }
       }
     } else if (u.auto && d > CFG.AGGRO * (melee ? 2.2 : 1.6)) resume(st, u);
@@ -245,7 +255,11 @@ export function tickEnemy(st: GameState, u: Unit) {
   }
   if (!u.tgt || (st.t + u.id) % 8 === 0) {
     let best = 0, bd = CFG.EAGGRO;
-    for (const v of st.units) { if (v.side) continue; const d = dist(v.x - u.x, v.y - u.y); if (d < bd) { bd = d; best = v.id; } }
+    for (const v of st.units) {
+      if (v.side) continue; const d = dist(v.x - u.x, v.y - u.y);
+      if (v.k === 'keskin' && st.t - v.actT > 30 && d > 60) continue; // gizlenen keskin nişancı: ateş edene kadar görülmez
+      if (d < bd) { bd = d; best = v.id; }
+    }
     const hunt = u.k === 'elite'; // hücum birlikleri önce topçuya ve gözcü kulesine yüklenir
     for (const b of st.blds) { const d = rdist(u.x, u.y, bRect(b)) * (hunt && (b.k === 'topcu' || b.k === 'kule') ? CFG.ELITE_HUNT : 1); if (d < bd) { bd = d; best = -b.id; } }
     u.tgt = best;
@@ -261,7 +275,7 @@ export function tickEnemy(st: GameState, u: Unit) {
     u.face = tx > u.x ? 1 : -1;
     if (u.cd <= 0) {
       u.cd = D.cd; u.act = 'fire'; u.actT = st.t;
-      st.fx.push({ t: 'eshot', ax: u.x, ay: u.y, bx: tx, by: ty });
+      st.fx.push({ t: 'eshot', ax: u.x, ay: u.y, bx: tx, by: ty, k: u.k });
       if (rnd(st) < P.hit) { if (u.tgt > 0) damageUnit(st, byId(st, u.tgt)!, P.dmg); else bById(st, -u.tgt)!.hp -= P.dmg * 1.5; }
     }
     return;
@@ -301,6 +315,7 @@ export function tickBuilding(st: GameState, b: Building) {
       if (it.p >= CFG.U[it.k].time) {
         b.q.shift(); const p = freeAround(st, b, st.t); const u = mkUnit(st, it.k, side, p.x, p.y, own); if (!side) st.stats.trained++; if (st.pst) st.pst.trained[own]++;
         st.fx.push({ t: 'trained', bx: p.x, by: p.y, k: it.k, side, o: own });
+        if (it.k === 'komutan') heroArrived(st);
         if (b.rally) {
           const rn = b.rally.node ? nById(st, b.rally.node) : undefined;
           if (it.k === 'isci' && rn) { u.s = 'gather'; u.node = rn.id; u.ck = rn.res; }
