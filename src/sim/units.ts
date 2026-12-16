@@ -46,8 +46,10 @@ export function tickWorker(st: GameState, u: Unit) {
     const R = nRect(n);
     if (rdist(u.x, u.y, R) <= (n.block ? 26 : 2)) {
       u.path = []; u.face = (R.x0 + R.x1) / 2 > u.x ? 1 : -1;
-      if (++u.gt >= CFG.NODES[n.kind].rate) {
-        const take = cart ? Math.min(2, n.amt) : 1; u.gt = 0; u.carry += take; u.ck = n.res; u.act = 'gather'; u.actT = st.t;
+      // hikâyede toplama daha yavaş: sayaç kesirli ilerler (1,25 çarpanı 2 ve 3 tick'i dönüşümlü verir)
+      const slow = st.mode ? 1 : n.kind === 'ikmal' ? CFG.ECO.ikmal : CFG.ECO.gather;
+      if ((u.gt += 1 / slow) >= CFG.NODES[n.kind].rate - 1e-9) {
+        const take = cart ? Math.min(2, n.amt) : 1; u.gt -= CFG.NODES[n.kind].rate; if (u.gt < 0 || u.gt > 1) u.gt = 0; u.carry += take; u.ck = n.res; u.act = 'gather'; u.actT = st.t;
         if (n.kind === 'ganimet' && !u.side) st.stats.loot += take;
         if (u.carry % 3 === 0) st.fx.push({ t: n.kind === 'tree' ? 'chop' : n.kind === 'koyun' ? 'baa' : 'pick', bx: u.x, by: u.y });
         if ((n.amt -= take) <= 0) removeNode(st, n);
@@ -82,7 +84,7 @@ export function tickWorker(st: GameState, u: Unit) {
     if (rdist(u.x, u.y, R) <= (B.walk ? 2 : 26)) {
       u.path = []; u.face = (R.x0 + R.x1) / 2 > u.x ? 1 : -1;
       b.prog++; b.hp = Math.min(B.hp, b.hp + B.hp * .8 / B.time);
-      if (st.t % 6 === u.id % 6) { u.act = 'build'; u.actT = st.t; st.fx.push({ t: 'hammer', bx: u.x, by: u.y }); }
+      if (st.t % 9 === u.id % 9) { u.act = 'build'; u.actT = st.t; st.fx.push({ t: 'hammer', bx: u.x, by: u.y }); }
       if (b.prog >= B.time) {
         b.done = true; st.dirty = true;
         if (B.hp - b.hp < 1) b.hp = B.hp; // inşaatta biriken kayan nokta artığını sil (799.9999… değil 800)
@@ -110,7 +112,7 @@ export function tickWorker(st: GameState, u: Unit) {
         u.s = 'idle'; u.path = []; return;
       }
       pay(st, c, o); b.hp += add;
-      if (st.t % 6 === u.id % 6) { u.act = 'build'; u.actT = st.t; st.fx.push({ t: 'hammer', bx: u.x, by: u.y }); }
+      if (st.t % 9 === u.id % 9) { u.act = 'build'; u.actT = st.t; st.fx.push({ t: 'hammer', bx: u.x, by: u.y }); }
       if (b.hp >= B.hp - 1e-6) {
         b.hp = B.hp; st.fx.push({ t: 'repaired', bx: (R.x0 + R.x1) / 2, by: (R.y0 + R.y1) / 2 });
         logPM(st, uOwn(u), 'onarildi', { b: b.k }, 'good'); back();

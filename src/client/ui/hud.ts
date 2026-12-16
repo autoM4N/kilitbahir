@@ -1,4 +1,4 @@
-import { CFG, FRONTS, M, buildableFor, RES_NAME, TS, actor, bById, bSide, hungry, mineB, mineU, resOf, canPay, damaged, isNight, rainAt, reachable, repairLeft, nById, popCap, popUsed, type BuildingKind, type NodeKind, type OurUnitKind, type ResKind, type Unit } from '../../sim';
+import { CFG, FRONTS, M, atLimit, buildableFor, RES_NAME, TS, actor, bById, bSide, hungry, mineB, mineU, resOf, canPay, damaged, isNight, rainAt, reachable, repairLeft, nById, popCap, popUsed, type BuildingKind, type NodeKind, type OurUnitKind, type ResKind, type Unit } from '../../sim';
 import { dateOf, esc, rumiOf, type ClientState } from '../state';
 import { bDesc, bName, bShort, fName, heroAb, heroAbT, heroName, logText, nDesc, nName, rName, sx, t, uDesc, uName } from '../names';
 import type { OurUnitDef } from '../../sim/config';
@@ -155,7 +155,7 @@ export class Hud {
       // rakibin binası: düğme yok
     } else if (us.some(u => u.k === 'isci')) {
       sub = cs.placing ? (tap ? t('cmd.placeTap') : t('cmd.placeClick')) : t('cmd.build');
-      h = buildableFor(st).map(k => { const D = CFG.B[k], nm = bName(k); return `<button class="act${cs.placing === k ? ' on' : ''}" data-build="${k}" title="${esc(nm)}: ${esc(bDesc(k))}" ${can(D.cost) ? '' : 'disabled'}>${icon.building(k)}<b class="nm">${bShort(k)}</b><span>${costTxt(D.cost)}${kb(BUILD_KEY[k])}</span></button>`; }).join('')
+      h = buildableFor(st).map(k => { const D = CFG.B[k], nm = bName(k), lim = atLimit(st, k); return `<button class="act${cs.placing === k ? ' on' : ''}" data-build="${k}" title="${esc(nm)}: ${esc(bDesc(k))}" ${can(D.cost) && !lim ? '' : 'disabled'}>${icon.building(k)}<b class="nm">${bShort(k)}</b><span>${lim ? t('cmd.limit', { n: CFG.TOPCU_LIMIT }) : costTxt(D.cost)}${kb(BUILD_KEY[k])}</span></button>`; }).join('')
         + (us.some(u => u.k !== 'isci') ? amoveBtn : '') + bayBtn + medBtn
         + `<button class="act alt" data-stop="1">${t('cmd.stop')}</button><button class="act alt" data-desel="1">${t('cmd.desel')}</button>`;
     } else if (us.length && us.every(u => u.k === 'nusret')) {

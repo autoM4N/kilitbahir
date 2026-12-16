@@ -8,7 +8,7 @@ import { tickPlanes } from '../src/sim/air';
 /** Çıkarmasız, sakin bir başlangıç. */
 function calm(f: Parameters<typeof createGame>[0] = 'ariburnu') {
   const st = createGame(f, 3); step(st, [{ t: 'start' }]); st.si = 1e9; st.quietUntil = 1e9; st.nextRaid = 1e9; st.nextAssault = 1e9; st.nextBomb = 1e9; st.nextPlane = 1e9;
-  st.res.erzak = st.res.cephane = st.res.kereste = 5000; return st;
+  st.res.erzak = st.res.cephane = st.res.kereste = 9000; return st;
 }
 const run = (st: GameState, n: number) => { for (let i = 0; i < n; i++) step(st, st.pending ? [{ t: 'decide', i: 0 }] : []); };
 const hqOf = (st: GameState) => st.blds.find(b => b.k === 'karargah')!;
@@ -24,7 +24,7 @@ describe('kahraman', () => {
   it('karargâhta pahalıya eğitilir, aynı anda tek olur', () => {
     const st = calm(), e0 = st.res.erzak;
     applyCmd(st, { t: 'train', bid: hqOf(st).id, k: 'komutan' });
-    expect(st.res.erzak).toBe(e0 - CFG.U.komutan.cost.erzak);
+    expect(st.res.erzak).toBe(e0 - CFG.HERO.cost.kemal.erzak!);
     applyCmd(st, { t: 'train', bid: hqOf(st).id, k: 'komutan' }); // ikinci kez: reddedilir
     expect(hqOf(st).q.filter(q => q.k === 'komutan').length).toBe(1);
     run(st, CFG.U.komutan.time + 5);
@@ -60,7 +60,12 @@ describe('kahraman', () => {
     expect(heroBlock(st)?.why).toBe('wait');
     applyCmd(st, { t: 'train', bid: hqOf(st).id, k: 'komutan' }); expect(hqOf(st).q.length).toBe(0);
     st.day += CFG.HERO.again; expect(heroBlock(st)).toBeNull();
-    expect(unitCost(st, 'komutan').erzak).toBe(Math.round(CFG.U.komutan.cost.erzak * (1 + CFG.HERO.costUp)));
+    expect(unitCost(st, 'komutan').erzak).toBe(Math.round(CFG.HERO.cost.kemal.erzak! * (1 + CFG.HERO.costUp)));
+  });
+  it('Mustafa Kemal 5000, diğer komutanlar 2500 kaynağa çıkar', () => {
+    const top = (f: Parameters<typeof createGame>[0]) => { const c = unitCost(createGame(f, 1), 'komutan'); return (c.erzak ?? 0) + (c.cephane ?? 0) + (c.kereste ?? 0); };
+    expect(top('ariburnu')).toBe(5000); expect(top('anafartalar')).toBe(5000);
+    expect(top('bogaz')).toBe(2500); expect(top('seddulbahir')).toBe(2500);
   });
   it('PvP’de kahraman eğitilemez', () => {
     const st = createGame('ariburnu', 1); st.mode = 'pvp' as never;

@@ -30,7 +30,8 @@ export function heroBlock(st: GameState): null | { why: 'none' | 'busy' | 'wait'
 
 /** Birimin bedeli: kahraman her düşüşte daha pahalıya gelir. */
 export function unitCost(st: GameState, k: OurUnitKind): Cost {
-  const c: Cost = CFG.U[k].cost; if (k !== 'komutan') return c;
+  if (k !== 'komutan') return CFG.U[k].cost;
+  const h = heroOf(st), c: Cost = h ? CFG.HERO.cost[h] : CFG.U.komutan.cost; // kahramana göre: Mustafa Kemal daha pahalı
   const m = 1 + CFG.HERO.costUp * (st.hero?.lost ?? 0), out: Cost = {};
   for (const r in c) out[r as keyof Cost] = Math.round(c[r as keyof Cost]! * m);
   return out;

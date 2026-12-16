@@ -114,6 +114,7 @@ export default {
   'u.nusret': 'Nusret', 'u.nusret.d': 'Lança-minas. Navega só no mar; lança minas à noite (25 de munição por mina).',
   'u.kagni': 'Carro de boi', 'u.kagni.d': 'Comboio de carros de boi: leva 30 de munição do cais ao depósito por viagem',
   'u.inf': 'Infantaria da Entente', 'u.elite': 'Tropa de assalto',
+  'cmd.limit': 'No máximo {n}',
   'b.tayyare': 'Campo de aviação', 'b.tayyare.d': 'Avião de reconhecimento: voa até o ponto escolhido e dissipa a névoa no caminho por um tempo. Revela navios e desembarques que se aproximam.', 'bs.tayyare': 'Aviação', 'cmd.recon': 'Voo de reconhecimento', 'cmd.reconT': 'O avião voa até o ponto escolhido e volta; a rota fica visível por {s} segundos. Pode ser abatido sobre couraçados e tropas inimigas. Uma vez a cada {d} dias.', 'cmd.reconAir': 'No ar', 'hint.recon': 'Voo de reconhecimento: clique no alvo no mapa ou minimapa · Esc ou clique direito para cancelar', 'hint.reconTap': 'Voo de reconhecimento: toque no alvo · Cancelar para desistir',
   'u.bombaci': 'Granadeiro', 'u.bombaci.d': 'Lança granadas: curto alcance, dano em área. Eficaz contra grupos e carros blindados.',
   'u.keskin': 'Atirador de elite', 'u.keskin.d': 'Alcance muito longo, tiros lentos mas fortes. O inimigo não o percebe até que dispare.',

@@ -110,7 +110,7 @@ export class ProceduralSkin implements UnitSkin {
     const sh = { x: x + 1.2 * f, y: y - 3.5 };
     if (u.k === 'isci') {
       if (an === 'gather' || an === 'build') {
-        const per = an === 'build' ? 420 : 520, p = ((a.now + u.id * 97) % per) / per;
+        const per = an === 'build' ? 900 : 1100, p = ((a.now + u.id * 97) % per) / per; // sakin tempo: saniyede bir vuruş
         const ang = p < .55 ? -2.2 + p / .55 * 2.6 : .4 - (p - .55) / .45 * 2.6; // kaldır-indir
         const hx = sh.x + Math.cos(ang) * 6 * f, hy = sh.y + Math.sin(ang) * 6;
         c.beginPath(); c.moveTo(sh.x, sh.y); c.lineTo(hx, hy); c.stroke();
@@ -148,7 +148,7 @@ export class ProceduralSkin implements UnitSkin {
     else if (L.hat === 'kalpak') { c.fillRect(x - 3.4 + .4 * f, y - 14, 7.6, 4.5); }
     else if (L.hat === 'kepi') { c.moveTo(x - 2.8, y - 10); c.lineTo(x - 2.2, y - 14.2); c.lineTo(x + 2.6, y - 13.4); c.lineTo(x + 3, y - 10); c.fill(); c.fillStyle = '#2a2a2a'; c.fillRect(x + (f > 0 ? 1.6 : -5.2), y - 10.4, 3.6, 1.3); } // Fransız kepi: siperlik öne
     else { c.ellipse(x, y - 10.4, 6.4, 1.6, -.15 * f, 0, 7); c.fill(); c.beginPath(); c.ellipse(x, y - 11.2, 3.3, 2.6, 0, Math.PI, 0); c.fill(); }
-    if (u.k === 'keskin') { c.fillStyle = '#4e6a2e'; for (const [dx, dy] of [[-3, -12], [0, -14], [3, -12.5], [-1, -3], [2, 0]]) { c.beginPath(); c.arc(x + dx * f, y + dy, 1.5, 0, 7); c.fill(); } } // başlıkta ve sırtta yaprak
+    if (u.k === 'keskin') this.ghillie(c, x, y, f, a.now, u.id); // başı ve omuzları örten ot-yaprak kamuflajı
     if (u.k === 'komutan' && this.hero() === 'kemal') { // sarı saç ve mavi göz
       c.fillStyle = '#d8b868'; c.fillRect(x - 3 + .4 * f, y - 10, 1.4, 2.6); c.fillRect(x + 1.6 + .4 * f, y - 10, 1.4, 2.6);
       c.fillStyle = '#3f8fd8'; c.fillRect(x + (f > 0 ? 1.6 : -2.4), y - 8.6, 1, 1);
@@ -156,6 +156,33 @@ export class ProceduralSkin implements UnitSkin {
     if (u.k === 'komutan') { // apoletler ve dürbün
       c.fillStyle = '#d8b24a'; c.fillRect(x - 4.2, y - 5.4, 2.4, 1.3); c.fillRect(x + 1.8, y - 5.4, 2.4, 1.3);
       c.fillStyle = '#1e1e1e'; c.fillRect(x - 1.6 * f - 1, y - 2.6, 2.4, 1.8);
+    }
+  }
+  /** Keskin nişancı kamuflajı (ghillie): baştan omuzlara sarkan ot şeritleri ve yaprak kümeleri; rüzgârda hafif sallanır. Şekil birime göre sabittir (titremez). */
+  private ghillie(c: CanvasRenderingContext2D, x: number, y: number, f: number, now: number, id: number) {
+    const G = ['#4e6a2e', '#5f7a34', '#6e6a3a', '#3f5526', '#7d7444', '#56702f'], sway = Math.sin(now / 650 + id) * .7;
+    const h = (i: number) => ((i * 2654435761 + id * 40503) >>> 0) % 1000 / 1000; // birime özgü sabit sözde rastgele
+    c.lineCap = 'round';
+    // başlığın üstünü kaplayan kabarık ot yığını
+    c.fillStyle = '#4a6230'; c.beginPath(); c.ellipse(x + .4 * f, y - 11.2, 5.4, 3.6, 0, Math.PI, 0); c.fill();
+    // baştan sarkan uzun şeritler (yüzün önü biraz açık kalır)
+    for (let i = 0; i < 16; i++) {
+      const k = i / 15 * 2 - 1, ax = x + .4 * f + k * 5, ay = y - 12.5 + Math.abs(k) * 1.6;
+      if (k * f > .15 && k * f < .65) continue; // yüz ve nişan için boşluk
+      const len = 5 + h(i) * 5, bx = ax + k * 1.6 + sway * len / 9;
+      c.strokeStyle = G[(i + id) % G.length]; c.lineWidth = .9 + h(i + 40) * .6;
+      c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo(ax + k * 1.2, ay + len * .55, bx, ay + len); c.stroke();
+    }
+    // omuz ve sırttaki kısa çalı şeritleri
+    for (let i = 0; i < 10; i++) {
+      const ax = x - 4 + i * .9, ay = y - 5.5 + h(i + 80) * 2, len = 3 + h(i + 20) * 3.5;
+      c.strokeStyle = G[(i * 3 + id) % G.length]; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(ax, ay); c.lineTo(ax - f * .8 + sway * .5, ay + len); c.stroke();
+    }
+    // yaprak kümeleri
+    for (let i = 0; i < 7; i++) {
+      const lx = x + (h(i + 100) * 10 - 5) * f, ly = y - 14 + h(i + 120) * 11;
+      c.fillStyle = G[(i + id * 2) % G.length]; c.beginPath(); c.ellipse(lx, ly, 1.7, .9, (h(i + 140) - .5) * 2.4, 0, 7); c.fill();
     }
   }
   /** İtilaf zırhlı otomobili: kutu gövde, dört tekerlek, döner kulede makineli. */

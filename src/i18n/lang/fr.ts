@@ -114,6 +114,7 @@ export default {
   'u.nusret': 'Nusret', 'u.nusret.d': 'Mouilleur de mines. Navigue seulement en mer ; mouille des mines la nuit (25 munitions par mine).',
   'u.kagni': 'Char à bœufs', 'u.kagni.d': 'Convoi de chars à bœufs : porte 30 munitions du quai au dépôt en un voyage',
   'u.inf': 'Infanterie de l’Entente', 'u.elite': 'Troupe d’assaut',
+  'cmd.limit': '{n} au plus',
   'b.tayyare': 'Terrain d’aviation', 'b.tayyare.d': 'Avion de reconnaissance : vole jusqu’au point choisi et lève le brouillard sur son passage pendant un temps. Révèle les navires et les débarquements qui approchent.', 'bs.tayyare': 'Aviation', 'cmd.recon': 'Vol de reconnaissance', 'cmd.reconT': 'L’avion vole jusqu’au point choisi puis revient ; son trajet reste révélé {s} secondes. Il peut être abattu au-dessus des cuirassés et des troupes ennemies. Tous les {d} jours.', 'cmd.reconAir': 'En vol', 'hint.recon': 'Vol de reconnaissance : cliquez la cible sur la carte ou la minicarte · Échap ou clic droit pour annuler', 'hint.reconTap': 'Vol de reconnaissance : touchez la cible · Annuler pour renoncer',
   'u.bombaci': 'Grenadier', 'u.bombaci.d': 'Lance des grenades : courte portée, dégâts de zone. Efficace contre les groupes et les automitrailleuses.',
   'u.keskin': 'Tireur d’élite', 'u.keskin.d': 'Très longue portée, tirs lents mais puissants. L’ennemi ne le remarque pas avant qu’il tire.',

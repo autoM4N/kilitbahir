@@ -125,6 +125,7 @@ const TEMEL = {
   'u.nusret': 'Nusret', 'u.nusret.d': 'Mayın gemisi. Yalnızca denizde yüzer; geceleri mayın döker (mayın başına 25 cephane).',
   'u.kagni': 'Kağnı', 'u.kagni.d': 'Kağnı kolu: iskeleden depoya bir seferde 30 cephane taşır',
   'u.inf': 'İtilaf piyadesi', 'u.elite': 'Hücum birliği',
+  'cmd.limit': 'En çok {n}',
   'b.tayyare': 'Tayyare meydanı', 'b.tayyare.d': 'Keşif tayyaresi: seçilen yere uçar, geçtiği yeri bir süre sisten açar. Gemileri ve yaklaşan çıkarmayı gösterir.', 'bs.tayyare': 'Tayyare', 'cmd.recon': 'Keşif uçuşu', 'cmd.reconT': 'Tayyare seçilen yere uçup döner; geçtiği şerit {s} saniye açık kalır. Zırhlıların ve düşman askerlerinin üstünde düşürülebilir. {d} günde bir.', 'cmd.reconAir': 'Havada', 'hint.recon': 'Keşif uçuşu: haritada ya da küçük haritada hedefe tıkla · Esc veya sağ tık iptal', 'hint.reconTap': 'Keşif uçuşu: hedefe dokun · İptal ile vazgeç',
   'u.bombaci': 'Bombacı', 'u.bombaci.d': 'El bombası atar: kısa menzil, alan hasarı. Kalabalığa ve zırhlı otomobile karşı etkili.',
   'u.keskin': 'Keskin nişancı', 'u.keskin.d': 'Çok uzun menzil, yavaş ama sert atış. Ateş edene kadar düşman onu fark etmez.',

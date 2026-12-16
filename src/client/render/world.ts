@@ -223,6 +223,7 @@ export class Renderer {
       if (!st.ships.some(s => s.id === id) || (here && g.fogged)) { this.ghosts.delete(id); continue; }
       if (vis(g.x, g.y)) this.ghostShip(g);
     }
+    for (const p of this.patrols(st)) if (vis(p.x, p.y)) this.patrolShip(p, now); // koyların açığındaki muhripler
     for (const b of st.blds) if (!CFG.B[b.k].walk && vis(b.tx * TS, b.ty * TS) && this.bVis(b)) this.bld(b, now);
     const us = st.units.filter(u => vis(u.x, u.y) && (u.side === cs.team || this.iconMode || this.fog.seen(u.x, u.y))).sort((a, b) => a.y - b.y);
     for (const u of us) {
@@ -361,15 +362,15 @@ export class Renderer {
     const c = this.c, W = st.map.w * TS, H = st.map.h * TS, F = FRONTS[st.front];
     c.fillStyle = `rgba(10,18,48,${.5 * lv})`; c.fillRect(-200, -200, W + 400, H + 400);
     c.save(); c.globalCompositeOperation = 'lighter';
-    // ışıldaklar: her koyun açığındaki gemiden karaya doğru süpürür
-    F.beaches.forEach((B, i) => {
-      const o = this.offshore((B.x0 + B.x1 + 1) / 2 * TS, (B.y0 + B.y1 + 1) / 2 * TS, B.dir[0], B.dir[1], 5);
+    // ışıldaklar: her koyun açığındaki muhribin köprüsünden karaya doğru süpürür
+    for (const P of this.patrols(st)) {
+      const B = F.beaches[P.i], i = P.i, o = { x: P.x + Math.sin(now / 9000 + i) * 10, y: P.y - 14 + Math.sin(now / 1100 + i * 1.7) * 1.2 };
       const a = Math.atan2(-B.dir[1], -B.dir[0]) + Math.sin(now / 2300 + i * 2.1) * .75, L = 520, sp = .09;
       const g = c.createLinearGradient(o.x, o.y, o.x + Math.cos(a) * L, o.y + Math.sin(a) * L);
       g.addColorStop(0, `rgba(255,250,215,${.32 * lv})`); g.addColorStop(1, 'rgba(255,250,215,0)'); c.fillStyle = g;
       c.beginPath(); c.moveTo(o.x, o.y); c.lineTo(o.x + Math.cos(a - sp) * L, o.y + Math.sin(a - sp) * L); c.lineTo(o.x + Math.cos(a + sp) * L, o.y + Math.sin(a + sp) * L); c.closePath(); c.fill();
       c.fillStyle = `rgba(255,250,220,${.8 * lv})`; c.beginPath(); c.arc(o.x, o.y, 3, 0, 7); c.fill();
-    });
+    }
     // 18 Mart: demirli zırhlıların ışıldakları kıyıyı tarar; bizim ışıldaklar en yakın gemiye döner
     const beam = (x: number, y: number, a: number, L: number, sp: number, col: string) => {
       const g = c.createLinearGradient(x, y, x + Math.cos(a) * L, y + Math.sin(a) * L); g.addColorStop(0, col); g.addColorStop(1, 'rgba(255,250,215,0)'); c.fillStyle = g;
@@ -531,6 +532,19 @@ export class Renderer {
     }
   }
   /** Bir noktadan verilen yönde ilk açık denize kadar ilerleyip gemi için konum verir. */
+  /** Kara cephelerinde her koyun açığında bekleyen İtilaf muhribi: çıkarmadan tahliyeye kadar. Gece ışıldağıyla kıyıyı tarar. */
+  private patrols(st: GameState) {
+    const F = FRONTS[st.front]; if (F.naval || F.pvp || st.mode || st.day < F.landingDay || st.flags.tahliye) return [];
+    return F.beaches.map((B, i) => {
+      const o = this.offshore((B.x0 + B.x1 + 1) / 2 * TS, (B.y0 + B.y1 + 1) / 2 * TS, B.dir[0], B.dir[1], 5);
+      return { ...o, i, east: B.dir[1] !== 0 ? i % 2 === 0 : B.dir[0] < 0 }; // kıyıya paralel durur
+    });
+  }
+  private patrolShip(p: { x: number; y: number; i: number; east: boolean }, now: number) {
+    const c = this.c, len = 92, bob = Math.sin(now / 1100 + p.i * 1.7) * 1.2, drift = Math.sin(now / 9000 + p.i) * 10;
+    c.fillStyle = 'rgba(0,25,40,.25)'; c.beginPath(); c.ellipse(p.x + drift + 3, p.y + len * .12, len * .48, len * .07, 0, 0, 7); c.fill();
+    if (!sprites.draw(c, 'gemi4', p.x + drift, p.y + len * .2 + bob, len, p.east)) topShip(c, p.x + drift, p.y, len * .7, p.east ? 0 : Math.PI, 'zirhli', now, p.i, false);
+  }
   private offshore(x: number, y: number, dx: number, dy: number, extra = 3) {
     const st = this.cs.st, l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
     for (let i = 0; i < 60; i++) {

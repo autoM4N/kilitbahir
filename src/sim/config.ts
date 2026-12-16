@@ -1,4 +1,4 @@
-import type { BuildingKind, Cost, EnemyKind, OurUnitKind } from './types';
+import type { BuildingKind, Cost, EnemyKind, HeroId, OurUnitKind } from './types';
 
 /** Kare (tile) boyutu, dünya pikseli. */
 export const TS = 32;
@@ -31,6 +31,8 @@ export const CFG = {
   ARMOR_MIN: 10, ARMOR_MUL: .3, CARS_MAX: 4,
   /** Kahraman (komutan): aura, emir, düşerse. */
   HERO: {
+    /** Kahramanın bedeli (toplam: Mustafa Kemal 5000, diğerleri 2500). CFG.U.komutan.cost yalnızca yedek. */
+    cost: { kemal: { erzak: 3000, cephane: 2000 }, cevat: { erzak: 1500, cephane: 1000 }, yahya: { erzak: 1500, cephane: 1000 } } as Record<HeroId, Cost>,
     aura: 190,        // bu mesafedeki askerlerimize etki eder (piksel)
     auraHit: .1,      // isabet artışı
     auraMor: 12,      // moral hedefi artışı
@@ -53,7 +55,12 @@ export const CFG = {
   TOPCU_SCATTER: 34,   // merminin hedeften en çok sapması (piksel, her eksende)
   COUNTER_P: .7,       // son iki günde ateş etmiş batarya varsa bombardımanın ona yönelme olasılığı
   ELITE_HUNT: .45,     // hücum birlikleri topçu ve kuleye uzaklığı bu çarpanla görür (onları öncelikle hedefler)
-  RATION: .15,       // asker başına günlük erzak (tayın); işçi ve kağnı yemez
+  RATION: .15,       // PvP: asker başına günlük erzak (tayın); işçi ve kağnı yemez
+  RATION_STORY: 1,   // hikâye: asker başına günlük 1 erzak (büyük ordunun bedeli olsun)
+  /** Hikâye ekonomisi: toplama hızı çarpanı (kaynağın tick sayısı bununla çarpılır; büyük = yavaş). İkmal iskelesi cephanesi ayrıca yavaş. */
+  ECO: { gather: 1.5, ikmal: 2 },
+  /** Hikâye: bir bölümde kurulabilecek en çok topçu bataryası. */
+  TOPCU_LIMIT: 4,
   HILL_RANGE: 1.2,   // tepedeki atıcının menzil çarpanı
   HILL_HIT: .1,      // tepedeki atıcının isabet bonusu
   CYCLE: 900,        // gece-gündüz döngüsü (tick, 90 sn): takvim gününden bağımsız; oyun şafakla başlar
@@ -146,7 +153,7 @@ export const CFG = {
     tarla: { name: 'Buğday tarlası', w: 2, h: 2, hp: 150, cost: { kereste: 50 }, time: 50, walk: true, food: 500, desc: '500 erzak verir, tükenince yeniden ek' },
     siper: { name: 'Siper', w: 1, h: 3, hp: 300, cost: { kereste: 30 }, time: 40, walk: true, desc: 'İçindeki asker yarı hasar alır' },
     tayyare: { name: 'Tayyare meydanı', w: 5, h: 2, hp: 450, cost: { kereste: 150, cephane: 100 }, time: 150, desc: 'Keşif tayyaresi: seçilen yere uçar, geçtiği yeri bir süre sisten açar. Gemileri ve yaklaşan çıkarmayı gösterir.' },
-    topcu: { name: 'Topçu bataryası', w: 2, h: 2, hp: 500, cost: { cephane: 120, kereste: 80 }, time: 160, range: 300, dmg: 20, cd: 40, splash: 44, hit: 1, desc: 'Uzun menzil, alan hasarı' },
+    topcu: { name: 'Topçu bataryası', w: 2, h: 2, hp: 500, cost: { cephane: 250, kereste: 150 }, time: 160, range: 300, dmg: 20, cd: 40, splash: 44, hit: 1, desc: 'Uzun menzil, alan hasarı' },
   } satisfies Record<BuildingKind, BuildingDef> as Record<BuildingKind, BuildingDef>,
   /** rate: kaç tick'te 1 birim toplanır (küçük = hızlı) */
   NODES: {

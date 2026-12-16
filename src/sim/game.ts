@@ -16,10 +16,12 @@ import { heroBlock, heroFell, unitCost, useAbility } from './hero';
 import { launchRecon, schedulePlane, tickPlanes, tickSorties } from './air';
 import { daily, isNight, moraleEvent, senderFor, tickLagim, tickMorale } from './daily';
 import { tanri, tanriTick } from './tanri';
-import type { Command, FrontId, GameState, Pid, Side, SysCommand, Zorluk } from './types';
+import type { BuildingKind, Command, FrontId, GameState, Pid, Side, SysCommand, Zorluk } from './types';
 
 /** Bu cephede kurulabilecek binalar. */
 /** Tayyare meydanı yalnızca hikâyede (PvP'de sis açıcı uçak dengeyi bozar). */
+/** Hikâyede bina sınırına ulaşıldı mı (şimdilik yalnızca topçu bataryası; yıkılan sayılmaz). */
+export const atLimit = (st: GameState, k: BuildingKind) => !st.mode && k === 'topcu' && st.blds.filter(b => b.k === 'topcu' && !bSide(b)).length >= CFG.TOPCU_LIMIT;
 export const buildableFor = (st: GameState) => (FRONTS[st.front].naval ? BUILDABLE_NAVAL : BUILDABLE).filter(k => k !== 'tayyare' || !st.mode);
 /** Bitmiş bir sığınağın koruma alanında mı? */
 export function sheltered(st: GameState, x: number, y: number) {
@@ -293,6 +295,7 @@ export function applyCmd(st: GameState, c: Command) {
     }
     case 'build': {
       const D = CFG.B[c.k]; if (!D || !D.cost || !buildableFor(st).includes(c.k) || !canPlace(st, c.k, c.tx, c.ty) || !canPay(st, D.cost, A)) break;
+      if (atLimit(st, c.k)) break; // hikâye: topçu bataryası sınırı
       const ws = own.filter(u => u.k === 'isci'); if (!ws.length) break;
       pay(st, D.cost, A); const b = addBld(st, c.k, c.tx, c.ty, false, team, A); rebuild(st);
       for (const u of ws) { u.s = 'build'; u.bid = b.id; u.path = []; u.re = 0; }
