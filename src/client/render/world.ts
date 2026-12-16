@@ -10,6 +10,7 @@ import { Fog } from './fog';
 import { topShip } from './ships';
 import { drawPlane, planeShadow } from './plane';
 import { heroOf } from '../../sim/hero';
+import { runway } from '../../sim/air';
 import { drawDebug } from './debug';
 import { BAKED_FLAG, medFlag, natFlag, natOf } from '../nations';
 import { sx, t as tr } from '../../i18n';
@@ -268,9 +269,10 @@ export class Renderer {
       hpBar(c, p.x, p.y - 60 - 30 * PLANE_S, 30, p.hp / CFG.PLANE.hp);
     }
     for (const s of st.sorties ?? []) { // bizim keşif tayyaremiz: gittiği yöne döner
-      const gx = s.back ? s.hx : s.tx, gy = s.back ? s.hy : s.ty, a = Math.atan2(gy - s.y, gx - s.x);
-      planeShadow(c, s.x + 14, s.y + 8, PLANE_S, a);
-      drawPlane(c, s.x, s.y - 60, PLANE_S, true, a);
+      const alt = s.alt ?? 1, gx = s.back ? s.hx : s.tx, gy = s.back ? s.hy : s.ty;
+      const a = s.ph === 'air' ? Math.atan2(gy - s.y, gx - s.x) : 0, sc = .62 + (PLANE_S - .62) * alt; // yükseldikçe kameraya yaklaşır
+      planeShadow(c, s.x + 14 * alt, s.y + 3 + 5 * alt, .62 + .3 * alt, a);
+      drawPlane(c, s.x, s.y - 60 * alt, sc, true, a, s.ph === 'air' ? 0 : -.2);
     }
     if (cs.recon && this.hover) { c.strokeStyle = 'rgba(232,196,90,.85)'; c.lineWidth = 2; c.setLineDash([6, 5]); c.beginPath(); c.arc(this.hover.x, this.hover.y, CFG.RECON.sight * TS, 0, 7); c.stroke(); c.setLineDash([]); } // hedef önizlemesi
     this.particles(now);
@@ -607,6 +609,27 @@ export class Renderer {
     c.save(); c.translate(x - w / 2 + F[0] * k, y - S.h * k + F[1] * k); draw(c, F[2] * k, F[3] * k); c.restore();
   }
   /** Binaları atlas sprite’larıyla çizer (3/4 bakış, taban alanının altına hizalı). */
+  /** Tayyare meydanı: taş döşeli kısa pist; batı başında kule, pistin başında (uçuşta değilse) bekleyen tayyare. */
+  private airfield(b: Building, x: number, y: number, w: number, h: number, sprite: boolean) {
+    const c = this.c, P = runway(b), rx0 = x + 34, rx1 = x + w - 2, ry0 = P.y - 15, rh = 30;
+    c.fillStyle = 'rgba(70,60,40,.35)'; c.beginPath(); c.roundRect(rx0 - 2, ry0 - 2, rx1 - rx0 + 4, rh + 4, 4); c.fill(); // toprak kenar
+    c.fillStyle = '#7f7766'; c.fillRect(rx0, ry0, rx1 - rx0, rh); // harç
+    const tones = ['#b6ac95', '#aaa189', '#c0b69e', '#a59b82'];
+    for (let row = 0; row < 3; row++) { // üç sıra taş, her sıra kaydırılmış
+      let sx = rx0 + (row % 2 ? -7 : 0), k = row * 7 + b.id;
+      while (sx < rx1) {
+        const sw = 13 + ((k * 37) % 9), x0 = Math.max(rx0, sx), x1 = Math.min(rx1, sx + sw);
+        if (x1 - x0 > 2) { c.fillStyle = tones[k % 4]; c.beginPath(); c.roundRect(x0 + .6, ry0 + row * 10 + .6, x1 - x0 - 1.2, 8.8, 1.5); c.fill(); }
+        sx += sw; k++;
+      }
+    }
+    c.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 4; i++) { c.fillRect(rx0 + 4, ry0 + 3 + i * 7, 5, 3); c.fillRect(rx1 - 9, ry0 + 3 + i * 7, 5, 3); } // pist başı ve sonu: beyaz taşlar
+    if (!sprite) { // atlas yoksa kodla çizilen kule
+      c.strokeStyle = '#5a3d22'; c.lineWidth = 3; c.beginPath(); c.moveTo(x + 10, y + h); c.lineTo(x + 15, y - 10); c.moveTo(x + 30, y + h); c.lineTo(x + 25, y - 10); c.stroke();
+      c.fillStyle = '#7a5530'; c.fillRect(x + 8, y - 16, 24, 8);
+    }
+    if (!(this.cs.st.sorties ?? []).some(o => o.bid === b.id)) { planeShadow(c, P.x0 + 18, P.y + 3, .62); drawPlane(c, P.x0 + 18, P.y, .62, true, 0); } // pistte bekleyen tayyare
+  }
   private bldSprite(b: Building, x: number, y: number, w: number, h: number, now: number) {
     if (!sprites.ready) return false;
     const c = this.c, cx = x + w / 2, by = y + h + 2;
@@ -627,6 +650,7 @@ export class Renderer {
       case 'sihhiye': this.medTent(x, y, w, h, now, true, nat); return true;
       case 'siginak': sprites.draw(c, 'y_siginak', cx, by + 2, w * 1.15); return true;
       case 'kule': return flagged('y_kule', cx, by + 4, 44); // bayrak görselde
+      case 'tayyare': this.airfield(b, x, y, w, h, true); flagged('y_kule', x + 22, by + 2, 42); return true; // taş pist, başında gözcü kulesi
       case 'tabya': { const big = (b.lv ?? 1) >= 3; return flagged(big ? 'y_tabya3' : 'y_tabya1', cx, by + 8, w * (big ? 1.85 : 1.7)); } // 3. seviyede dört toplu büyük kale; bayrak görselde
       case 'isildak': this.searchlight(x, y, w, h, now); return true;
       case 'dalyan': this.pier(x, y, 2, 2); sprites.draw(c, 'tas_kulube', cx - 4, by - 4, w * .7); sprites.draw(c, 'y_fici', x + w - 10, by - 2, 14); return true; // balıkçı kulübesi + balık fıçısı (kayık iskelenin ucunda)
@@ -712,15 +736,7 @@ export class Renderer {
         c.fillStyle = '#2b2b2b'; c.save(); c.translate(cx, cy); c.rotate(-.4); c.fillRect(0, -4, 30, 8); c.restore(); c.fillStyle = '#3a3a3a'; c.beginPath(); c.arc(cx, cy, 9, 0, 7); c.fill(); break;
       }
       case 'isildak': this.searchlight(x, y, w, h, now); break;
-      case 'tayyare': { // tayyare meydanı: kanvas hangar, rüzgâr tulumu, önünde çift kanatlı
-        c.fillStyle = '#8f8a6e'; c.fillRect(x, y + h - 8, w, 8); // pist toprağı
-        c.fillStyle = '#d8cfb0'; c.beginPath(); c.moveTo(x + 4, y + h - 10); c.quadraticCurveTo(x + w * .3, y - 4, x + w * .62, y + h - 10); c.fill();
-        c.fillStyle = '#b8ad88'; c.fillRect(x + 8, y + h - 24, w * .62 - 16, 14); c.fillStyle = '#3a3226'; c.fillRect(x + 16, y + h - 22, w * .62 - 32, 12);
-        c.strokeStyle = '#5a5244'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + w - 8, y + h - 8); c.lineTo(x + w - 8, y + 2); c.stroke();
-        c.fillStyle = '#d8701a'; c.beginPath(); c.moveTo(x + w - 8, y + 2); c.lineTo(x + w + 6 + Math.sin(now / 400) * 2, y + 5); c.lineTo(x + w - 8, y + 9); c.fill();
-        if (!(cs.st.sorties ?? []).length) drawPlane(c, x + w * .74, y + h * .55, .58, true, -.25); // pistte bekleyen tayyare
-        break;
-      }
+      case 'tayyare': this.airfield(b, x, y, w, h, false); break;
       case 'kule': {
         c.strokeStyle = '#5a3d22'; c.lineWidth = 3; c.beginPath(); c.moveTo(x + 6, y + h); c.lineTo(x + 12, y - 26); c.moveTo(x + w - 6, y + h); c.lineTo(x + w - 12, y - 26); c.stroke();
         c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + 8, y + h - 8); c.lineTo(x + w - 9, y - 12); c.moveTo(x + w - 8, y + h - 8); c.lineTo(x + 9, y - 12); c.stroke();

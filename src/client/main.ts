@@ -157,7 +157,7 @@ function continueSave() {
 }
 function openMenu() {
   autosave(); started = false; $('modal').hidden = true;
-  audio.setScene(0, false); audio.setRain(0); audio.setWar(.35); audio.setAmbience(.8); // menü: deniz, uzaktan top; yağmur ve siper sesi susar
+  audio.setScene(0, false); audio.setPlanes(0); audio.setRain(0); audio.setWar(.35); audio.setAmbience(.8); // menü: deniz, uzaktan top; yağmur ve uçak sesi susar
   showMenu(saveInfo(), {
     cont: continueSave, campaign: () => chooseFront(), duel: () => online.open(),
     // yeni harekât: kayıt ve ilerleme silinir, menü kapanır, harekât haritası 1. bölümle açılır
@@ -297,7 +297,13 @@ function loop(now: number) {
   if (started) { const c = st.map, mx = Math.floor((cs.cam.x + cs.view.w / cs.cam.z / 2) / TS), my = Math.floor((cs.cam.y + cs.view.h / cs.cam.z / 2) / TS); let sea = 0, n = 0; for (let y = my - 6; y <= my + 6; y += 2) for (let x = mx - 10; x <= mx + 10; x += 2) { n++; if (x < 0 || y < 0 || x >= c.w || y >= c.h || c.t[y * c.w + x] === 2) sea++; } audio.setAmbience(.35 + sea / n);
     // uzak top sesi: çıkarmadan sonra, gece ve ateşkeste azalır
     const F = FRONTS[st.front], fight = st.status === 'play' && st.day >= F.landingDay && !st.flags.tahliye ? (st.day <= st.quietUntil ? .05 : isNight(st) ? .3 : .75) : 0;
-    audio.setScene(nightLevel(st.t), !!F.beaches.length && st.day >= F.landingDay && !F.pvp); // gece cırcır böcekleri, karada siper sesi
+    audio.setScene(nightLevel(st.t), !!F.beaches.length && st.day >= F.landingDay && !F.pvp); // gece cırcır böcekleri
+    { // ekranda uçak varsa kısık tayyare sesi (havadaki uçak 60 px yukarıda çizilir; pistteki yerde)
+      const vx = cs.cam.x, vy = cs.cam.y, vw = cs.view.w / cs.cam.z, vh = cs.view.h / cs.cam.z;
+      const air = [...(st.planes ?? []).map(p => ({ x: p.x, y: p.y - 60 })), ...(st.sorties ?? []).map(s => ({ x: s.x, y: s.y - 60 * (s.alt ?? 1) }))]
+        .filter(p => p.x > vx - 40 && p.x < vx + vw + 40 && p.y > vy - 40 && p.y < vy + vh + 40);
+      audio.setPlanes(st.status === 'play' && air.length ? 1 : 0, air.length ? (air[0].x - vx) / vw * 2 - 1 : 0);
+    }
     audio.setWar(fight); audio.setRain(st.status === 'play' || st.status === 'won' || st.status === 'lost' ? rainAt(st, st.t) : 0); }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (cs.confirmDemolish && cs.confirmDemolish !== cs.selB) cs.confirmDemolish = 0;

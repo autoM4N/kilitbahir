@@ -28,7 +28,8 @@ export type UnitAct = '' | 'fire' | 'gather' | 'build';
 export interface Pt { x: number; y: number }
 
 /** Keşif uçuşu: meydandan hedefe uçar, döner; geçtiği şerit bir süre sisten açılır. */
-export interface Sortie { id: number; x: number; y: number; tx: number; ty: number; hx: number; hy: number; back: boolean }
+/** ph: 'roll' pistte kalkış koşusu, 'air' havada, 'land' alçalıp piste iniş. alt: yükseklik (0 yerde … 1). v: hız. hx/hy: dönüşte yaklaşma noktası. */
+export interface Sortie { id: number; x: number; y: number; tx: number; ty: number; hx: number; hy: number; back: boolean; ph?: 'roll' | 'air' | 'land'; alt?: number; v?: number; bid?: number }
 /** Gözcü uçağı: haritayı batıdan doğuya geçer, gördüğü binaları donanmaya bildirir; makineli tüfek düşürebilir. */
 export interface Plane { id: number; x: number; y: number; vx: number; hp: number; seen: number[] }
 

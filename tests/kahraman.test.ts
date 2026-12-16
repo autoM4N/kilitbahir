@@ -125,3 +125,19 @@ describe('tayyare meydanı', () => {
     st.mode = 'pvp' as never; expect(buildableFor(st)).not.toContain('tayyare');
   });
 });
+
+describe('tayyare pisti', () => {
+  it('pistte hızlanıp kalkar, dönüşte piste inip durur', async () => {
+    const { addBld } = await import('../src/sim/world');
+    const { runway } = await import('../src/sim/air');
+    const st = calm(), H = hqOf(st), A = addBld(st, 'tayyare', H.tx + 5, H.ty + 4, true), P = runway(A);
+    applyCmd(st, { t: 'recon', x: 10 * TS, y: 10 * TS });
+    const s = st.sorties![0], seen = new Set<string>(); let lastX = 0, lastAlt = 0;
+    expect(s.ph).toBe('roll'); expect(s.alt).toBe(0); expect(Math.abs(s.y - P.y)).toBeLessThan(1);
+    for (let i = 0; i < 3000 && st.sorties!.length; i++) { run(st, 1); seen.add(s.ph!); lastX = s.x; lastAlt = s.alt!; }
+    expect([...seen]).toEqual(['roll', 'air', 'land']);
+    expect(st.sorties!.length).toBe(0);
+    expect(lastAlt).toBe(0); // yere indi
+    expect(lastX).toBeGreaterThan(P.x0); expect(lastX).toBeLessThanOrEqual(P.x1); // pistin üstünde durdu
+  });
+});

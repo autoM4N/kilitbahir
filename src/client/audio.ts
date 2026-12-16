@@ -156,6 +156,18 @@ export class AudioEngine {
    * Sahne: night 0 (gündüz) … 1 (gece), land: kara cephesi ve çatışma sürüyor (siper sesleri).
    * Gece cırcır böcekleri; sakin gündüzlerde arada bir tarla kuşu.
    */
+  /** Ekranda uçak varken kısık, sürekli tayyare motoru. level 0 (yok) … 1; pan: uçağın ekrandaki yanı (-1 sol … 1 sağ). */
+  private planeG: GainNode | null = null; private planeP: StereoPannerNode | null = null;
+  setPlanes(level: number, pan = 0) {
+    const c = this.ctx; if (!c || this.loading > 0) return;
+    if (!this.planeG) {
+      const buf = this.samples.plane?.[0]; if (!buf || !level) return;
+      this.planeG = c.createGain(); this.planeG.gain.value = 0; this.planeP = c.createStereoPanner();
+      this.planeG.connect(this.planeP); this.planeP.connect(this.master); this.loopSample(buf, this.planeG);
+    }
+    this.planeG.gain.setTargetAtTime(level * .16, c.currentTime, level ? .6 : 1.2); // uçak ekrandan çıkınca yavaşça kısılır
+    this.planeP!.pan.setTargetAtTime(Math.max(-.8, Math.min(.8, pan)), c.currentTime, .4);
+  }
   setScene(night: number, land: boolean) {
     const c = this.ctx; if (!c || this.loading > 0) return;
     this.night = night; this.land = land;
