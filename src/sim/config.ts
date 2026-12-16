@@ -56,7 +56,8 @@ export const CFG = {
   RATION: .15,       // asker başına günlük erzak (tayın); işçi ve kağnı yemez
   HILL_RANGE: 1.2,   // tepedeki atıcının menzil çarpanı
   HILL_HIT: .1,      // tepedeki atıcının isabet bonusu
-  NIGHT_FROM: .6,    // her günün bu kesrinden sonrası gecedir (~6 sn); gün şafakla başlar
+  CYCLE: 900,        // gece-gündüz döngüsü (tick, 90 sn): takvim gününden bağımsız; oyun şafakla başlar
+  NIGHT_FROM: 2 / 3, // döngünün bu kesrinden sonrası gecedir: 60 sn gündüz, 30 sn gece
   LETTER_EVERY: 13,  // kaç günde bir siper mektubu
   LAGIM_EVERY: 28,   // düşman lağımları arası (gün, + rastgele)
   LAGIM_REACH: 420,  // lağım ancak düşmanın bu kadar yakınındaki mevziye kazılır

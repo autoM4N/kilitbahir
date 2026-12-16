@@ -5,8 +5,8 @@
 
 export type Sfx = 'rifle' | 'erifle' | 'mg' | 'cannon' | 'boom' | 'chop' | 'pick' | 'hammer' | 'deposit' | 'built' | 'trained' | 'bugle' | 'bell' | 'click' | 'die' | 'wreck'
   | 'slash' | 'charge' | 'baa' | 'splash' | 'victory' | 'defeat' | 'letter' | 'rain' | 'horn' | 'war'
-  | 'echo' | 'howitzer' | 'blast' | 'shrapnel' | 'debris' | 'incoming' | 'overhead' | 'gong' | 'phone' | 'thunder' | 'crickets' | 'trench'
-  | 'skylark' | 'hooves' | 'snort' | 'talk' | 'flare' | 'bullet' | 'wire' | 'armour' | 'pistol' | 'plane'
+  | 'echo' | 'howitzer' | 'blast' | 'shrapnel' | 'debris' | 'incoming' | 'overhead' | 'gong' | 'phone' | 'thunder' | 'crickets'
+  | 'skylark' | 'hooves' | 'snort' | 'flare' | 'bullet' | 'wire' | 'armour' | 'pistol' | 'plane'
   | 'sniper' | 'airmg' | 'flak' | 'engine';
 
 /** Kayıt dosyaları (Vite derlemede URL’ye, tek dosyalık sürümde gömülü veriye çevirir). */
@@ -15,7 +15,7 @@ const SAMPLE_URLS = import.meta.glob('./assets/sfx/*.{wav,ogg,mp3}', { eager: tr
 const SAMPLE_GAIN: Partial<Record<Sfx, number>> = {
   rifle: .4, erifle: .32, mg: .32, cannon: .8, echo: .35, howitzer: .85, boom: .9, blast: .6, shrapnel: .45, debris: .5, incoming: .6, overhead: .5,
   wire: .5, armour: .45, pistol: .4, plane: .45, sniper: .5, airmg: .4, flak: .6, engine: .45,
-  wreck: .8, charge: .7, gong: .5, phone: .55, thunder: .75, skylark: .35, hooves: .5, snort: .4, talk: .4, flare: .5, bullet: .3,
+  wreck: .8, charge: .7, gong: .5, phone: .55, thunder: .75, skylark: .35, hooves: .5, snort: .4, flare: .5, bullet: .3,
   hammer: .3, chop: .3, bugle: .55, horn: .6, war: .6,
 };
 /** Kaydın çalma hızı: düşman tüfeği aynı kayıttan, biraz pes (farklı silah gibi) duyulur. */
@@ -149,18 +149,18 @@ export class AudioEngine {
     };
     one(c.currentTime + .05);
   }
-  /** Gece cırcır böcekleri ve gündüz siper yaşamı döngüleri (kayıtlar yüklenince kurulur). */
-  private loops: Partial<Record<'crickets' | 'trench', GainNode>> = {};
+  /** Gece cırcır böcekleri döngüsü (kayıt yüklenince kurulur). Siper yaşamı döngüsü İngilizce konuşmalar içerdiği için çıkarıldı. */
+  private loops: Partial<Record<'crickets', GainNode>> = {};
   private night = 0; private land = false;
   /**
    * Sahne: night 0 (gündüz) … 1 (gece), land: kara cephesi ve çatışma sürüyor (siper sesleri).
-   * Gece cırcır böcekleri, gündüz karada siper yaşamı; sakin gündüzlerde arada bir tarla kuşu.
+   * Gece cırcır böcekleri; sakin gündüzlerde arada bir tarla kuşu.
    */
   setScene(night: number, land: boolean) {
     const c = this.ctx; if (!c || this.loading > 0) return;
     this.night = night; this.land = land;
-    const lv: Record<'crickets' | 'trench', number> = { crickets: night * .5, trench: land ? (1 - night) * .3 : 0 };
-    for (const k of ['crickets', 'trench'] as const) {
+    const lv: Record<'crickets', number> = { crickets: night * .5 };
+    for (const k of ['crickets'] as const) {
       let g = this.loops[k];
       if (!g) { const buf = this.samples[k]?.[0]; if (!buf) continue; g = this.loops[k] = c.createGain(); g.gain.value = 0; g.connect(this.master); this.loopSample(buf, g); }
       g.gain.setTargetAtTime(lv[k], c.currentTime, 1.5);
@@ -172,7 +172,6 @@ export class AudioEngine {
       const c = this.ctx;
       if (c && !this.muted && c.state === 'running') {
         if (this.rainLevel > .55 && Math.random() < .5) this.play('thunder', .5 + Math.random() * .5, Math.random() * 1.4 - .7);
-        else if (this.land && this.night < .2 && this.war > .3 && Math.random() < .12) this.play('plane', .5, Math.random() * 1.6 - .8); // İtilaf keşif uçağı
         else if (this.night < .2 && this.war < .4 && Math.random() < .35) this.play('skylark', .6, Math.random() * 1.2 - .6);
       }
       this.occasional();

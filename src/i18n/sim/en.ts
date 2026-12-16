@@ -1,7 +1,7 @@
 // Simülasyon metinleri (telgraf, karar, hikâye, mektup): anahtar Türkçe kaynağın kimliği (hid), kaynaklar src/i18n/simKaynak.ts.
 export default {
+  'nqn0k': 'Mustafa Kemal',
   '17q69s5': 'Our reconnaissance plane has been shot down! A new one will be ready in {n} days.',
-  '13jp0do': 'Mustafa Kemal Bey',
   '18rypsj': 'Cevat Pasha',
   '178pm9m': '{s} has arrived at the front.',
   'ea5tl9': '{s} has been badly wounded and has left the front! The soldiers’ morale is shaken. He can return in {n} days.',
@@ -37,7 +37,7 @@ export default {
   'pv8vq': '{y}: the enemy is attacking again!',
   '11k516d': '{t} ({w})',
   '1um920e': '{t}: {o}.',
-  '1wrvjp5': 'Night has fallen. The fleet has ceased fire and visibility is low. Every day ends in night; a new day begins at dawn.',
+  '2pyt4u': 'Night has fallen. The fleet has ceased fire and visibility is poor. Night lasts half a minute; at dawn the fleet opens fire again.',
   '1dt2q04': '{b}: the workers cannot reach that spot.',
   '1qgzq3l': '{b} demolished (half the materials recovered).',
   '43w6cx': '{b} demolished (all materials recovered).',

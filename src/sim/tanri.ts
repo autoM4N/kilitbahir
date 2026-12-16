@@ -30,8 +30,10 @@ export function tanri(st: GameState, op: TanriOp) {
     }
     case 'gun': st.t = (st.day + 1) * CFG.DAY - 1; log(st, 'God modu: sonraki güne geçiliyor.'); break;
     case 'gece': {
-      const nightAt = st.day * CFG.DAY + Math.ceil(CFG.NIGHT_FROM * CFG.DAY);
-      if (st.t < nightAt) st.t = nightAt; else st.t = (st.day + 1) * CFG.DAY - 1;
+      // döngü takvim gününden bağımsız: saati ileri sarmak yerine gün sayacı korunarak döngünün yerine atlanır
+      const c0 = Math.floor(st.t / CFG.CYCLE) * CFG.CYCLE, nightAt = c0 + Math.ceil(CFG.NIGHT_FROM * CFG.CYCLE);
+      // bir sonraki adımda gece (ya da şafak) başlar. Gün sayacı saatle birlikte ilerler (day = t / DAY); atlanan günlerin olayları sonraki günde işlenir
+      st.t = (st.t < nightAt ? nightAt : c0 + CFG.CYCLE) - 1; st.day = Math.max(st.day, Math.floor(st.t / CFG.DAY));
       break;
     }
     case 'kazan': end(st, 'won', 'God modu ile cephe tutuldu (test).'); break;

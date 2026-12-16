@@ -118,7 +118,7 @@ export default {
   'u.bombaci': 'Grenadier', 'u.bombaci.d': 'Lance des grenades : courte portée, dégâts de zone. Efficace contre les groupes et les automitrailleuses.',
   'u.keskin': 'Tireur d’élite', 'u.keskin.d': 'Très longue portée, tirs lents mais puissants. L’ennemi ne le remarque pas avant qu’il tire.',
   'u.komutan': 'Commandant', 'u.komutan.d': 'Le héros du front. Les soldats proches tirent plus juste et gardent le moral. S’il tombe, toute l’armée est ébranlée.', 'u.oto': 'Automitrailleuse',
-  'hero.kemal': 'Mustafa Kemal Bey', 'hero.cevat': 'Cevat Pacha', 'hero.yahya': 'Sergent Yahya',
+  'hero.kemal': 'Mustafa Kemal', 'hero.cevat': 'Cevat Pacha', 'hero.yahya': 'Sergent Yahya',
   'hero.kemal.ab': 'Ordre d’attaque', 'hero.kemal.abT': 'Les soldats proches retrouvent tout leur moral ; pendant {s} secondes, ils ne reculent pas et frappent plus fort. Tous les {d} jours.',
   'hero.cevat.ab': 'Tir rapide', 'hero.cevat.abT': 'Tous les forts tirent deux fois plus vite pendant {s} secondes. Tous les {d} jours.',
   'hero.yahya.ab': 'Tenez la position', 'hero.yahya.abT': 'Les soldats proches subissent moitié moins de dégâts pendant {s} secondes et leur moral monte. Tous les {d} jours.',

@@ -31,11 +31,9 @@ const MAP = {
   thunder: 'Environment/thunder_close_01.ogg',        // sağanakta gök gürültüsü
   rain: 'Ambience/rain_loop.ogg',                     // yağmur döngüsü
   crickets: 'Ambience/night_crickets_loop.ogg',       // gece döngüsü
-  trench: 'Ambience/trench_life_loop.ogg',            // gündüz siper yaşamı döngüsü (kara cepheleri)
   skylark: 'Wildlife_and_Village/skylark_01.ogg',     // sakin gündüz: tarla kuşu
   hooves: 'Foley/hooves_gallop_01.ogg',               // sipahi eğitildi
   snort: 'Wildlife_and_Village/horse_snort_01.ogg',   // kağnı eğitildi
-  talk: 'Wildlife_and_Village/men_talking_british_01.ogg', // tahliyede gemiye binen İtilaf askerleri
   flare: 'Flares/flare_launch_01.ogg',                // gece çıkarması: işaret fişeği
   bullet: 'Bullets/cracks_overhead_01.ogg',           // düşman atışının ara sıra duyulan vızıltısı ve sekmesi
   bullet_2: 'Bullets/ricochet_01.ogg',
@@ -49,6 +47,7 @@ const MAP = {
   flak: 'Explosions/flak_burst_near_01.ogg',          // gözcü uçağı vuruldu
   engine: 'Vehicles/tank_engine_loop_01.ogg',         // zırhlı otomobil karaya çıktı
 };
+// Çıkarılanlar: trench_life_loop ve men_talking_british (İngilizce konuşmalar; oyuncu istemedi).
 // Henüz kullanılmayanlar: trench_mortar (havan), tank_tracks (zırhlı otomobil tekerlekli; paletli tank 1915'te yok).
 // Kullanılmayacaklar: smg_burst (1915'te makineli tabanca yok), flamethrower (Çanakkale'de alev silahı kullanılmadı).
 for (const [ad, f] of Object.entries(MAP)) {

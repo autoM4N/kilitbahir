@@ -18,20 +18,25 @@ function dateOf(front: GameState['front'], d: number) {
   const [y, m, day] = FRONTS[front].start, x = new Date(Date.UTC(y, m - 1, day + d));
   return { m: x.getUTCMonth() + 1, d: x.getUTCDate() };
 }
-/** Bir günün yağmuru: başlangıç (gün kesri), süre (gün; 1’i aşarsa ertesi güne taşar) ve şiddet. Yağmur yoksa null. */
-function spell(st: GameState, day: number): { a: number; len: number; k: number } | null {
-  if (day < 0) return null;
-  const dt = dateOf(st.front, day);
-  if (dt.m === 11 && dt.d >= 26 && dt.d <= 28) return { a: 0, len: 1.02, k: 1 }; // 26–28 Kasım 1915: tarihî büyük fırtına
-  if (h(st.seed, st.front, day, 0) >= P_MONTH[dt.m]) return null;
-  return { a: h(st.seed, st.front, day, 1) * .8, len: .15 + h(st.seed, st.front, day, 2) * .75, k: .35 + h(st.seed, st.front, day, 3) * .65 };
+import { CFG } from './config';
+
+/** Yağmur blokları: zaman BLOCK tick'lik dilimlere bölünür; bir dilimde en çok bir sağanak olur ve tam LEN tick (1 dk) sürer. */
+const BLOCK = 1800, LEN = 600, EDGE = 40; // EDGE: başlarken ve biterken yumuşak geçiş (tick)
+/** Dilimde yağmur olasılığı: ayın günlük olasılığından (eski sürümde yağmurlu zaman oranı aşağı yukarı korunur). */
+const pBlock = (m: number) => Math.min(.9, P_MONTH[m] * 1.6);
+/** b. dilimin sağanağı: başlangıç (tick) ve şiddet. Yoksa null. */
+function spell(st: GameState, b: number): { a: number; k: number } | null {
+  if (b < 0) return null;
+  const t0 = b * BLOCK, m = dateOf(st.front, Math.floor(t0 / CFG.DAY)).m;
+  if (h(st.seed, st.front, b, 0) >= pBlock(m)) return null;
+  return { a: t0 + Math.floor(h(st.seed, st.front, b, 1) * (BLOCK - LEN)), k: .4 + h(st.seed, st.front, b, 3) * .6 };
 }
-const EDGE = .04; // başlarken ve biterken yumuşak geçiş (gün kesri)
-function level(s: { a: number; len: number; k: number } | null, f: number) {
-  if (!s || f < s.a || f > s.a + s.len) return 0;
-  return s.k * Math.min(1, (f - s.a) / EDGE, (s.a + s.len - f) / EDGE);
-}
-/** Yağmur şiddeti: 0 (yok) … 1 (sağanak). frac: günün kesri (0 şafak … 1). Önceki günden taşan yağmuru da sayar. */
-export function rainAt(st: GameState, day: number, frac: number) {
-  return Math.max(level(spell(st, day), frac), level(spell(st, day - 1), frac + 1));
+/** 26–28 Kasım 1915: tarihî büyük fırtına (bu günler boyunca sağanak). */
+function storm(st: GameState, day: number) { const d = dateOf(st.front, day); return d.m === 11 && d.d >= 26 && d.d <= 28; }
+/** Yağmur şiddeti: 0 (yok) … 1 (sağanak). t: oyun tick'i (çizimde kesirli olabilir). */
+export function rainAt(st: GameState, t: number) {
+  if (t < 0) return 0;
+  if (storm(st, Math.floor(t / CFG.DAY))) return 1;
+  const s = spell(st, Math.floor(t / BLOCK)); if (!s || t < s.a || t > s.a + LEN) return 0;
+  return s.k * Math.min(1, (t - s.a) / EDGE, (s.a + LEN - t) / EDGE);
 }

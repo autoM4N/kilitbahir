@@ -118,7 +118,7 @@ export default {
   'u.bombaci': 'Grenadier', 'u.bombaci.d': 'Wirft Handgranaten: kurze Reichweite, Flächenschaden. Wirksam gegen Ansammlungen und Panzerwagen.',
   'u.keskin': 'Scharfschütze', 'u.keskin.d': 'Sehr große Reichweite, langsame, aber harte Schüsse. Der Feind bemerkt ihn erst, wenn er schießt.',
   'u.komutan': 'Kommandeur', 'u.komutan.d': 'Der Held der Front. Soldaten in seiner Nähe treffen besser und behalten ihre Moral. Fällt er, wankt das ganze Heer.', 'u.oto': 'Panzerwagen',
-  'hero.kemal': 'Mustafa Kemal Bey', 'hero.cevat': 'Cevat Pascha', 'hero.yahya': 'Feldwebel Yahya',
+  'hero.kemal': 'Mustafa Kemal', 'hero.cevat': 'Cevat Pascha', 'hero.yahya': 'Feldwebel Yahya',
   'hero.kemal.ab': 'Angriffsbefehl', 'hero.kemal.abT': 'Soldaten in der Nähe erhalten volle Moral; {s} Sekunden lang weichen sie nicht zurück und treffen härter. Alle {d} Tage.',
   'hero.cevat.ab': 'Schnellfeuer', 'hero.cevat.abT': 'Alle Forts feuern {s} Sekunden lang doppelt so schnell. Alle {d} Tage.',
   'hero.yahya.ab': 'Stellung halten', 'hero.yahya.abT': 'Soldaten in der Nähe erleiden {s} Sekunden lang nur halben Schaden, ihre Moral steigt. Alle {d} Tage.',

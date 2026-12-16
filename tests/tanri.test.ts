@@ -37,6 +37,7 @@ describe('god modu', () => {
   it('gece ve gün atlar, düşmanları siler, kazandırır', () => {
     const st = start('bogaz');
     step(st, [{ t: 'tanri', op: 'gece' }]); expect(isNight(st)).toBe(true);
+    st.pending = null; // gece birkaç gün sonraya düşebilir: aradaki karar penceresi kapatılır
     const d = st.day; step(st, [{ t: 'tanri', op: 'gun' }]); expect(st.day).toBe(d + 1); expect(st.t % CFG.DAY).toBe(0);
     step(st, [{ t: 'tanri', op: 'temizle' }]);
     expect(st.units.some(u => u.side)).toBe(false);

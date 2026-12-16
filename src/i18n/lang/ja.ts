@@ -118,7 +118,7 @@ export default {
   'u.bombaci': '擲弾兵', 'u.bombaci.d': '手榴弾を投げる。射程は短いが範囲攻撃。密集した敵や装甲車に有効。',
   'u.keskin': '狙撃兵', 'u.keskin.d': '射程が非常に長く、遅いが強力な射撃。撃つまで敵に気づかれない。',
   'u.komutan': '指揮官', 'u.komutan.d': 'この戦線の英雄。周囲の兵は命中率が上がり、士気を保つ。倒れると全軍の士気が揺らぐ。', 'u.oto': '装甲車',
-  'hero.kemal': 'ムスタファ・ケマル・ベイ', 'hero.cevat': 'ジェヴァト・パシャ', 'hero.yahya': 'ヤフヤ軍曹',
+  'hero.kemal': 'ムスタファ・ケマル', 'hero.cevat': 'ジェヴァト・パシャ', 'hero.yahya': 'ヤフヤ軍曹',
   'hero.kemal.ab': '攻撃命令', 'hero.kemal.abT': '周囲の兵の士気が満タンになり、{s}秒間退却せず攻撃力が上がる。{d}日に1回。',
   'hero.cevat.ab': '速射', 'hero.cevat.abT': 'すべての砲台が{s}秒間2倍の速さで砲撃する。{d}日に1回。',
   'hero.yahya.ab': '陣地を守れ', 'hero.yahya.abT': '周囲の兵は{s}秒間受けるダメージが半分になり、士気が上がる。{d}日に1回。',

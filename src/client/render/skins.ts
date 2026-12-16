@@ -76,6 +76,7 @@ export class ProceduralSkin implements UnitSkin {
   private look(k: UnitKind, side: Side, own: number = side): Look {
     const n = this.nat(own);
     if (n !== 'tr' && (k === 'bombaci' || k === 'keskin')) { const p = ALLY[n].piyade!; return k === 'keskin' ? { ...p, coat: '#4f5a3a' } : { ...p, band: '#4a3a22' }; } // düelloda İtilaf bombacısı ve nişancısı
+    if (k === 'komutan' && this.hero() === 'kemal') return { ...LOOK.komutan, skin: '#e9c7a4', hatCol: '#5a5650' }; // açık tenli, gri kalpaklı
     if (k === 'komutan' && this.hero() === 'yahya') return { ...LOOK.komutan, hat: 'kabalak', hatCol: '#8b8053', band: '#a3242a' }; // çavuş: kabalak, kırmızı şerit
     return (n !== 'tr' && ALLY[n][k]) || LOOK[k];
   }
@@ -148,6 +149,10 @@ export class ProceduralSkin implements UnitSkin {
     else if (L.hat === 'kepi') { c.moveTo(x - 2.8, y - 10); c.lineTo(x - 2.2, y - 14.2); c.lineTo(x + 2.6, y - 13.4); c.lineTo(x + 3, y - 10); c.fill(); c.fillStyle = '#2a2a2a'; c.fillRect(x + (f > 0 ? 1.6 : -5.2), y - 10.4, 3.6, 1.3); } // Fransız kepi: siperlik öne
     else { c.ellipse(x, y - 10.4, 6.4, 1.6, -.15 * f, 0, 7); c.fill(); c.beginPath(); c.ellipse(x, y - 11.2, 3.3, 2.6, 0, Math.PI, 0); c.fill(); }
     if (u.k === 'keskin') { c.fillStyle = '#4e6a2e'; for (const [dx, dy] of [[-3, -12], [0, -14], [3, -12.5], [-1, -3], [2, 0]]) { c.beginPath(); c.arc(x + dx * f, y + dy, 1.5, 0, 7); c.fill(); } } // başlıkta ve sırtta yaprak
+    if (u.k === 'komutan' && this.hero() === 'kemal') { // sarı saç ve mavi göz
+      c.fillStyle = '#d8b868'; c.fillRect(x - 3 + .4 * f, y - 10, 1.4, 2.6); c.fillRect(x + 1.6 + .4 * f, y - 10, 1.4, 2.6);
+      c.fillStyle = '#3f8fd8'; c.fillRect(x + (f > 0 ? 1.6 : -2.4), y - 8.6, 1, 1);
+    }
     if (u.k === 'komutan') { // apoletler ve dürbün
       c.fillStyle = '#d8b24a'; c.fillRect(x - 4.2, y - 5.4, 2.4, 1.3); c.fillRect(x + 1.8, y - 5.4, 2.4, 1.3);
       c.fillStyle = '#1e1e1e'; c.fillRect(x - 1.6 * f - 1, y - 2.6, 2.4, 1.8);

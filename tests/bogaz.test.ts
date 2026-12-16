@@ -6,8 +6,8 @@ import { kuleLv, kuleSight, lit, seaSpan, spawnFleet, tabyaLv, tabyaRange, targe
 
 const run = (st: GameState, n: number) => { for (let i = 0; i < n; i++) step(st, st.pending ? [{ t: 'decide', i: 0 }] : []); };
 function calm() { const st = createGame('bogaz', 4); step(st, [{ t: 'start' }]); st.si = 1e9; st.ships = []; return st; }
-/** Saati gecenin başına ya da sabaha al (gün değişmez). */
-const toDay = (st: GameState, night: boolean) => { st.t = st.day * CFG.DAY + (night ? Math.ceil(CFG.DAY * CFG.NIGHT_FROM) + 1 : 2); };
+/** Saati bu döngünün gecesinin başına ya da sabahına al. */
+const toDay = (st: GameState, night: boolean) => { const c0 = Math.floor(st.t / CFG.CYCLE) * CFG.CYCLE; st.t = c0 + (night ? Math.ceil(CFG.CYCLE * CFG.NIGHT_FROM) + 1 : 2); };
 
 describe('18 Mart: Boğaz', () => {
   it('harita: dar boğaz, hazır tabyalar ve denizde Nusret', () => {

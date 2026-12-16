@@ -126,17 +126,16 @@ describe('mektup, telgraf, gece', () => {
     expect(L.length).toBeGreaterThan(0);
     expect(LETTERS.some(x => x.from === L[0].from && x.text === L[0].text)).toBe(true);
   });
-  it('her günün sonu gecedir; gece donanma ateş etmez, bombardıman şafağı bekler', () => {
-    const st = calm(); st.day = 20;
-    st.bomb = { x: 600, y: 600, day: st.day + 1 };
+  it('gece donanma ateş etmez, bombardıman şafağı bekler', () => {
+    const st = calm();
     while (!isNight(st)) run(st, 1);
-    expect(st.day).toBe(20); // gece aynı günün içinde gelir
-    expect(st.shells.length).toBe(0);
-    expect(st.bomb).not.toBeNull();
+    st.bomb = { x: 600, y: 600, day: st.day + 1 }; // gece içinde düşmesi gereken bombardıman
+    const n0 = st.t;
+    while (isNight(st)) { run(st, 1); if (isNight(st)) expect(st.shells.length).toBe(0); }
+    expect(st.t - n0).toBeGreaterThan(CFG.DAY); // gece birden çok takvim gününe yayılır
     for (let i = 0; i < CFG.DAY && st.shells.length === 0; i++) run(st, 1);
     expect(st.shells.length).toBeGreaterThan(0);
-    expect(isNight(st)).toBe(false); // şafakta düşer
-    expect(st.day).toBe(21);
+    expect(isNight(st)).toBe(false); // gündüz düşer
   });
 });
 

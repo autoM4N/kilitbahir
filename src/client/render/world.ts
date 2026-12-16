@@ -8,6 +8,7 @@ import { T_LAKE, T_SEA, actor, bOwn, isNight, lit, mineB, mineU, nightLevel, rai
 import { tabyaRange } from '../../sim/naval';
 import { Fog } from './fog';
 import { topShip } from './ships';
+import { drawPlane, planeShadow } from './plane';
 import { heroOf } from '../../sim/hero';
 import { drawDebug } from './debug';
 import { BAKED_FLAG, medFlag, natFlag, natOf } from '../nations';
@@ -23,18 +24,8 @@ export type IconSubject = { b: BuildingKind } | { n: NodeKind } | { u: UnitKind 
 const ICON_ID = 1e9;
 /** Ateş eden ya da isabet alan gemi sisin içinde bu kadar süre görünür (ms). */
 const SHIP_FLASH_MS = 4000;
-/** 1915 keşif çift kanatlısı (soldan sağa uçar): iki kanat, gövde, pervane, işaret. s: ölçek. tr: bizim tayyare (koyu gövde, siyah kare işaret). */
-function drawPlane(c: CanvasRenderingContext2D, x: number, y: number, s: number, tr = false) {
-  c.save(); c.translate(x, y); c.scale(s, s);
-  c.fillStyle = '#b9ad8a'; c.fillRect(-16, -2, 30, 4);                                   // gövde
-  c.fillStyle = '#cfc4a0'; c.fillRect(-6, -9, 12, 3); c.fillRect(-6, 4, 12, 3);           // üst ve alt kanat (yandan)
-  c.strokeStyle = '#5a5244'; c.lineWidth = .8; c.beginPath(); c.moveTo(-4, -6); c.lineTo(-4, 4); c.moveTo(4, -6); c.lineTo(4, 4); c.stroke(); // dikmeler
-  c.fillStyle = '#b9ad8a'; c.beginPath(); c.moveTo(-16, -2); c.lineTo(-20, -8); c.lineTo(-14, -2); c.fill(); // kuyruk
-  if (tr) { c.fillStyle = '#fff'; c.fillRect(-13.2, -2, 4.4, 4); c.fillStyle = '#111'; c.fillRect(-12.5, -1.4, 3, 2.8); }
-  else { c.fillStyle = '#c8102e'; c.beginPath(); c.arc(-11, 0, 1.8, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(-11, 0, 1.1, 0, 7); c.fill(); c.fillStyle = '#1f3a93'; c.beginPath(); c.arc(-11, 0, .6, 0, 7); c.fill(); }
-  c.strokeStyle = 'rgba(40,40,40,.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(15, -5 * Math.abs(Math.sin(performance.now() / 30))); c.lineTo(15, 5 * Math.abs(Math.sin(performance.now() / 30))); c.stroke(); // pervane
-  c.restore();
-}
+/** Uçakların çizim ölçeği (1 ≈ 52 px kanat açıklığı). */
+const PLANE_S = 1.35;
 
 /** Türk bayrağı (menü ve hikâye). Düelloda binalar natFlag ile tarafın bayrağını taşır. */
 export const flagImg = (c: CanvasRenderingContext2D, x: number, y: number, s = 1) => natFlag(c, 'tr', x, y, s);
@@ -146,7 +137,6 @@ export class Renderer {
       if ((f.t === 'wreck' || f.t === 'demolish') || (f.t === 'bboom' && !wet && Math.random() < .3)) audio.play('debris', .8 * near, pan, .5); // düşen moloz
       if (f.t === 'eshot' && Math.random() < .08) audio.play('bullet', .6 * near, pan); // ara sıra vızıltı, sekme ya da kum torbasına isabet
       if (f.t === 'lagim') audio.play('debris', near, pan, .9);
-      if (f.t === 'embark' && Math.random() < .3) audio.play('talk', .5 * near, pan);
       if (f.t === 'trained' && (f.k === 'sipahi' || f.k === 'kagni')) { audio.play(f.k === 'sipahi' ? 'hooves' : 'snort', Math.max(.4, near), pan); continue; }
       if (f.t === 'landing') { audio.play('bugle', .9); if (night) audio.play('flare', .8, pan); } // gece çıkarmasında işaret fişeği
       else if (f.t === 'letter') audio.play('letter', .7);
@@ -273,14 +263,14 @@ export class Renderer {
       c.font = '600 14px "Source Sans 3", sans-serif'; c.textAlign = 'center'; c.fillStyle = '#c8102e'; c.fillRect(b.x - 78, b.y - 122, 156, 20); c.fillStyle = '#fff'; c.fillText(tr('map.bombard'), b.x, b.y - 107);
     }
     for (const p of st.planes ?? []) { // gözcü uçağı: sisin üstünde, her zaman görünür (sesi de duyulur); gölgesi yerde
-      c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(p.x, p.y + 10, 16, 4, 0, 0, 7); c.fill();
-      drawPlane(c, p.x, p.y - 60 + Math.sin(now / 400 + p.id) * 3, 1);
-      hpBar(c, p.x, p.y - 82, 26, p.hp / CFG.PLANE.hp);
+      planeShadow(c, p.x + 14, p.y + 8, PLANE_S);
+      drawPlane(c, p.x, p.y - 60 + Math.sin(now / 400 + p.id) * 3, PLANE_S, false, 0, Math.sin(now / 900 + p.id) * .3);
+      hpBar(c, p.x, p.y - 60 - 30 * PLANE_S, 30, p.hp / CFG.PLANE.hp);
     }
     for (const s of st.sorties ?? []) { // bizim keşif tayyaremiz: gittiği yöne döner
-      const gx = s.back ? s.hx : s.tx, gy = s.back ? s.hy : s.ty, a = Math.atan2(gy - s.y, gx - s.x), left = Math.cos(a) < 0;
-      c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(s.x, s.y + 10, 16, 4, 0, 0, 7); c.fill();
-      c.save(); c.translate(s.x, s.y - 60); c.rotate(left ? a - Math.PI : a); if (left) c.scale(-1, 1); drawPlane(c, 0, 0, 1, true); c.restore();
+      const gx = s.back ? s.hx : s.tx, gy = s.back ? s.hy : s.ty, a = Math.atan2(gy - s.y, gx - s.x);
+      planeShadow(c, s.x + 14, s.y + 8, PLANE_S, a);
+      drawPlane(c, s.x, s.y - 60, PLANE_S, true, a);
     }
     if (cs.recon && this.hover) { c.strokeStyle = 'rgba(232,196,90,.85)'; c.lineWidth = 2; c.setLineDash([6, 5]); c.beginPath(); c.arc(this.hover.x, this.hover.y, CFG.RECON.sight * TS, 0, 7); c.stroke(); c.setLineDash([]); } // hedef önizlemesi
     this.particles(now);
@@ -343,7 +333,7 @@ export class Renderer {
   }
   /** Yağmur: gri örtü, rüzgârla eğik düşen damlalar (ekrandaki görünür alana), denizde halkalar. */
   private rain(st: GameState, now: number, alpha: number) {
-    const lv = rainAt(st, st.day, ((st.t % CFG.DAY) + alpha) / CFG.DAY); if (lv <= .02) return;
+    const lv = rainAt(st, st.t + alpha); if (lv <= .02) return;
     const c = this.c, { cam, view } = this.cs, z = cam.z, x0 = cam.x, y0 = cam.y, vw = view.w / z, vh = view.h / z, W = st.map.w * TS, H = st.map.h * TS;
     c.fillStyle = `rgba(70,80,92,${.22 * lv})`; c.fillRect(-200, -200, W + 400, H + 400);
     const n = Math.round(90 + 360 * lv), t = now / 1000, fall = 900, wind = .28, len = (16 + 10 * lv) / Math.max(.6, z);
@@ -365,7 +355,7 @@ export class Renderer {
   }
   /** Gece: koyu mavi örtü, düşman gemilerinin taradığı ışıldaklar, karargâh ve kulede fener ışığı. */
   private night(st: GameState, now: number, alpha: number) {
-    const lv = nightLevel(st.day, ((st.t % CFG.DAY) + alpha) / CFG.DAY); if (lv <= .01) return;
+    const lv = nightLevel(st.t + alpha); if (lv <= .01) return;
     const c = this.c, W = st.map.w * TS, H = st.map.h * TS, F = FRONTS[st.front];
     c.fillStyle = `rgba(10,18,48,${.5 * lv})`; c.fillRect(-200, -200, W + 400, H + 400);
     c.save(); c.globalCompositeOperation = 'lighter';
@@ -728,7 +718,7 @@ export class Renderer {
         c.fillStyle = '#b8ad88'; c.fillRect(x + 8, y + h - 24, w * .62 - 16, 14); c.fillStyle = '#3a3226'; c.fillRect(x + 16, y + h - 22, w * .62 - 32, 12);
         c.strokeStyle = '#5a5244'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + w - 8, y + h - 8); c.lineTo(x + w - 8, y + 2); c.stroke();
         c.fillStyle = '#d8701a'; c.beginPath(); c.moveTo(x + w - 8, y + 2); c.lineTo(x + w + 6 + Math.sin(now / 400) * 2, y + 5); c.lineTo(x + w - 8, y + 9); c.fill();
-        if (!(cs.st.sorties ?? []).length) drawPlane(c, x + w * .78, y + h - 16, .9, true);
+        if (!(cs.st.sorties ?? []).length) drawPlane(c, x + w * .74, y + h * .55, .58, true, -.25); // pistte bekleyen tayyare
         break;
       }
       case 'kule': {
@@ -841,7 +831,7 @@ export class Renderer {
         c.fillStyle = `rgba(200,20,30,${Math.min(1, k * 2)})`; c.fillRect(f.bx - 1, f.by - 46, 2, 24); c.fillRect(f.bx + 1, f.by - 46, 14, 9);
       } else if (f.t === 'down') { // vurulan uçak: dumanla süzülüp yere çakılır
         const p = 1 - k, x = f.bx + p * 90, y = f.by - 60 + p * 60;
-        if (p < .8) { c.save(); c.translate(x, y); c.rotate(.5 + p); drawPlane(c, 0, 0, 1, f.side === 0); c.restore(); }
+        if (p < .8) drawPlane(c, x, y, PLANE_S * (1 - p * .3), f.side === 0, .5 + p * 2, 1); // burun aşağı, dönerek düşer
         c.fillStyle = `rgba(60,60,60,${k * .5})`; for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(x - i * 9, y - i * 6, 4 + i * 1.5, 0, 7); c.fill(); }
         if (p > .78) sprites.drawCenter(c, 'patlama1', f.bx + 72, f.by - 12, 50 * (p - .5));
       } else if (f.t === 'built' || f.t === 'trained' || f.t === 'repaired') {

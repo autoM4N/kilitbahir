@@ -118,7 +118,7 @@ export default {
   'u.bombaci': 'Granatiere', 'u.bombaci.d': 'Lancia bombe a mano: corto raggio, danno ad area. Efficace contro gruppi e autoblindo.',
   'u.keskin': 'Tiratore scelto', 'u.keskin.d': 'Gittata lunghissima, colpi lenti ma pesanti. Il nemico non lo nota finché non spara.',
   'u.komutan': 'Comandante', 'u.komutan.d': 'L’eroe del fronte. I soldati vicini colpiscono meglio e mantengono il morale. Se cade, tutto l’esercito vacilla.', 'u.oto': 'Autoblindo',
-  'hero.kemal': 'Mustafa Kemal Bey', 'hero.cevat': 'Cevat Pascià', 'hero.yahya': 'Sergente Yahya',
+  'hero.kemal': 'Mustafa Kemal', 'hero.cevat': 'Cevat Pascià', 'hero.yahya': 'Sergente Yahya',
   'hero.kemal.ab': 'Ordine d’attacco', 'hero.kemal.abT': 'I soldati vicini recuperano tutto il morale; per {s} secondi non ripiegano e colpiscono più forte. Una volta ogni {d} giorni.',
   'hero.cevat.ab': 'Fuoco rapido', 'hero.cevat.abT': 'Tutti i forti sparano al doppio della velocità per {s} secondi. Una volta ogni {d} giorni.',
   'hero.yahya.ab': 'Tenete la posizione', 'hero.yahya.abT': 'I soldati vicini subiscono metà danno per {s} secondi e il loro morale sale. Una volta ogni {d} giorni.',

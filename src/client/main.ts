@@ -297,8 +297,8 @@ function loop(now: number) {
   if (started) { const c = st.map, mx = Math.floor((cs.cam.x + cs.view.w / cs.cam.z / 2) / TS), my = Math.floor((cs.cam.y + cs.view.h / cs.cam.z / 2) / TS); let sea = 0, n = 0; for (let y = my - 6; y <= my + 6; y += 2) for (let x = mx - 10; x <= mx + 10; x += 2) { n++; if (x < 0 || y < 0 || x >= c.w || y >= c.h || c.t[y * c.w + x] === 2) sea++; } audio.setAmbience(.35 + sea / n);
     // uzak top sesi: çıkarmadan sonra, gece ve ateşkeste azalır
     const F = FRONTS[st.front], fight = st.status === 'play' && st.day >= F.landingDay && !st.flags.tahliye ? (st.day <= st.quietUntil ? .05 : isNight(st) ? .3 : .75) : 0;
-    audio.setScene(nightLevel(st.day, (st.t % CFG.DAY) / CFG.DAY), !!F.beaches.length && st.day >= F.landingDay && !F.pvp); // gece cırcır böcekleri, karada siper sesi
-    audio.setWar(fight); audio.setRain(st.status === 'play' || st.status === 'won' || st.status === 'lost' ? rainAt(st, st.day, (st.t % CFG.DAY) / CFG.DAY) : 0); }
+    audio.setScene(nightLevel(st.t), !!F.beaches.length && st.day >= F.landingDay && !F.pvp); // gece cırcır böcekleri, karada siper sesi
+    audio.setWar(fight); audio.setRain(st.status === 'play' || st.status === 'won' || st.status === 'lost' ? rainAt(st, st.t) : 0); }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (cs.confirmDemolish && cs.confirmDemolish !== cs.selB) cs.confirmDemolish = 0;
   if (cs.amove && !input.hasSoldiers()) cs.amove = false; // askerler öldü ya da seçim değişti

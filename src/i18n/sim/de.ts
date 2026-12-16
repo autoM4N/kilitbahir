@@ -1,7 +1,7 @@
 // Simülasyon metinleri (telgraf, karar, hikâye, mektup): anahtar Türkçe kaynağın kimliği (hid), kaynaklar src/i18n/simKaynak.ts.
 export default {
+  'nqn0k': 'Mustafa Kemal',
   '17q69s5': 'Unser Aufklärungsflugzeug wurde abgeschossen! Ein neues ist in {n} Tagen bereit.',
-  '13jp0do': 'Mustafa Kemal Bey',
   '18rypsj': 'Cevat Pascha',
   '178pm9m': '{s} ist an der Front eingetroffen.',
   'ea5tl9': '{s} wurde schwer verwundet und hat die Front verlassen! Die Moral der Soldaten wankt. Er kann in {n} Tagen zurückkehren.',
@@ -37,7 +37,7 @@ export default {
   'pv8vq': '{y}: Der Feind greift erneut an!',
   '11k516d': '{t} ({w})',
   '1um920e': '{t}: {o}.',
-  '1wrvjp5': 'Die Nacht ist hereingebrochen. Die Flotte hat das Feuer eingestellt, die Sicht ist schlecht. Jeder Tag endet mit der Nacht; im Morgengrauen beginnt ein neuer Tag.',
+  '2pyt4u': 'Die Nacht ist hereingebrochen. Die Flotte hat das Feuer eingestellt, die Sicht ist schlecht. Die Nacht dauert eine halbe Minute; bei Tagesanbruch eröffnet die Flotte wieder das Feuer.',
   '1dt2q04': '{b}: Die Arbeiter kommen dort nicht hin.',
   '1qgzq3l': '{b} abgerissen (die Hälfte des Materials zurückgewonnen).',
   '43w6cx': '{b} abgerissen (das gesamte Material zurückgewonnen).',

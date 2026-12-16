@@ -23,7 +23,7 @@ export const M = {
   karsiBatarya: 'Gözcü: düşman zırhlıları bataryamızın yerini tespit etti. Yarın topçu mevzisi bombalanacak!',
   topcuCephane: '{b}: cephane tükendi, toplar susuyor.',
   // kahramanlar (adlar da çevrilir)
-  kemal: 'Mustafa Kemal Bey', cevat: 'Cevat Paşa', yahya: 'Yahya Çavuş',
+  kemal: 'Mustafa Kemal', cevat: 'Cevat Paşa', yahya: 'Yahya Çavuş',
   komutanGeldi: '{s} cepheye geldi.',
   komutanDustu: '{s} ağır yaralandı ve cepheden çekildi! Askerlerin morali sarsıldı. {n} gün sonra yeniden gelebilir.',
   emirTaarruz: '{s}: taarruz emri! Çevresindeki askerler geri çekilmeyecek.',
@@ -38,7 +38,7 @@ export const M = {
   yeniden: '{y}: düşman yeniden yükleniyor!',
   hikayeBasligi: '{t} ({w})',
   karar: '{t}: {o}.',
-  gece: 'Gece çöktü. Donanma ateşi kesti, görüş azaldı. Her günün sonu gecedir; şafakla yeni gün başlar.',
+  gece: 'Gece çöktü. Donanma ateşi kesti, görüş azaldı. Gece yarım dakika sürer; şafakla donanma yeniden ateşe başlar.',
   // inşaat ve tamir
   ulasamiyor: '{b}: işçiler oraya ulaşamıyor.',
   yikildiYari: '{b} yıkıldı (yarı malzeme geri alındı).',

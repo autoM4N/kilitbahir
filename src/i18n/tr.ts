@@ -129,7 +129,7 @@ const TEMEL = {
   'u.bombaci': 'Bombacı', 'u.bombaci.d': 'El bombası atar: kısa menzil, alan hasarı. Kalabalığa ve zırhlı otomobile karşı etkili.',
   'u.keskin': 'Keskin nişancı', 'u.keskin.d': 'Çok uzun menzil, yavaş ama sert atış. Ateş edene kadar düşman onu fark etmez.',
   'u.komutan': 'Komutan', 'u.komutan.d': 'Cephenin kahramanı. Çevresindeki askerler daha isabetli vurur, morali yüksek kalır. Düşerse bütün ordunun morali sarsılır.', 'u.oto': 'Zırhlı otomobil',
-  'hero.kemal': 'Mustafa Kemal Bey', 'hero.cevat': 'Cevat Paşa', 'hero.yahya': 'Yahya Çavuş',
+  'hero.kemal': 'Mustafa Kemal', 'hero.cevat': 'Cevat Paşa', 'hero.yahya': 'Yahya Çavuş',
   'hero.kemal.ab': 'Taarruz emri', 'hero.kemal.abT': 'Çevresindeki askerlerin morali tamamen dolar; {s} saniye geri çekilmezler ve daha sert vururlar. {d} günde bir verilebilir.',
   'hero.cevat.ab': 'Seri ateş', 'hero.cevat.abT': 'Bütün tabyalar {s} saniye boyunca iki kat hızlı ateş eder. {d} günde bir verilebilir.',
   'hero.yahya.ab': 'Mevzileri tutun', 'hero.yahya.abT': 'Çevresindeki askerler {s} saniye boyunca yarı hasar alır, morali yükselir. {d} günde bir verilebilir.',

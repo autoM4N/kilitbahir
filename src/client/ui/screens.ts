@@ -87,7 +87,20 @@ function overviewSvg(sel: FrontId, prog: Progress) {
 }
 
 /** Harekât sırası: ilk cephe hep açık; sonrakiler bir öncekini tutunca açılır. */
+/**
+ * Geliştirici anahtarı: yalnızca bu tarayıcıda bütün bölümler kilitsiz açılır (ilerleme ve madalyalar etkilenmez).
+ * Açmak için adrese bir kez ?gelistirici=1, kapatmak için ?gelistirici=0 eklenir; tarayıcı hatırlar.
+ */
+const DEV_KEY = 'kilitbahir.gelistirici';
+export const devMode = (() => {
+  try {
+    const q = new URLSearchParams(location.search).get('gelistirici');
+    if (q === '1') localStorage.setItem(DEV_KEY, '1'); else if (q === '0') localStorage.removeItem(DEV_KEY);
+    return localStorage.getItem(DEV_KEY) === '1';
+  } catch { return false; }
+})();
 export function unlocked(prog: Progress, id: FrontId) {
+  if (devMode) return true;
   const i = FRONT_ORDER.indexOf(id);
   return i <= 0 || !!prog[id] || !!prog[FRONT_ORDER[i - 1]]?.won;
 }
@@ -107,7 +120,7 @@ export function showFrontSelect(onStart: (f: FrontId, z: Zorluk) => void, onMenu
     const F = FRONTS[sel], won = FRONT_ORDER.filter(id => prog[id]?.won).length;
     const chap = t('fs.chapter', { n: chapterOf(sel), name: fName(sel) });
     $('box').className = 'box wide';
-    $('box').innerHTML = `<h2>${t('fs.title')}</h2><div class="when">${t('fs.when', { won, total: FRONT_ORDER.length })}</div>
+    $('box').innerHTML = `<h2>${t('fs.title')}</h2><div class="when">${t('fs.when', { won, total: FRONT_ORDER.length })}${devMode ? ' · <b class="devb" title="Kapatmak için adrese ?gelistirici=0 ekle">Geliştirici: bütün bölümler açık</b>' : ''}</div>
       <div class="pick"><div class="ovw">${overviewSvg(sel, prog)}</div>
       <div class="fcards">${FRONT_ORDER.map((id, i) => { const r = prog[id], open = unlocked(prog, id); return `<button class="fc${id === sel ? ' on' : ''}${r?.won ? ' won' : ''}" data-front="${id}" ${open ? '' : 'disabled'}><strong><em>${i + 1}</em>${fName(id)}${r?.medal ? `<i class="md" style="background:${MEDAL_COL[r.medal]}" title="${medalName(r.medal)}"></i>` : ''}${open ? '' : `<b class="lock" aria-label="${t('fs.locked')}">${t('fs.locked')}</b>`}</strong><span>${open ? esc(fSub(id)) + (r ? t('fs.best', { n: r.score }) : '') : t('fs.opens', { name: fName(FRONT_ORDER[i - 1]) })}</span></button>`; }).join('')}
       <p class="blurb"><b>${chap}.</b> ${esc(fBlurb(sel))}</p><p class="meta">${t(F.naval ? 'fs.metaN' : 'fs.metaL', { start: dateOf(F.start, 0), n: F.landingDay, end: dateOf(F.start, F.endDay) })}</p></div></div>

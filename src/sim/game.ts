@@ -198,7 +198,7 @@ function newDay(st: GameState) {
     const bs = F.raidBeaches(st.day), b = bs[Math.floor(rnd(st) * bs.length)], k = st.day - F.landingDay;
     queueWave(st, b, 2 + Math.floor(k / 32), Math.floor(k / 90));
     logM(st, 'baskin', { y: F.beaches[b].name }, 'warn');
-    st.nextRaid = st.day + CFG.ZOR.raidGap[st.zor] + Math.floor(rnd(st) * 5); // her gün şafakla başladığından baskınlar artık geceye takılıp ertelenmez
+    st.nextRaid = st.day + CFG.ZOR.raidGap[st.zor] + Math.floor(rnd(st) * 5); // gece başlayan günde baskın ertesi gündüze kalır
   }
   // büyük taarruz: küçük baskınlar seyrek, arada iki koydan birden gelen, hücum birlikli büyük dalgalar.
   // Senaryodaki bir çıkarmaya yakınsa birkaç gün ertelenir (üst üste binmesin).
@@ -353,7 +353,7 @@ export function step(st: GameState, cmds: Command[]) {
   if (st.dirty) rebuild(st);
   st.t++;
   if (st.t % CFG.DAY === 0) { st.day++; newDay(st); if (st.status !== 'play' || st.pending) return; }
-  // ilk gece bir kez anlatılır: her günün sonu gecedir
+  // ilk gece bir kez anlatılır
   if (!st.flags.firstNight && isNight(st)) { st.flags.firstNight = true; logM(st, 'gece', {}, 'info', 'gozcu'); }
   st.spawns = st.spawns.filter(s => { if (s.at <= st.t) { mkUnit(st, s.k, 1, s.x, s.y); if (s.k === 'oto') st.fx.push({ t: 'car', bx: s.x, by: s.y }); return false; } return true; });
   st.shells = st.shells.filter(s => {

@@ -15,11 +15,13 @@ const SOLDIER = (u: Unit) => u.k === 'piyade' || u.k === 'mg' || u.k === 'sipahi
 
 /** Günün ne kadarı geçti: 0 (şafak) … 1 (gece yarısı sonu). */
 export const dayFrac = (st: GameState) => (st.t % CFG.DAY) / CFG.DAY;
-/** Gece mi? Her gün şafakla başlar; NIGHT_FROM kesrinden sonrası gecedir. */
-export const isNight = (st: GameState) => dayFrac(st) >= CFG.NIGHT_FROM;
-/** 0 (öğle) … 1 (gece yarısı): çizim için yumuşak geçiş. Simülasyon yalnızca isNight kullanır. */
-export function nightLevel(_day: number, frac: number) {
-  const N = CFG.NIGHT_FROM, T = .07; // T: alacakaranlık ve şafak süresi (gün kesri)
+/** Gece-gündüz döngüsünün kesri (0 şafak … 1). Takvim gününden bağımsızdır: bir gece birkaç takvim gününe yayılır. */
+export const cycleFrac = (t: number) => (t % CFG.CYCLE) / CFG.CYCLE;
+/** Gece mi? Döngü şafakla başlar; NIGHT_FROM kesrinden sonrası gecedir. */
+export const isNight = (st: GameState) => cycleFrac(st.t) >= CFG.NIGHT_FROM;
+/** 0 (öğle) … 1 (gece yarısı): çizim için yumuşak geçiş. t: tick (kesirli olabilir). Simülasyon yalnızca isNight kullanır. */
+export function nightLevel(t: number) {
+  const frac = cycleFrac(t), N = CFG.NIGHT_FROM, T = .05; // T: alacakaranlık ve şafak süresi (döngü kesri, ~4,5 sn)
   if (frac < T) return 1 - frac / T; // şafak: geceden çıkış
   if (frac < N - T) return 0;
   if (frac < N) return (frac - (N - T)) / T; // akşam karanlığı

@@ -118,7 +118,7 @@ export default {
   'u.bombaci': 'Granadeiro', 'u.bombaci.d': 'Lança granadas: curto alcance, dano em área. Eficaz contra grupos e carros blindados.',
   'u.keskin': 'Atirador de elite', 'u.keskin.d': 'Alcance muito longo, tiros lentos mas fortes. O inimigo não o percebe até que dispare.',
   'u.komutan': 'Comandante', 'u.komutan.d': 'O herói da frente. Soldados próximos acertam mais e mantêm o moral. Se ele cair, todo o exército é abalado.', 'u.oto': 'Carro blindado',
-  'hero.kemal': 'Mustafa Kemal Bey', 'hero.cevat': 'Cevat Paxá', 'hero.yahya': 'Sargento Yahya',
+  'hero.kemal': 'Mustafa Kemal', 'hero.cevat': 'Cevat Paxá', 'hero.yahya': 'Sargento Yahya',
   'hero.kemal.ab': 'Ordem de ataque', 'hero.kemal.abT': 'Soldados próximos recuperam todo o moral; por {s} segundos não recuam e golpeiam mais forte. Uma vez a cada {d} dias.',
   'hero.cevat.ab': 'Fogo rápido', 'hero.cevat.abT': 'Todos os fortes disparam duas vezes mais rápido por {s} segundos. Uma vez a cada {d} dias.',
   'hero.yahya.ab': 'Mantenham a posição', 'hero.yahya.abT': 'Soldados próximos sofrem metade do dano por {s} segundos e o moral sobe. Uma vez a cada {d} dias.',

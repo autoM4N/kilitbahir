@@ -118,7 +118,7 @@ export default {
   'u.bombaci': 'Grenadier', 'u.bombaci.d': 'Throws grenades: short range, area damage. Effective against crowds and armoured cars.',
   'u.keskin': 'Sharpshooter', 'u.keskin.d': 'Very long range, slow but heavy shots. The enemy does not notice it until it fires.',
   'u.komutan': 'Commander', 'u.komutan.d': 'The hero of the front. Nearby soldiers shoot more accurately and keep their morale. If he falls, the whole army is shaken.', 'u.oto': 'Armoured car',
-  'hero.kemal': 'Mustafa Kemal Bey', 'hero.cevat': 'Cevat Pasha', 'hero.yahya': 'Sergeant Yahya',
+  'hero.kemal': 'Mustafa Kemal', 'hero.cevat': 'Cevat Pasha', 'hero.yahya': 'Sergeant Yahya',
   'hero.kemal.ab': 'Order to attack', 'hero.kemal.abT': 'Nearby soldiers regain full morale; for {s} seconds they do not fall back and hit harder. Once every {d} days.',
   'hero.cevat.ab': 'Rapid fire', 'hero.cevat.abT': 'All forts fire twice as fast for {s} seconds. Once every {d} days.',
   'hero.yahya.ab': 'Hold the line', 'hero.yahya.abT': 'Nearby soldiers take half damage for {s} seconds and their morale rises. Once every {d} days.',
