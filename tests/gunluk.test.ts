@@ -75,7 +75,7 @@ describe('tayın', () => {
     st.res.erzak = 100;
     while (st.t % CFG.DAY !== CFG.DAY - 1) run(st, 1);
     run(st, 1);
-    expect(st.res.erzak).toBe(100 - Math.ceil(n * CFG.RATION_STORY));
+    expect(st.res.erzak).toBe(100 - Math.ceil(n * CFG.RATION_STORY[st.zor]));
     st.res.erzak = 0; run(st, CFG.DAY);
     expect(st.flags.hungry).toBe(true);
     const u = st.units.find(x => x.k === 'piyade')!, D = CFG.U.piyade;

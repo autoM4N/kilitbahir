@@ -40,7 +40,7 @@ export function daily(st: GameState) {
   // tayın: asker başına günlük erzak; yetmezse askerler aç kalır (hasar ve moral düşer)
   for (const p of players(st)) {
     let eaters = 0; for (const u of st.units) if (SOLDIER(u) && uOwn(u) === p) eaters++;
-    const need = Math.ceil(eaters * (st.mode ? CFG.RATION : CFG.RATION_STORY)), r = resOf(st, p), was = hungry(st, p);
+    const need = Math.ceil(eaters * (st.mode ? CFG.RATION : CFG.RATION_STORY[st.zor])), r = resOf(st, p), was = hungry(st, p);
     const set = (v: boolean) => { if (st.pl) st.pl[p].hungry = v || undefined; else st.flags.hungry = v; };
     if (!need) continue;
     if (r.erzak >= need) { r.erzak -= need; if (was) logPM(st, p, 'doydu', {}, 'good'); set(false); }

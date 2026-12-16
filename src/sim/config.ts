@@ -56,9 +56,9 @@ export const CFG = {
   COUNTER_P: .7,       // son iki günde ateş etmiş batarya varsa bombardımanın ona yönelme olasılığı
   ELITE_HUNT: .45,     // hücum birlikleri topçu ve kuleye uzaklığı bu çarpanla görür (onları öncelikle hedefler)
   RATION: .15,       // PvP: asker başına günlük erzak (tayın); işçi ve kağnı yemez
-  RATION_STORY: 1,   // hikâye: asker başına günlük 1 erzak (büyük ordunun bedeli olsun)
+  RATION_STORY: [.25, .3, .5], // hikâye: asker başına günlük erzak, zorluğa göre (büyük ordunun bedeli olsun)
   /** Hikâye ekonomisi: toplama hızı çarpanı (kaynağın tick sayısı bununla çarpılır; büyük = yavaş). İkmal iskelesi cephanesi ayrıca yavaş. */
-  ECO: { gather: 1.5, ikmal: 2 },
+  ECO: { gather: [1, 1.1, 1.25], ikmal: [1.15, 1.3, 2] },  // zorluğa göre (Kolay, Orta, Zor)
   /** Hikâye: bir bölümde kurulabilecek en çok topçu bataryası. */
   TOPCU_LIMIT: 4,
   HILL_RANGE: 1.2,   // tepedeki atıcının menzil çarpanı
