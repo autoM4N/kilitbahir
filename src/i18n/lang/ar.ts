@@ -38,6 +38,7 @@ export default {
   'menu.guide': 'كيف تلعب؟', 'menu.guideSub': 'دع العريف محمد يشرح',
   'menu.sound': 'الصوت: {v}', 'menu.stories': 'حكايات من الجبهة: {v}', 'menu.storiesSub': 'أحداث حقيقية وفق تقويم الحرب',
   'menu.lang': 'اللغة', 'on': 'يعمل', 'off': 'مغلق',
+  'menu.settings': 'الإعدادات', 'menu.settingsSub': 'الصوت واللغة والقصص',
 
   'toast.loaded': 'تم تحميل اللعبة المحفوظة', 'toast.badSave': 'تعذّر فتح الحفظ',
   'toast.saved': 'تم الحفظ', 'toast.savedAt': 'تم الحفظ · {date}', 'toast.noSave': 'لا توجد لعبة لحفظها الآن',

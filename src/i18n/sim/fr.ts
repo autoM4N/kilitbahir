@@ -1,5 +1,9 @@
 // Simülasyon metinleri (telgraf, karar, hikâye, mektup): anahtar Türkçe kaynağın kimliği (hid), kaynaklar src/i18n/simKaynak.ts.
 export default {
+  '12f5591': '{y} : cette fois, les troupes ennemies arrivent par voie de terre, du sud, et non par la mer !',
+  '1b904az': '{y} : l’ennemi a lancé un grand assaut par voie de terre, depuis le sud ! Les troupes d’assaut se dirigent vers nos batteries et nos tours d’observation.',
+  '15ff5wp': 'Près de {y}, des détachements ennemis débarquent sur une portion de côte inattendue !',
+  'eaht42': 'Près de {y}, l’ennemi a lancé un grand assaut depuis une portion de côte inattendue ! Les troupes d’assaut se dirigent vers nos batteries et nos tours d’observation.',
   'nqn0k': 'Mustafa Kemal',
   '17q69s5': 'Notre avion de reconnaissance a été abattu ! Un nouvel appareil sera prêt dans {n} jours.',
   '18rypsj': 'Cevat Pacha',
@@ -224,7 +228,7 @@ export default {
   '5tyya5': 'La chaleur de l’été',
   'zanfh8': 'L’eau manque, les mouches sont partout. La maladie se répand dans les tranchées, les infirmeries se remplissent.',
   '1kkzsh2': 'Former des équipes d’eau et d’hygiène',
-  'ahesbw': '60 bois · 60 vivres',
+  '18v9jk8': '250 bois · 250 vivres',
   '1okw5af': 'Faire avec ce qu’on a',
   'og2qcw': 'Toutes les unités perdent 35 % de leur vie',
   'darsnc': 'Conkbayırı, à l’aube',
@@ -259,7 +263,7 @@ export default {
   '8ap6f4': 'La grande tempête',
   'l670jg': '26 novembre. À l’averse succèdent la neige et un froid glacial. Les tranchées sont inondées ; aucun camp ne peut combattre.',
   'kfgyam': 'Abris et feux avec du bois',
-  '1klnpko': '80 bois',
+  'klrw5i': '350 bois',
   '189wb8': 'Que les soldats se débrouillent',
   '10yd3w5': 'Chaque unité a 15 % de risque de mourir de froid',
 } satisfies Record<string, string>;

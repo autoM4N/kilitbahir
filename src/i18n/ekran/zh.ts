@@ -72,6 +72,7 @@ export default {
   'pl.Kilitbahir sırtı': '基利特巴希尔高地', 'pl.Kilitbahir yolu': '基利特巴希尔之路', 'pl.Kumkale (Anadolu)': '库姆卡莱（亚洲）', 'pl.Marmara’ya': '通往马尔马拉海',
   'pl.Suvla Koyu': '苏弗拉湾', 'pl.Tuzla Gölü': '盐湖',
   'pl.Suvla Koyu (A)': '苏弗拉湾（A）', 'pl.Anzak Koyu': '澳新军团湾', 'pl.Ertuğrul Koyu (V)': '埃尔图鲁尔湾（V）', 'pl.Teke Burnu (W)': '泰凯角（W）', 'pl.Morto Koyu (S)': '莫尔托湾（S）',
+  'pl.Kumtepe yolu': '库姆特佩道路', 'pl.Arıburnu yolu': '阿勒布尔努道路',
   // --- çok oyunculu: hesap, lobi, sıralama ---
   'f.meydan.b': '两支队伍，每名玩家兵力相同。与队友一起守住中央山脊；率先摧毁敌方全部司令部的一方获胜。',
 } satisfies EkranDict;

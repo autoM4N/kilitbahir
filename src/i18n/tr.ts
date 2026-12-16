@@ -40,6 +40,7 @@ const TEMEL = {
   'menu.guide': 'Nasıl oynanır?', 'menu.guideSub': 'Mehmet Onbaşı anlatsın',
   'menu.sound': 'Ses: {v}', 'menu.stories': 'Cepheden hikâyeler: {v}', 'menu.storiesSub': 'Savaşın takvimine göre gerçek olaylar',
   'menu.lang': 'Dil', 'on': 'açık', 'off': 'kapalı',
+  'menu.settings': 'Ayarlar', 'menu.settingsSub': 'Ses, dil, hikâyeler',
 
   // --- oyun içi bildirimler ---
   'toast.loaded': 'Kayıtlı oyun yüklendi', 'toast.badSave': 'Kayıt açılamadı',

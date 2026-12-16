@@ -1,6 +1,6 @@
 import { dist } from './fmath';
 import { CFG, RES_NAME, TS } from './config';
-import { T_SEA, T_FAR, T_SAND } from './map';
+import { T_SEA, T_FAR, T_SAND, T_LAKE } from './map';
 import { FRONTS } from './fronts';
 import { rnd } from './rng';
 import { M, type MsgArgs, type MsgId } from './msg';
@@ -189,12 +189,30 @@ export function spawnOurs(st: GameState, k: OurUnitKind, n: number) {
 }
 /** Bir koydan dalga halinde düşman çıkarır (kara karelerinden rastgele). */
 /** cars: dalgaya katılan zırhlı otomobil sayısı (yalnızca büyük taarruzlar). */
-export function queueWave(st: GameState, beach: number, n: number, e: number, cars = 0) {
-  const F = FRONTS[st.front], B = F.beaches[beach], { w, t } = st.map;
+/** Koydan kıyı boyunca `shift` kare kaymış bir kıyı parçasındaki çıkılabilir kara kareleri (denize komşu). Yetersizse boş döner. */
+export function shiftedCoast(st: GameState, beach: number, shift: number): Pt[] {
+  const B = FRONTS[st.front].beaches[beach], { w, h, t } = st.map, [dx, dy] = B.dir;
+  const px = -dy * shift, py = dx * shift, ex = dx ? 4 : 0, ey = dy ? 4 : 0; // kıyıya dik yönde biraz geniş bak (kıyı kıvrılır)
+  const land = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && t[y * w + x] !== T_SEA && t[y * w + x] !== T_FAR && t[y * w + x] !== T_LAKE;
+  const sea = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && t[y * w + x] === T_SEA;
+  const out: Pt[] = [];
+  for (let y = Math.max(0, B.y0 + py - ey); y <= Math.min(h - 1, B.y1 + py + ey); y++)
+    for (let x = Math.max(0, B.x0 + px - ex); x <= Math.min(w - 1, B.x1 + px + ex); x++)
+      if (land(x, y) && (sea(x + 1, y) || sea(x - 1, y) || sea(x, y + 1) || sea(x, y - 1))) out.push({ x, y });
+  return out.length >= 3 ? out : [];
+}
+/** Bir dalgayı kıyıya çıkarır. shift ≠ 0: bilinen koyun yerine kıyı boyunca kaymış, beklenmedik bir kıyıya. */
+/** Dalganın koy numarası bu olursa düşman haritanın güney kenarından karadan gelir (FrontDef.south). */
+export const SOUTH = -1;
+export const beachName = (st: GameState, b: number) => { const F = FRONTS[st.front]; return b === SOUTH ? F.south!.name : F.beaches[b].name; };
+export function queueWave(st: GameState, beach: number, n: number, e: number, cars = 0, shift = 0) {
+  const F = FRONTS[st.front], B = beach === SOUTH ? F.south! : F.beaches[beach], { w, t } = st.map;
+  if (beach === SOUTH) shift = 0;
   const cells: Pt[] = [];
-  for (let y = B.y0; y <= B.y1; y++) for (let x = B.x0; x <= B.x1; x++) { const v = t[y * w + x]; if (v !== T_SEA && v !== T_FAR) cells.push({ x, y }); }
+  for (let y = B.y0; y <= B.y1; y++) for (let x = B.x0; x <= B.x1; x++) { const v = t[y * w + x]; if (v !== T_SEA && v !== T_FAR && v !== T_LAKE) cells.push({ x, y }); }
   cells.sort((a, b) => (t[a.y * w + a.x] === T_SAND ? 0 : 1) - (t[b.y * w + b.x] === T_SAND ? 0 : 1));
-  const sand = cells.filter(c => t[c.y * w + c.x] === T_SAND), pool = sand.length ? sand : cells;
+  const sand = cells.filter(c => t[c.y * w + c.x] === T_SAND), alt = shift ? shiftedCoast(st, beach, shift) : [];
+  const pool = alt.length ? alt : sand.length ? sand : cells;
   const Z = CFG.ZOR, m = Z.wave[st.zor ?? 1], ex = Math.floor(n * m * Z.elite[st.zor ?? 1]); // zorluk: dalgalar büyür, zorda bir kısmı hücum birliği olur
   n = Math.round(n * m) - ex; e = Math.round(e * m) + ex;
   const ks: EnemyKind[] = []; for (let i = 0; i < n; i++) ks.push('inf');
@@ -204,7 +222,9 @@ export function queueWave(st: GameState, beach: number, n: number, e: number, ca
     const c = pool[Math.floor(rnd(st) * pool.length)];
     st.spawns.push({ k, beach, x: (c.x + .2 + rnd(st) * .6) * TS, y: (c.y + .2 + rnd(st) * .6) * TS, at: st.t + 20 + i * 4 });
   });
-  st.fx.push({ t: 'landing', bx: (B.x0 + B.x1) / 2 * TS, by: (B.y0 + B.y1) / 2 * TS });
+  const mid = pool[pool.length >> 1];
+  st.fx.push({ t: 'landing', bx: alt.length ? (mid.x + .5) * TS : (B.x0 + B.x1) / 2 * TS, by: alt.length ? (mid.y + .5) * TS : (B.y0 + B.y1) / 2 * TS });
+  return alt.length > 0; // gerçekten kaydı mı
 }
 export function damageUnit(st: GameState, v: Unit, d: number) {
   // siper yalnızca kendi sahibinin askerini korur (hikâyede bütün siperler bizim)

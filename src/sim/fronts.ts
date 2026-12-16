@@ -41,6 +41,8 @@ export interface FrontDef {
   beaches: Beach[];
   raidBeaches: (day: number) => number[];
   raidFrom: number; raidUntil: number;
+  /** Haritanın güney kenarından karadan gelen düşman yolu (kıyıdan değil). Dalganın koy numarası SOUTH (−1) olur. */
+  south?: { name: string; x0: number; y0: number; x1: number; y1: number };
   labels: { t: string; x: number; y: number; sea?: boolean; sz?: number }[];
   script: ScriptEv[];
   /** Genel Boğaz haritasında cephenin yeri (seçim ekranı için, 0-1). */
@@ -83,6 +85,7 @@ const LAND_FRONTS: Omit<Record<FrontId, FrontDef>, 'bogaz' | 'duello' | 'meydan'
       { name: 'Kireçtepe', x0: 8, y0: 4, x1: 12, y1: 10, dir: [-1, 0] },
     ],
     raidBeaches: () => [0, 1, 2], raidFrom: 43, raidUntil: 166,
+    south: { name: 'Arıburnu yolu', x0: 24, y0: 41, x1: 34, y1: 43 },
     labels: [{ t: 'Adalar Denizi', x: 4.5, y: 30, sea: true, sz: 22 }, { t: 'Suvla Koyu', x: 13.5, y: 19.5, sea: true }, { t: 'Tuzla Gölü', x: 23.5, y: 22.2, sz: 14 },
       { t: 'Kireçtepe', x: 22, y: 2.6 }, { t: 'Anafartalar sırtı', x: 35, y: 12 }, { t: 'İsmailoğlu Tepe', x: 30, y: 34.8, sz: 14 }, { t: 'Büyük Anafarta', x: 46, y: 16.6, sz: 14 },
       { t: 'Akbaş iskelesi', x: 51, y: 29.4, sz: 13 }, { t: 'Çanakkale Boğazı', x: 58, y: 40, sea: true, sz: 16 }, { t: 'Anadolu yakası', x: 62, y: 8, sz: 13 }],
@@ -124,6 +127,7 @@ const LAND_FRONTS: Omit<Record<FrontId, FrontDef>, 'bogaz' | 'duello' | 'meydan'
       { name: 'Ağıldere', x0: 8, y0: 4, x1: 12, y1: 11, dir: [-1, 0] },
     ],
     raidBeaches: d => d >= 141 ? [0, 1, 2] : [0, 1], raidFrom: 45, raidUntil: 272,
+    south: { name: 'Kumtepe yolu', x0: 20, y0: 41, x1: 30, y1: 43 },
     labels: [{ t: 'Adalar Denizi', x: 4, y: 30, sea: true, sz: 22 }, { t: 'Arıburnu', x: 4, y: 14.5, sea: true, sz: 14 }, { t: 'Conkbayırı', x: 24, y: 10.4 }, { t: 'Kocaçimen', x: 21, y: 4.6, sz: 14 },
       { t: 'Kanlısırt', x: 17, y: 20.2, sz: 14 }, { t: 'Kabatepe', x: 15, y: 31, sz: 14 }, { t: 'Bigalı', x: 38, y: 14, sz: 14 }, { t: 'Maydos', x: 51, y: 27.6, sz: 14 },
       { t: 'Çanakkale Boğazı', x: 58.5, y: 40, sea: true, sz: 16 }, { t: 'Anadolu yakası', x: 62.5, y: 8, sz: 13 }],
@@ -267,6 +271,7 @@ export function scaleFront(f: FrontDef, w: number, h: number): FrontDef {
     base: [Math.round(f.base[0] * sx), Math.round(f.base[1] * sy)],
     tents: [Math.round(f.tents[0] * sx), Math.round(f.tents[1] * sy)],
     beaches: f.beaches.map(b => ({ ...b, x0: Math.round(b.x0 * sx), y0: Math.round(b.y0 * sy), x1: Math.round((b.x1 + 1) * sx) - 1, y1: Math.round((b.y1 + 1) * sy) - 1 })),
+    south: f.south && { ...f.south, x0: Math.round(f.south.x0 * sx), y0: Math.round(f.south.y0 * sy), x1: Math.round((f.south.x1 + 1) * sx) - 1, y1: Math.round((f.south.y1 + 1) * sy) - 1 },
     labels: f.labels.map(l => ({ ...l, x: l.x * sx, y: l.y * sy })),
   };
 }
@@ -289,6 +294,7 @@ function deepenNorth(f: FrontDef, dy: number): FrontDef {
     ikmalRow: f.ikmalRow + dy, ikmal: f.ikmal && [f.ikmal[0], f.ikmal[1] + dy],
     base: [f.base[0], f.base[1] + dy], tents: [f.tents[0], f.tents[1] + dy],
     beaches: f.beaches.map(b => ({ ...b, y0: b.y0 + dy, y1: b.y1 + dy })),
+    south: f.south && { ...f.south, y0: f.south.y0 + dy, y1: f.south.y1 + dy },
     labels: f.labels.map(l => ({ ...l, y: l.y + dy })),
     naval: f.naval && { ...f.naval, forts: f.naval.forts.map(([x, y]) => [x, y + dy]), nusret: [f.naval.nusret[0], f.naval.nusret[1] + dy] },
   };

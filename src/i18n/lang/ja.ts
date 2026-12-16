@@ -38,6 +38,7 @@ export default {
   'menu.guide': '遊び方', 'menu.guideSub': 'メフメト伍長が説明します',
   'menu.sound': '音：{v}', 'menu.stories': '前線の物語：{v}', 'menu.storiesSub': '戦争の暦に沿った実際の出来事',
   'menu.lang': '言語', 'on': 'オン', 'off': 'オフ',
+  'menu.settings': '設定', 'menu.settingsSub': 'サウンド・言語・ストーリー',
 
   'toast.loaded': 'セーブデータを読み込みました', 'toast.badSave': 'セーブデータを開けませんでした',
   'toast.saved': '保存しました', 'toast.savedAt': '保存しました · {date}', 'toast.noSave': '今は保存できるゲームがありません',

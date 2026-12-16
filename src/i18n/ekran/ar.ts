@@ -72,6 +72,7 @@ export default {
   'pl.Kilitbahir sırtı': 'مرتفع كيليت بحر', 'pl.Kilitbahir yolu': 'طريق كيليت بحر', 'pl.Kumkale (Anadolu)': 'قوم قلعة · آسيا', 'pl.Marmara’ya': 'نحو مرمرة',
   'pl.Suvla Koyu': 'خليج سوفلا', 'pl.Tuzla Gölü': 'البحيرة المالحة',
   'pl.Suvla Koyu (A)': 'خليج سوفلا · A', 'pl.Anzak Koyu': 'خليج أنزاك', 'pl.Ertuğrul Koyu (V)': 'خليج أرطغرل · V', 'pl.Teke Burnu (W)': 'رأس تكه · W', 'pl.Morto Koyu (S)': 'خليج مورتو · S',
+  'pl.Kumtepe yolu': 'طريق كومتبه', 'pl.Arıburnu yolu': 'طريق آري بورنو',
   // --- çok oyunculu: hesap, lobi, sıralama ---
   'f.meydan.b': 'فريقان وقوى متساوية لكل لاعب. تمسّك بالمرتفع الأوسط مع زملائك؛ يفوز الفريق الذي يُسقط كل مقرات الخصم.',
 } satisfies EkranDict;

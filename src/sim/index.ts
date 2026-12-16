@@ -9,7 +9,7 @@ export type { Story } from './stories';
 export { T_GRASS, T_SAND, T_SEA, T_HILL, T_FAR, T_LAKE } from './map';
 export { createGame, step, applyCmd, checksum, buildableFor, atLimit } from './game';
 export { nearestDrop, nearestNode, power, moraleFactor } from './units';
-export { isNight, nightLevel, dayFrac, cycleFrac } from './daily';
+export { isNight, nightLevel, dayFrac, dayLen, cycleFrac } from './daily';
 export { rainAt } from './weather';
 export { LETTERS } from './letters';
 export { saveGame, loadGame, SAVE_VERSION } from './save';

@@ -7,21 +7,30 @@ import { buildMap, T_FAR, T_GRASS, T_HILL, T_SAND, T_SEA } from './map';
 import { pathToPoint } from './path';
 import { localRng, rnd } from './rng';
 import { nearestEnemy, tickBuilding, tickEnemy, tickSoldier, tickWorker, separate } from './units';
-import { SYS, actor, addBld, addNode, bById, bOwn, bRect, bSide, byId, canPay, canPlace, damaged, end, hq, isAI, log, logM, logPM, mineB, mineU, reachable, mkUnit, nById, pay, queueWave, rdist, rebuild, refund, resOf, teamHq, teamOf, uOwn, unstick } from './world';
+import { SYS, actor, addBld, addNode, bById, bOwn, bRect, bSide, byId, canPay, canPlace, damaged, end, hq, isAI, log, logM, logPM, mineB, mineU, reachable, mkUnit, nById, pay, queueWave, SOUTH, beachName, rdist, rebuild, refund, resOf, teamHq, teamOf, uOwn, unstick } from './world';
 import { nodeFor } from './units';
 import { fireTabya, layMine, spawnFleet, tickNusret, tickShips, upgradeKule, upgradeTabya } from './naval';
 import { BUILDABLE, BUILDABLE_NAVAL } from './config';
 import { M } from './msg';
 import { heroBlock, heroFell, unitCost, useAbility } from './hero';
 import { launchRecon, schedulePlane, tickPlanes, tickSorties } from './air';
-import { daily, isNight, moraleEvent, senderFor, tickLagim, tickMorale } from './daily';
+import { daily, dayLen, isNight, moraleEvent, senderFor, tickLagim, tickMorale } from './daily';
 import { tanri, tanriTick } from './tanri';
 import type { BuildingKind, Command, FrontId, GameState, Pid, Side, SysCommand, Zorluk } from './types';
 
 /** Bu cephede kurulabilecek binalar. */
 /** Tayyare meydanı yalnızca hikâyede (PvP'de sis açıcı uçak dengeyi bozar). */
-/** Hikâyede bina sınırına ulaşıldı mı (şimdilik yalnızca topçu bataryası; yıkılan sayılmaz). */
-export const atLimit = (st: GameState, k: BuildingKind) => !st.mode && k === 'topcu' && st.blds.filter(b => b.k === 'topcu' && !bSide(b)).length >= CFG.TOPCU_LIMIT;
+/** Hikâyede bina sınırına ulaşıldı mı (CFG.LIMIT: topçu bataryası, tayyare meydanı; yıkılan sayılmaz). */
+export const atLimit = (st: GameState, k: BuildingKind) => { const n = CFG.LIMIT[k]; return !st.mode && n !== undefined && st.blds.filter(b => b.k === k && !bSide(b)).length >= n; };
+/** Baskın koyu: düşman son geldiği koya çoğunlukla (%80) yeniden gelmez. Güney yolu olan cephede beşte bir karadan, güneyden gelir. */
+function pickBeach(st: GameState, bs: number[]) {
+  if (FRONTS[st.front].south && st.lastBeach !== SOUTH && rnd(st) < .2) { st.lastBeach = SOUTH; return SOUTH; }
+  let b = bs[Math.floor(rnd(st) * bs.length)];
+  if (bs.length > 1 && b === st.lastBeach && rnd(st) < .8) { const o = bs.filter(x => x !== b); b = o[Math.floor(rnd(st) * o.length)]; }
+  st.lastBeach = b; return b;
+}
+/** Dörtte bir dalga bilinen koy yerine kıyı boyunca 6–12 kare kaymış, beklenmedik bir yere çıkar (0: koyun kendisi). */
+function surprise(st: GameState) { if (rnd(st) >= .25) return 0; const d = 6 + Math.floor(rnd(st) * 7); return rnd(st) < .5 ? -d : d; }
 export const buildableFor = (st: GameState) => (FRONTS[st.front].naval ? BUILDABLE_NAVAL : BUILDABLE).filter(k => k !== 'tayyare' || !st.mode);
 /** Bitmiş bir sığınağın koruma alanında mı? */
 export function sheltered(st: GameState, x: number, y: number) {
@@ -197,9 +206,9 @@ function newDay(st: GameState) {
   }
   // gece düşman yeni baskın çıkarmaz (filikalar karanlıkta kıyıyı bulamaz); yarı açık kalan baskın şafakta gelir
   if (st.day >= st.nextRaid && !isNight(st) && st.day > st.quietUntil && st.day < F.raidUntil && !st.flags.tahliye) {
-    const bs = F.raidBeaches(st.day), b = bs[Math.floor(rnd(st) * bs.length)], k = st.day - F.landingDay;
-    queueWave(st, b, 2 + Math.floor(k / 32), Math.floor(k / 90));
-    logM(st, 'baskin', { y: F.beaches[b].name }, 'warn');
+    const bs = F.raidBeaches(st.day), b = pickBeach(st, bs), k = st.day - F.landingDay;
+    const R = CFG.ZOR.raid, moved = queueWave(st, b, Math.round((2 + Math.floor(k / 32)) * R), Math.round(Math.floor(k / 90) * R), 0, surprise(st));
+    logM(st, b === SOUTH ? 'baskinGuney' : moved ? 'baskinYakin' : 'baskin', { y: beachName(st, b) }, 'warn');
     st.nextRaid = st.day + CFG.ZOR.raidGap[st.zor] + Math.floor(rnd(st) * 5); // gece başlayan günde baskın ertesi gündüze kalır
   }
   // büyük taarruz: küçük baskınlar seyrek, arada iki koydan birden gelen, hücum birlikli büyük dalgalar.
@@ -209,12 +218,12 @@ function newDay(st: GameState) {
   if (st.day >= st.nextAssault && !isNight(st) && st.day > st.quietUntil && st.day < F.raidUntil && !st.flags.tahliye) {
     if (F.script.some(ev => ev.type === 'wave' && Math.abs(ev.d - st.day) <= 6)) st.nextAssault = st.day + 4;
     else {
-      const bs = F.raidBeaches(st.day), k = st.day - F.landingDay, a = bs[Math.floor(rnd(st) * bs.length)];
+      const bs = F.raidBeaches(st.day), k = st.day - F.landingDay, a = pickBeach(st, bs);
       // zırhlı otomobil (Seddülbahir, Haziran'dan): büyük taarruzların yarısına bir tane, en çok CARS_MAX kez
       const cars = F.carsFrom !== undefined && st.day >= F.carsFrom && (st.carsSent ?? 0) < CFG.CARS_MAX && rnd(st) < .5 ? 1 : 0; st.carsSent = (st.carsSent ?? 0) + cars;
-      queueWave(st, a, 5 + Math.floor(k / 25), 1 + Math.floor(k / 60), cars);
-      const o = bs.filter(x => x !== a); if (o.length) queueWave(st, o[Math.floor(rnd(st) * o.length)], 3 + Math.floor(k / 40), 1);
-      logM(st, 'taarruz', { y: F.beaches[a].name }, 'warn');
+      const R = CFG.ZOR.raid, moved = queueWave(st, a, Math.round((5 + Math.floor(k / 25)) * R), Math.round((1 + Math.floor(k / 60)) * R), cars, surprise(st));
+      const o = bs.filter(x => x !== a && x !== SOUTH); if (o.length) queueWave(st, o[Math.floor(rnd(st) * o.length)], Math.round((3 + Math.floor(k / 40)) * R), Math.round(R), 0, surprise(st));
+      logM(st, a === SOUTH ? 'taarruzGuney' : moved ? 'taarruzYakin' : 'taarruz', { y: beachName(st, a) }, 'warn');
       st.nextAssault = st.day + CFG.ZOR.assaultGap[st.zor] + Math.floor(rnd(st) * 6);
     }
   }
@@ -295,7 +304,7 @@ export function applyCmd(st: GameState, c: Command) {
     }
     case 'build': {
       const D = CFG.B[c.k]; if (!D || !D.cost || !buildableFor(st).includes(c.k) || !canPlace(st, c.k, c.tx, c.ty) || !canPay(st, D.cost, A)) break;
-      if (atLimit(st, c.k)) break; // hikâye: topçu bataryası sınırı
+      if (atLimit(st, c.k)) break; // hikâye: topçu ve tayyare meydanı sınırı
       const ws = own.filter(u => u.k === 'isci'); if (!ws.length) break;
       pay(st, D.cost, A); const b = addBld(st, c.k, c.tx, c.ty, false, team, A); rebuild(st);
       for (const u of ws) { u.s = 'build'; u.bid = b.id; u.path = []; u.re = 0; }
@@ -355,7 +364,7 @@ export function step(st: GameState, cmds: Command[]) {
   if (st.status !== 'play' || st.pending) return;
   if (st.dirty) rebuild(st);
   st.t++;
-  if (st.t % CFG.DAY === 0) { st.day++; newDay(st); if (st.status !== 'play' || st.pending) return; }
+  if (st.t % dayLen(st) === 0) { st.day++; newDay(st); if (st.status !== 'play' || st.pending) return; }
   // ilk gece bir kez anlatılır
   if (!st.flags.firstNight && isNight(st)) { st.flags.firstNight = true; logM(st, 'gece', {}, 'info', 'gozcu'); }
   st.spawns = st.spawns.filter(s => { if (s.at <= st.t) { mkUnit(st, s.k, 1, s.x, s.y); if (s.k === 'oto') st.fx.push({ t: 'car', bx: s.x, by: s.y }); return false; } return true; });

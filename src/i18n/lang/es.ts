@@ -38,6 +38,7 @@ export default {
   'menu.guide': '¿Cómo se juega?', 'menu.guideSub': 'Que lo explique el cabo Mehmet',
   'menu.sound': 'Sonido: {v}', 'menu.stories': 'Historias del frente: {v}', 'menu.storiesSub': 'Hechos reales según el calendario de la guerra',
   'menu.lang': 'Idioma', 'on': 'sí', 'off': 'no',
+  'menu.settings': 'Ajustes', 'menu.settingsSub': 'Sonido, idioma, historias',
 
   'toast.loaded': 'Partida guardada cargada', 'toast.badSave': 'No se pudo abrir la partida guardada',
   'toast.saved': 'Guardado', 'toast.savedAt': 'Guardado · {date}', 'toast.noSave': 'Ahora no hay ninguna partida que guardar',

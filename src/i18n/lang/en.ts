@@ -38,6 +38,7 @@ export default {
   'menu.guide': 'How to play?', 'menu.guideSub': 'Let Corporal Mehmet explain',
   'menu.sound': 'Sound: {v}', 'menu.stories': 'Stories from the front: {v}', 'menu.storiesSub': 'Real events, following the war’s calendar',
   'menu.lang': 'Language', 'on': 'on', 'off': 'off',
+  'menu.settings': 'Settings', 'menu.settingsSub': 'Sound, language, stories',
 
   'toast.loaded': 'Saved game loaded', 'toast.badSave': 'The save could not be opened',
   'toast.saved': 'Saved', 'toast.savedAt': 'Saved · {date}', 'toast.noSave': 'There is no game to save right now',

@@ -1,7 +1,7 @@
 // Kahramanlar (cephe komutanları) ve yeni birlikler: bombacı, keskin nişancı, zırhlı otomobil, gözcü uçağı.
 import { describe, expect, it } from 'vitest';
-import { CFG, TS, applyCmd, buildableFor, createGame, power, step, type GameState } from '../src/sim';
-import { mkUnit, damageUnit } from '../src/sim/world';
+import { CFG, TS, applyCmd, atLimit, buildableFor, createGame, power, step, type GameState } from '../src/sim';
+import { addBld, mkUnit, damageUnit } from '../src/sim/world';
 import { abilityWait, heroBlock, heroOf, unitCost } from '../src/sim/hero';
 import { tickPlanes } from '../src/sim/air';
 
@@ -128,6 +128,16 @@ describe('tayyare meydanı', () => {
   it('yalnızca hikâyede kurulur', () => {
     const st = createGame('ariburnu', 1); expect(buildableFor(st)).toContain('tayyare');
     st.mode = 'pvp' as never; expect(buildableFor(st)).not.toContain('tayyare');
+  });
+  it('hikâyede en çok bir tayyare meydanı, en çok dört topçu bataryası kurulur', () => {
+    const st = calm(), H = st.blds.find(b => b.k === 'karargah')!;
+    expect(atLimit(st, 'tayyare')).toBe(false);
+    addBld(st, 'tayyare', H.tx + 5, H.ty + 4, true);
+    expect(atLimit(st, 'tayyare')).toBe(true);
+    const n = st.blds.length, cer = st.res.cephane;
+    applyCmd(st, { t: 'build', ids: st.units.filter(u => u.k === 'isci').map(u => u.id), k: 'tayyare', tx: H.tx - 9, ty: H.ty + 6 }); // ikincisi reddedilir, bedel alınmaz
+    expect(st.blds.length).toBe(n); expect(st.res.cephane).toBe(cer);
+    expect(CFG.LIMIT.topcu).toBe(4);
   });
 });
 

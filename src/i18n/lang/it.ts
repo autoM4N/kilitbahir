@@ -38,6 +38,7 @@ export default {
   'menu.guide': 'Come si gioca?', 'menu.guideSub': 'Lo spiega il caporale Mehmet',
   'menu.sound': 'Audio: {v}', 'menu.stories': 'Storie dal fronte: {v}', 'menu.storiesSub': 'Fatti reali, seguendo il calendario della guerra',
   'menu.lang': 'Lingua', 'on': 'sì', 'off': 'no',
+  'menu.settings': 'Impostazioni', 'menu.settingsSub': 'Audio, lingua, storie',
 
   'toast.loaded': 'Partita salvata caricata', 'toast.badSave': 'Impossibile aprire il salvataggio',
   'toast.saved': 'Salvato', 'toast.savedAt': 'Salvato · {date}', 'toast.noSave': 'Al momento non c’è una partita da salvare',

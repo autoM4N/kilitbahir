@@ -38,6 +38,7 @@ export default {
   'menu.guide': 'Wie spielt man?', 'menu.guideSub': 'Gefreiter Mehmet erklärt',
   'menu.sound': 'Ton: {v}', 'menu.stories': 'Geschichten von der Front: {v}', 'menu.storiesSub': 'Wahre Ereignisse nach dem Kalender des Krieges',
   'menu.lang': 'Sprache', 'on': 'an', 'off': 'aus',
+  'menu.settings': 'Einstellungen', 'menu.settingsSub': 'Ton, Sprache, Geschichten',
 
   'toast.loaded': 'Gespeichertes Spiel geladen', 'toast.badSave': 'Der Spielstand konnte nicht geöffnet werden',
   'toast.saved': 'Gespeichert', 'toast.savedAt': 'Gespeichert · {date}', 'toast.noSave': 'Gerade gibt es kein Spiel zum Speichern',

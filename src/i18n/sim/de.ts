@@ -1,5 +1,9 @@
 // Simülasyon metinleri (telgraf, karar, hikâye, mektup): anahtar Türkçe kaynağın kimliği (hid), kaynaklar src/i18n/simKaynak.ts.
 export default {
+  '12f5591': '{y}: Diesmal kommen feindliche Truppen nicht von See, sondern über Land aus dem Süden!',
+  '1b904az': '{y}: Der Feind hat über Land aus dem Süden einen Großangriff begonnen! Sturmtruppen rücken auf unsere Batterien und Beobachtungstürme vor.',
+  '15ff5wp': 'Bei {y} landen feindliche Stoßtrupps an einem unerwarteten Küstenabschnitt!',
+  'eaht42': 'Bei {y} hat der Feind von einem unerwarteten Küstenabschnitt aus einen Großangriff begonnen! Sturmtruppen rücken auf unsere Batterien und Beobachtungstürme vor.',
   'nqn0k': 'Mustafa Kemal',
   '17q69s5': 'Unser Aufklärungsflugzeug wurde abgeschossen! Ein neues ist in {n} Tagen bereit.',
   '18rypsj': 'Cevat Pascha',
@@ -224,7 +228,7 @@ export default {
   '5tyya5': 'Sommerhitze',
   'zanfh8': 'Wasser ist knapp, überall Fliegen. In den Gräben breiten sich Krankheiten aus, die Lazarette füllen sich.',
   '1kkzsh2': 'Wasser- und Hygienetrupps aufstellen',
-  'ahesbw': '60 Holz · 60 Proviant',
+  '18v9jk8': '250 Holz · 250 Proviant',
   '1okw5af': 'Mit dem Vorhandenen auskommen',
   'og2qcw': 'Alle Einheiten verlieren 35 % ihrer Lebenspunkte',
   'darsnc': 'Conkbayırı, Morgengrauen',
@@ -259,7 +263,7 @@ export default {
   '8ap6f4': 'Der große Sturm',
   'l670jg': '26. November. Auf den Wolkenbruch folgen Schnee und klirrende Kälte. Die Gräben stehen unter Wasser; keine Seite kann kämpfen.',
   'kfgyam': 'Unterstände und Feuer aus Holz',
-  '1klnpko': '80 Holz',
+  'klrw5i': '350 Holz',
   '189wb8': 'Die Soldaten sollen sich behelfen',
   '10yd3w5': 'Jede Einheit erfriert mit 15 % Wahrscheinlichkeit',
 } satisfies Record<string, string>;

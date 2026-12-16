@@ -19,6 +19,7 @@ function dateOf(front: GameState['front'], d: number) {
   return { m: x.getUTCMonth() + 1, d: x.getUTCDate() };
 }
 import { CFG } from './config';
+import { dayLen } from './daily';
 
 /** Yağmur blokları: zaman BLOCK tick'lik dilimlere bölünür; bir dilimde en çok bir sağanak olur ve tam LEN tick (1 dk) sürer. */
 const BLOCK = 1800, LEN = 600, EDGE = 40; // EDGE: başlarken ve biterken yumuşak geçiş (tick)
@@ -27,7 +28,7 @@ const pBlock = (m: number) => Math.min(.9, P_MONTH[m] * 1.6);
 /** b. dilimin sağanağı: başlangıç (tick) ve şiddet. Yoksa null. */
 function spell(st: GameState, b: number): { a: number; k: number } | null {
   if (b < 0) return null;
-  const t0 = b * BLOCK, m = dateOf(st.front, Math.floor(t0 / CFG.DAY)).m;
+  const t0 = b * BLOCK, m = dateOf(st.front, Math.floor(t0 / dayLen(st))).m;
   if (h(st.seed, st.front, b, 0) >= pBlock(m)) return null;
   return { a: t0 + Math.floor(h(st.seed, st.front, b, 1) * (BLOCK - LEN)), k: .4 + h(st.seed, st.front, b, 3) * .6 };
 }
@@ -36,7 +37,7 @@ function storm(st: GameState, day: number) { const d = dateOf(st.front, day); re
 /** Yağmur şiddeti: 0 (yok) … 1 (sağanak). t: oyun tick'i (çizimde kesirli olabilir). */
 export function rainAt(st: GameState, t: number) {
   if (t < 0) return 0;
-  if (storm(st, Math.floor(t / CFG.DAY))) return 1;
+  if (storm(st, Math.floor(t / dayLen(st)))) return 1;
   const s = spell(st, Math.floor(t / BLOCK)); if (!s || t < s.a || t > s.a + LEN) return 0;
   return s.k * Math.min(1, (t - s.a) / EDGE, (s.a + LEN - t) / EDGE);
 }

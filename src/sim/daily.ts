@@ -14,7 +14,9 @@ import type { Building, GameState, Pid, Side, Unit } from './types';
 const SOLDIER = (u: Unit) => u.k === 'piyade' || u.k === 'mg' || u.k === 'sipahi' || u.k === 'bombaci' || u.k === 'keskin' || u.k === 'komutan';
 
 /** Günün ne kadarı geçti: 0 (şafak) … 1 (gece yarısı sonu). */
-export const dayFrac = (st: GameState) => (st.t % CFG.DAY) / CFG.DAY;
+/** Bir takvim günü kaç tick: hikâyenin kara bölümlerinde kısa (bölüm yarı sürede biter), Boğaz ve PvP'de CFG.DAY. */
+export const dayLen = (st: GameState) => st.mode || FRONTS[st.front].naval ? CFG.DAY : CFG.DAY_LAND;
+export const dayFrac = (st: GameState) => (st.t % dayLen(st)) / dayLen(st);
 /** Gece-gündüz döngüsünün kesri (0 şafak … 1). Takvim gününden bağımsızdır: bir gece birkaç takvim gününe yayılır. */
 export const cycleFrac = (t: number) => (t % CFG.CYCLE) / CFG.CYCLE;
 /** Gece mi? Döngü şafakla başlar; NIGHT_FROM kesrinden sonrası gecedir. */

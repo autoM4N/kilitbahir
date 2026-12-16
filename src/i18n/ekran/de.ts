@@ -72,6 +72,7 @@ export default {
   'pl.Kilitbahir sırtı': 'Höhenzug Kilitbahir', 'pl.Kilitbahir yolu': 'Straße nach Kilitbahir', 'pl.Kumkale (Anadolu)': 'Kumkale (Asien)', 'pl.Marmara’ya': 'zum Marmarameer',
   'pl.Suvla Koyu': 'Suvla-Bucht', 'pl.Tuzla Gölü': 'Salzsee',
   'pl.Suvla Koyu (A)': 'Suvla-Bucht (A)', 'pl.Anzak Koyu': 'Anzac Cove', 'pl.Ertuğrul Koyu (V)': 'Ertuğrul-Bucht (V)', 'pl.Teke Burnu (W)': 'Kap Teke (W)', 'pl.Morto Koyu (S)': 'Morto-Bucht (S)',
+  'pl.Kumtepe yolu': 'Straße von Kumtepe', 'pl.Arıburnu yolu': 'Straße von Arıburnu',
   // --- çok oyunculu: hesap, lobi, sıralama ---
   'f.meydan.b': 'Zwei Teams, gleiche Kräfte für jeden Spieler. Halte mit deinem Team den mittleren Höhenzug; wer alle gegnerischen Hauptquartiere stürzt, gewinnt.',
 } satisfies EkranDict;

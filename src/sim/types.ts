@@ -215,6 +215,8 @@ export interface GameState {
   reconReady?: number;
   /** Gönderilen zırhlı otomobil sayısı. */
   carsSent?: number;
+  /** Son baskının koyu: düşman aynı koya art arda gelmeyi sevmez. */
+  lastBeach?: number;
   /** Keşif uçağının tespit ettiği yer: bir sonraki bombardıman buraya. */
   spot?: Pt | null;
   mines: (Pt & { id: number })[];

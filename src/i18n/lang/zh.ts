@@ -38,6 +38,7 @@ export default {
   'menu.guide': '怎么玩？', 'menu.guideSub': '由梅赫梅特下士讲解',
   'menu.sound': '声音：{v}', 'menu.stories': '前线故事：{v}', 'menu.storiesSub': '按战争日历呈现的真实事件',
   'menu.lang': '语言', 'on': '开', 'off': '关',
+  'menu.settings': '设置', 'menu.settingsSub': '声音、语言、故事',
 
   'toast.loaded': '已载入存档', 'toast.badSave': '无法打开存档',
   'toast.saved': '已保存', 'toast.savedAt': '已保存 · {date}', 'toast.noSave': '目前没有可保存的游戏',

@@ -72,6 +72,7 @@ export default {
   'pl.Kilitbahir sırtı': 'Crête de Kilitbahir', 'pl.Kilitbahir yolu': 'Route de Kilitbahir', 'pl.Kumkale (Anadolu)': 'Kumkale (Asie)', 'pl.Marmara’ya': 'vers la Marmara',
   'pl.Suvla Koyu': 'Baie de Suvla', 'pl.Tuzla Gölü': 'Lac salé',
   'pl.Suvla Koyu (A)': 'Baie de Suvla (A)', 'pl.Anzak Koyu': 'Anzac Cove', 'pl.Ertuğrul Koyu (V)': 'Baie d’Ertuğrul (V)', 'pl.Teke Burnu (W)': 'Cap Teke (W)', 'pl.Morto Koyu (S)': 'Baie de Morto (S)',
+  'pl.Kumtepe yolu': 'route de Kumtepe', 'pl.Arıburnu yolu': 'route d’Arıburnu',
   // --- çok oyunculu: hesap, lobi, sıralama ---
   'f.meydan.b': 'Deux équipes, des forces égales pour chaque joueur. Tenez la crête centrale avec vos coéquipiers ; l’équipe qui abat tous les QG adverses l’emporte.',
 } satisfies EkranDict;

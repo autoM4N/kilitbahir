@@ -258,6 +258,9 @@ kbd{font:600 13px "Source Sans 3",sans-serif;background:var(--bg);border:1px sol
 .gbtn{padding:7px 16px;border-radius:7px;cursor:pointer;font:600 15px Oswald,sans-serif;color:#f6ecd0;background:linear-gradient(#b3243a,#8a1020);border:2px solid #4f0a14}
 .gbtn.alt{background:linear-gradient(#8a5a2e,#6a4220);border-color:#3e2610}.gbtn:disabled{opacity:.4;cursor:default}
 .mb.guideb{background:linear-gradient(#4f6a3a,#3a5028);border-color:#22301a}
+/* ana menü: ayarlar düğmesi ve altındaki açılır grup */
+.mb.setb{background:linear-gradient(#4a5058,#353a40);border-color:#1e2226}.mb.setb strong::after{content:' ▾';font-size:.8em}.mb.setb.on strong::after{content:' ▴'}
+.msets{display:contents}.msets[hidden]{display:none}.msets>.mb{background:linear-gradient(#5d646c,#454b52);border-color:#2a2e33;box-shadow:inset 4px 0 0 #9aa4ae} /* ayarların altındakiler: menüdeki düzene katılır, yandan çizgiyle ayrılır */
 @media(max-width:640px){.gbox{flex-direction:column;align-items:center}.gside{flex-direction:row}.gside canvas{width:80px;height:90px}.gmain::before,.gmain::after{display:none}}
 
 /* günlük tayın: erzak sayacının yanında */

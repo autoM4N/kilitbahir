@@ -190,10 +190,10 @@ export class Renderer {
     this.corpses = this.corpses.filter(k => now - k.born < 4200);
     for (const n of st.nodes) if (n.kind !== 'tarla' && vis(n.tx * TS, n.ty * TS)) this.node(n);
     // çıkarma gemileri ve sandallar
-    const active = new Set(st.spawns.map(s => s.beach));
-    for (const b of active) { const B = F.beaches[b], o = this.offshore((B.x0 + B.x1 + 1) / 2 * TS, (B.y0 + B.y1 + 1) / 2 * TS, B.dir[0], B.dir[1], 6); this.ship(o.x - B.dir[1] * 95 + Math.sin(t * .4 + b) * 8, o.y + B.dir[0] * 95, 1.2, 'gemi4'); } // muhribin yanında
+    const active = new Set(st.spawns.filter(s => s.beach >= 0).map(s => s.beach)); // güneyden karadan gelenin gemisi yok
+    for (const b of active) { const B = F.beaches[b], sp = st.spawns.filter(s => s.beach === b), mx = sp.reduce((a, s) => a + s.x, 0) / sp.length, my = sp.reduce((a, s) => a + s.y, 0) / sp.length, o = this.offshore(mx, my, B.dir[0], B.dir[1], 6); this.ship(o.x - B.dir[1] * 95 + Math.sin(t * .4 + b) * 8, o.y + B.dir[0] * 95, 1.2, 'gemi4'); } // muhribin yanında
     for (const s of st.spawns) {
-      const dt = s.at - st.t; if (dt > 70 || !vis(s.x, s.y)) continue;
+      const dt = s.at - st.t; if (dt > 70 || s.beach < 0 || !vis(s.x, s.y)) continue;
       const [dx, dy] = F.beaches[s.beach].dir, bx = s.x + dx * (24 + dt * 2.2), by = s.y + dy * (24 + dt * 2.2);
       const bob = Math.sin(now / 260 + s.x * .13) * 2.4, roll = Math.sin(now / 340 + s.y * .1) * .07; // dalgada sallanan filika
       c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 1.2; c.beginPath(); c.arc(bx - dx * 16, by + 8, 7 + (now / 90 % 6), Math.atan2(dy, dx) + 2.4, Math.atan2(dy, dx) + 3.9); c.stroke();

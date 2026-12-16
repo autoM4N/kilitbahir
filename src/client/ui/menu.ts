@@ -138,9 +138,12 @@ export function showMenu(save: SaveInfo | null, on: MenuActions) {
     <button class="mb" data-m="duel"><strong>${t('menu.online')}</strong><span>${t('menu.onlineSub')}</span></button>
     ${any ? `<button class="mb small" data-m="fresh"><strong>${t('menu.fresh')}</strong><span>${t('menu.freshSub')}</span></button>` : ''}
     <button class="mb small guideb" data-m="guide"><strong>${t('menu.guide')}</strong><span>${t('menu.guideSub')}</span></button>
-    <button class="mb small" data-m="mute"><strong>${t('menu.sound', { v: t(on.muted() ? 'off' : 'on') })}</strong></button>
-    <button class="mb small" data-m="story"><strong>${t('menu.stories', { v: t(storiesOn() ? 'on' : 'off') })}</strong><span>${t('menu.storiesSub')}</span></button>
-    <label class="mb small mlang"><strong>${t('menu.lang')}</strong><select id="mlang" aria-label="${t('menu.lang')}">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}"${k === lang() ? ' selected' : ''}>${v.name}</option>`).join('')}</select></label>`;
+    <button class="mb small setb" data-m="settings" aria-expanded="false"><strong>${t('menu.settings')}</strong><span>${t('menu.settingsSub')}</span></button>
+    <div class="msets" id="msets" hidden>
+      <button class="mb small" data-m="mute"><strong>${t('menu.sound', { v: t(on.muted() ? 'off' : 'on') })}</strong></button>
+      <button class="mb small" data-m="story"><strong>${t('menu.stories', { v: t(storiesOn() ? 'on' : 'off') })}</strong><span>${t('menu.storiesSub')}</span></button>
+      <label class="mb small mlang"><strong>${t('menu.lang')}</strong><select id="mlang" aria-label="${t('menu.lang')}">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}"${k === lang() ? ' selected' : ''}>${v.name}</option>`).join('')}</select></label>
+    </div>`;
   ($('mlang') as HTMLSelectElement).onchange = e => { const v = (e.target as HTMLSelectElement).value; if (isLang(v) && v !== lang()) setLang(v); };
   // girişliyse “Profilim” düğmesi Çevrimiçi'nin altına gelir (sunucuya sorulur, gelince eklenir)
   void on.me().then(name => {
@@ -153,6 +156,7 @@ export function showMenu(save: SaveInfo | null, on: MenuActions) {
     const b = (e.target as Element).closest('[data-m]') as HTMLElement | null; if (!b) return;
     const m = b.dataset.m;
     if (m === 'guide') { showGuide(); return; }
+    if (m === 'settings') { const box = $('msets'), open = !!box.hidden; box.hidden = !open; b.setAttribute('aria-expanded', String(open)); b.classList.toggle('on', open); return; } // ayarlar: aç/kapa
     if (m === 'story') { setStoriesOn(!storiesOn()); b.querySelector('strong')!.textContent = t('menu.stories', { v: t(storiesOn() ? 'on' : 'off') }); return; }
     if (m === 'mute') { on.mute(); b.querySelector('strong')!.textContent = t('menu.sound', { v: t(on.muted() ? 'off' : 'on') }); return; }
     if (m === 'fresh') { if (!b.classList.contains('sure')) { b.classList.add('sure'); b.querySelector('span')!.textContent = t('menu.freshSure'); return; } on.fresh(); return; }

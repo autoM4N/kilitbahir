@@ -1,6 +1,6 @@
 // Zaman şeridi: haritanın üstünde günler soldan sağa akar. Gece-gündüz takvim gününden bağımsız döndüğü için kutular bölünmez;
 // gündüz mü gece mi, etiketteki yazı söyler. Bugünün kutusunda bir çizgi günün ilerleyişini gösterir. Düşman dalgası, filo ve zafer günleri işaretlenir.
-import { CFG, FRONTS, isNight, type GameState } from '../../sim';
+import { FRONTS, dayFrac, isNight, type GameState } from '../../sim';
 import { dateOf, dayOf, esc } from '../state';
 import { t } from '../../i18n';
 
@@ -38,7 +38,7 @@ export class Timeline {
       this.cur = el.querySelector('.now u');
     }
     // günün ilerleyişi
-    if (this.cur) this.cur.style.left = `${(st.t % CFG.DAY) / CFG.DAY * 100}%`;
+    if (this.cur) this.cur.style.left = `${dayFrac(st) * 100}%`;
     const n = isNight(st);
     if (n !== this.night) { this.night = n; const ph = el.querySelector('.ph'); if (ph) { ph.textContent = t(n ? 'date.night' : 'date.day'); ph.className = 'ph' + (n ? ' n' : ''); } }
   }

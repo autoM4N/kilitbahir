@@ -21,7 +21,8 @@ export interface BuildingDef {
 
 export const CFG = {
   TICK_MS: 100,
-  DAY: 150,          // bir oyun günü kaç tick (15 sn): gündüzü ve gecesiyle
+  DAY: 150,          // bir oyun günü kaç tick (15 sn); Boğaz ve PvP'de
+  DAY_LAND: 75,      // hikâyenin kara bölümlerinde bir takvim günü (7,5 sn): bölümler yarı sürede biter
   POP_MAX: 80,
   GATHER: 2,         // kaç tick'te 1 birim kaynak
   CARRY: 10,
@@ -59,8 +60,8 @@ export const CFG = {
   RATION_STORY: [.25, .3, .5], // hikâye: asker başına günlük erzak, zorluğa göre (büyük ordunun bedeli olsun)
   /** Hikâye ekonomisi: toplama hızı çarpanı (kaynağın tick sayısı bununla çarpılır; büyük = yavaş). İkmal iskelesi cephanesi ayrıca yavaş. */
   ECO: { gather: [1, 1.1, 1.25], ikmal: [1.15, 1.3, 2] },  // zorluğa göre (Kolay, Orta, Zor)
-  /** Hikâye: bir bölümde kurulabilecek en çok topçu bataryası. */
-  TOPCU_LIMIT: 4,
+  /** Hikâye: bir bölümde kurulabilecek en çok sayı (topçu bataryası, tayyare meydanı). Yıkılan sayılmaz. */
+  LIMIT: { topcu: 4, tayyare: 1 } as Partial<Record<string, number>>,
   HILL_RANGE: 1.2,   // tepedeki atıcının menzil çarpanı
   HILL_HIT: .1,      // tepedeki atıcının isabet bonusu
   CYCLE: 900,        // gece-gündüz döngüsü (tick, 90 sn): takvim gününden bağımsız; oyun şafakla başlar
@@ -109,6 +110,7 @@ export const CFG = {
   ZOR: {
     ad: ['Kolay', 'Orta', 'Zor'],
     wave: [1, 1.8, 2.6],    // çıkarma ve baskın dalgalarındaki asker çarpanı
+    raid: 2,                // baskın ve büyük taarruzlar ayrıca bu kadar kalabalık (tarihî çıkarmalar değil)
     tough: [1, 1.2, 1.5],   // düşman askerinin aldığı hasar bu sayıya bölünür (dayanıklılık)
     elite: [0, .1, .25],    // dalgadaki piyadenin bu oranı ayrıca hücum birliğine döner
     raidGap: [10, 9, 8],    // iki küçük baskın arasındaki en kısa gün

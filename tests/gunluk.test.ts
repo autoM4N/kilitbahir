@@ -73,15 +73,15 @@ describe('tayın', () => {
   it('askerler her gün erzak yer; erzak bitince aç kalır ve zayıflar', () => {
     const st = calm(), n = st.units.filter(u => u.k === 'piyade').length;
     st.res.erzak = 100;
-    while (st.t % CFG.DAY !== CFG.DAY - 1) run(st, 1);
+    while (st.t % CFG.DAY_LAND !== CFG.DAY_LAND - 1) run(st, 1);
     run(st, 1);
     expect(st.res.erzak).toBe(100 - Math.ceil(n * CFG.RATION_STORY[st.zor]));
-    st.res.erzak = 0; run(st, CFG.DAY);
+    st.res.erzak = 0; run(st, CFG.DAY_LAND);
     expect(st.flags.hungry).toBe(true);
     const u = st.units.find(x => x.k === 'piyade')!, D = CFG.U.piyade;
     u.mor = 70; expect(power(st, u, D.range, D.hit, D.dmg).dmg).toBeCloseTo(D.dmg * .8);
     expect(st.log.some(l => /Erzak tükendi/.test(l.text))).toBe(true);
-    st.res.erzak = 500; run(st, CFG.DAY);
+    st.res.erzak = 500; run(st, CFG.DAY_LAND);
     expect(st.flags.hungry).toBe(false);
   });
 });
@@ -106,11 +106,11 @@ describe('lağım', () => {
   it('düşman yalnızca kendi askerinin yakınındaki mevziye lağım kazar', () => {
     const st = calm(); st.nextLagim = 0; st.day = 60;
     const [tx, ty] = spot(st, 'siper'); addBld(st, 'siper', tx, ty, true); run(st, 1);
-    while (st.t % CFG.DAY !== CFG.DAY - 1) run(st, 1);
+    while (st.t % CFG.DAY_LAND !== CFG.DAY_LAND - 1) run(st, 1);
     run(st, 1);
     expect(st.lagim.length).toBe(0); // düşman yok
     mkUnit(st, 'inf', 1, (tx + 4) * TS, (ty + 1) * TS).hp = 1e6;
-    st.nextLagim = 0; run(st, CFG.DAY);
+    st.nextLagim = 0; run(st, CFG.DAY_LAND);
     expect(st.lagim.length).toBe(1);
     expect(st.log.some(l => /lağım kazıyor/.test(l.text))).toBe(true);
   });
@@ -121,7 +121,7 @@ describe('mektup, telgraf, gece', () => {
     const st = createGame('ariburnu', 2); step(st, [{ t: 'start' }]);
     expect(st.log[0].from).toBeTruthy();                 // senaryo mesajı telgraf başlığıyla gelir
     st.nextRaid = 1e9; st.nextBomb = 1e9;
-    run(st, CFG.DAY * 18);
+    run(st, CFG.DAY_LAND * 18);
     const L = st.log.filter(l => l.kind === 'letter');
     expect(L.length).toBeGreaterThan(0);
     expect(LETTERS.some(x => x.from === L[0].from && x.text === L[0].text)).toBe(true);
@@ -132,8 +132,8 @@ describe('mektup, telgraf, gece', () => {
     st.bomb = { x: 600, y: 600, day: st.day + 1 }; // gece içinde düşmesi gereken bombardıman
     const n0 = st.t;
     while (isNight(st)) { run(st, 1); if (isNight(st)) expect(st.shells.length).toBe(0); }
-    expect(st.t - n0).toBeGreaterThan(CFG.DAY); // gece birden çok takvim gününe yayılır
-    for (let i = 0; i < CFG.DAY && st.shells.length === 0; i++) run(st, 1);
+    expect(st.t - n0).toBeGreaterThan(CFG.DAY_LAND); // gece birden çok takvim gününe yayılır
+    for (let i = 0; i < CFG.DAY_LAND && st.shells.length === 0; i++) run(st, 1);
     expect(st.shells.length).toBeGreaterThan(0);
     expect(isNight(st)).toBe(false); // gündüz düşer
   });

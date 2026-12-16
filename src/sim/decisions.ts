@@ -47,7 +47,7 @@ export const DECISIONS: Record<string, Decision> = {
     title: 'Yaz sıcağı',
     text: 'Su kıt, sinekler her yerde. Siperlerde hastalık yayılıyor, revirler doluyor.',
     opts: [
-      { label: 'Su ve temizlik ekipleri kur', desc: '60 kereste · 60 erzak', cost: { kereste: 60, erzak: 60 }, apply: () => {} },
+      { label: 'Su ve temizlik ekipleri kur', desc: '250 kereste · 250 erzak', cost: { kereste: 250, erzak: 250 }, apply: () => {} },
       { label: 'Mevcut düzenle idare et', desc: 'Tüm birimler canlarının %35’ini kaybeder', apply: st => hurtAll(st, .65) },
     ],
   },
@@ -100,7 +100,7 @@ export const DECISIONS: Record<string, Decision> = {
     title: 'Büyük fırtına',
     text: '26 Kasım. Sağanağı kar ve dondurucu soğuk izliyor. Siperleri su bastı; iki taraf da savaşamaz halde.',
     opts: [
-      { label: 'Kereste ile barınak ve ateş', desc: '80 kereste', cost: { kereste: 80 }, apply: () => {} },
+      { label: 'Kereste ile barınak ve ateş', desc: '350 kereste', cost: { kereste: 350 }, apply: () => {} },
       { label: 'Askerler idare etsin', desc: 'Her birim %15 ihtimalle donarak kaybedilir', apply: st => { for (const u of st.units) if (!u.side && rnd(st) < .15) u.hp = 0; } },
     ],
     after: st => { st.quietUntil = st.day + 5; },

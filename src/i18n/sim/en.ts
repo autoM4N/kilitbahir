@@ -1,5 +1,9 @@
 // Simülasyon metinleri (telgraf, karar, hikâye, mektup): anahtar Türkçe kaynağın kimliği (hid), kaynaklar src/i18n/simKaynak.ts.
 export default {
+  '12f5591': '{y}: this time enemy troops are coming overland from the south, not from the sea!',
+  '1b904az': '{y}: the enemy has launched a major assault overland from the south! Assault troops are heading for our batteries and observation towers.',
+  '15ff5wp': 'Near {y}, enemy raiding parties are landing on an unexpected stretch of coast!',
+  'eaht42': 'Near {y}, the enemy has launched a major assault from an unexpected stretch of coast! Assault troops are heading for our batteries and observation towers.',
   'nqn0k': 'Mustafa Kemal',
   '17q69s5': 'Our reconnaissance plane has been shot down! A new one will be ready in {n} days.',
   '18rypsj': 'Cevat Pasha',
@@ -224,7 +228,7 @@ export default {
   '5tyya5': 'Summer heat',
   'zanfh8': 'Water is scarce and flies are everywhere. Disease is spreading in the trenches and the dressing stations are filling up.',
   '1kkzsh2': 'Set up water and sanitation teams',
-  'ahesbw': '60 timber · 60 provisions',
+  '18v9jk8': '250 timber · 250 provisions',
   '1okw5af': 'Make do as things are',
   'og2qcw': 'Every unit loses 35% of its health',
   'darsnc': 'Conkbayırı, dawn',
@@ -259,7 +263,7 @@ export default {
   '8ap6f4': 'The great storm',
   'l670jg': '26 November. The downpour is followed by snow and freezing cold. The trenches are flooded; neither side can fight.',
   'kfgyam': 'Shelters and fires from timber',
-  '1klnpko': '80 timber',
+  'klrw5i': '350 timber',
   '189wb8': 'Let the soldiers make do',
   '10yd3w5': 'Each unit has a 15% chance of freezing to death',
 } satisfies Record<string, string>;

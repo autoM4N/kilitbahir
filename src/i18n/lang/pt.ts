@@ -38,6 +38,7 @@ export default {
   'menu.guide': 'Como jogar?', 'menu.guideSub': 'O cabo Mehmet explica',
   'menu.sound': 'Som: {v}', 'menu.stories': 'Histórias da frente: {v}', 'menu.storiesSub': 'Fatos reais, seguindo o calendário da guerra',
   'menu.lang': 'Idioma', 'on': 'ligado', 'off': 'desligado',
+  'menu.settings': 'Configurações', 'menu.settingsSub': 'Som, idioma, histórias',
 
   'toast.loaded': 'Jogo salvo carregado', 'toast.badSave': 'Não foi possível abrir o jogo salvo',
   'toast.saved': 'Salvo', 'toast.savedAt': 'Salvo · {date}', 'toast.noSave': 'Não há jogo para salvar agora',

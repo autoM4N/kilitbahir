@@ -72,6 +72,7 @@ export default {
   'pl.Kilitbahir sırtı': 'Altura de Kilitbahir', 'pl.Kilitbahir yolu': 'Camino de Kilitbahir', 'pl.Kumkale (Anadolu)': 'Kumkale (Asia)', 'pl.Marmara’ya': 'hacia el Mármara',
   'pl.Suvla Koyu': 'Bahía de Suvla', 'pl.Tuzla Gölü': 'Lago Salado',
   'pl.Suvla Koyu (A)': 'Bahía de Suvla (A)', 'pl.Anzak Koyu': 'Cala Anzac', 'pl.Ertuğrul Koyu (V)': 'Bahía de Ertuğrul (V)', 'pl.Teke Burnu (W)': 'Cabo Teke (W)', 'pl.Morto Koyu (S)': 'Bahía de Morto (S)',
+  'pl.Kumtepe yolu': 'camino de Kumtepe', 'pl.Arıburnu yolu': 'camino de Arıburnu',
   // --- çok oyunculu: hesap, lobi, sıralama ---
   'f.meydan.b': 'Dos equipos, fuerzas iguales para cada jugador. Domina la altura central con tus compañeros; gana el equipo que derribe todos los cuarteles rivales.',
 } satisfies EkranDict;

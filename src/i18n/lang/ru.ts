@@ -38,6 +38,7 @@ export default {
   'menu.guide': 'Как играть?', 'menu.guideSub': 'Объяснит капрал Мехмет',
   'menu.sound': 'Звук: {v}', 'menu.stories': 'Истории с фронта: {v}', 'menu.storiesSub': 'Реальные события по календарю войны',
   'menu.lang': 'Язык', 'on': 'вкл.', 'off': 'выкл.',
+  'menu.settings': 'Настройки', 'menu.settingsSub': 'Звук, язык, истории',
 
   'toast.loaded': 'Сохранённая игра загружена', 'toast.badSave': 'Не удалось открыть сохранение',
   'toast.saved': 'Сохранено', 'toast.savedAt': 'Сохранено · {date}', 'toast.noSave': 'Сейчас нечего сохранять',

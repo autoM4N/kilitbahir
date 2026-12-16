@@ -38,6 +38,7 @@ export default {
   'menu.guide': 'Comment jouer ?', 'menu.guideSub': 'Le caporal Mehmet explique',
   'menu.sound': 'Son : {v}', 'menu.stories': 'Récits du front : {v}', 'menu.storiesSub': 'Des faits réels, au fil du calendrier de la guerre',
   'menu.lang': 'Langue', 'on': 'activé', 'off': 'coupé',
+  'menu.settings': 'Paramètres', 'menu.settingsSub': 'Son, langue, récits',
 
   'toast.loaded': 'Partie sauvegardée chargée', 'toast.badSave': 'Impossible d’ouvrir la sauvegarde',
   'toast.saved': 'Sauvegardé', 'toast.savedAt': 'Sauvegardé · {date}', 'toast.noSave': 'Aucune partie à sauvegarder pour l’instant',

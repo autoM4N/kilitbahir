@@ -6,14 +6,14 @@ import { CFG, checksum, createGame, isNight, rainAt, step } from '../src/sim';
 /** Bir cephede verilen günler arasında zamanın ne kadarında yağmur yağdığı. */
 const rainShare = (front: 'bogaz' | 'ariburnu' | 'anafartalar', seed: number, from: number, to: number) => {
   const st = createGame(front, seed); let n = 0, all = 0;
-  for (let t = from * CFG.DAY; t < to * CFG.DAY; t += 10) { all++; if (rainAt(st, t) > .05) n++; }
+  for (let t = from * CFG.DAY_LAND; t < to * CFG.DAY_LAND; t += 10) { all++; if (rainAt(st, t) > .05) n++; }
   return n / all;
 };
 
 describe('hava', () => {
   it('aynı tohum aynı yağmuru verir, şiddet 0–1 arası', () => {
     const a = createGame('ariburnu', 5), b = createGame('ariburnu', 5);
-    for (let t = 0; t < 280 * CFG.DAY; t += 37) {
+    for (let t = 0; t < 280 * CFG.DAY_LAND; t += 37) {
       const r = rainAt(a, t); expect(r).toBe(rainAt(b, t)); expect(r).toBeGreaterThanOrEqual(0); expect(r).toBeLessThanOrEqual(1);
     }
   });
@@ -25,9 +25,9 @@ describe('hava', () => {
   });
   it('her sağanak 1 dakika (600 tick) sürer', () => {
     const spells: number[] = [];
-    for (const seed of [1, 2, 3, 4]) {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
       const st = createGame('ariburnu', seed); let on = -1;
-      for (let t = 0; t < 200 * CFG.DAY; t++) { // Kasım fırtınasından (215. gün) önce
+      for (let t = 0; t < 200 * CFG.DAY_LAND; t++) { // Kasım fırtınasından (215. gün) önce
         const r = rainAt(st, t) > 0;
         if (r && on < 0) on = t; else if (!r && on >= 0) { spells.push(t - on); on = -1; }
       }
@@ -37,7 +37,7 @@ describe('hava', () => {
   });
   it('26–28 Kasım büyük fırtınasında sağanak (Anafartalar: 1 Temmuz + 148 gün)', () => {
     const st = createGame('anafartalar', 1);
-    expect(rainAt(st, 148 * CFG.DAY + 75)).toBe(1);
+    expect(rainAt(st, 148 * CFG.DAY_LAND + 37)).toBe(1);
   });
   it('yağmur simülasyonu değiştirmez (rnd dizisine dokunmaz)', () => {
     const a = createGame('bogaz', 9), b = createGame('bogaz', 9);
