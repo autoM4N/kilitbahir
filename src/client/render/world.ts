@@ -246,6 +246,7 @@ export class Renderer {
       if (foe) { const hy = y - (u.k === 'sipahi' ? 34 : 27); c.fillStyle = '#c81e2d'; c.beginPath(); c.moveTo(x - 3, hy - 4); c.lineTo(x + 3, hy - 4); c.lineTo(x, hy + 1); c.closePath(); c.fill(); }
     }
     if (!this.iconMode) {
+      this.birds(st, now);
       this.night(st, now, alpha);
       this.rain(st, now, alpha);
       if (this.fog.enabled) { c.imageSmoothingEnabled = true; c.drawImage(this.fog.canvas, 0, 0, st.map.w * TS, st.map.h * TS); }
@@ -534,6 +535,30 @@ export class Renderer {
     }
   }
   /** Bir noktadan verilen yönde ilk açık denize kadar ilerleyip gemi için konum verir. */
+  /** Canlılık: koyların açığında daire çizen martılar, ara sıra haritayı boydan boya geçen kuş sürüsü. Gece ve yağmurda yok. */
+  private birds(st: GameState, now: number) {
+    const F = FRONTS[st.front]; if (F.pvp || isNight(st) || rainAt(st, st.t) > .2) return;
+    const c = this.c, W = st.map.w * TS, H = st.map.h * TS;
+    const bird = (x: number, y: number, s: number, flap: number, col: string) => {
+      const wy = Math.sin(flap) * s * .45; c.strokeStyle = col; c.lineWidth = Math.max(1, s * .22); c.lineCap = 'round';
+      c.beginPath(); c.moveTo(x - s, y - wy); c.quadraticCurveTo(x - s * .45, y - s * .5 - wy * .3, x, y); c.quadraticCurveTo(x + s * .45, y - s * .5 - wy * .3, x + s, y - wy); c.stroke();
+    };
+    // martılar: her koyun açığında 3 tane
+    F.beaches.forEach((B, i) => {
+      const o = this.offshore((B.x0 + B.x1 + 1) / 2 * TS, (B.y0 + B.y1 + 1) / 2 * TS, B.dir[0], B.dir[1], 2);
+      for (let k = 0; k < 3; k++) {
+        const a = now / (5200 + k * 900) * (k % 2 ? -1 : 1) + k * 2.1 + i, R = 60 + k * 26;
+        const x = o.x + Math.cos(a) * R, y = o.y + Math.sin(a) * R * .55 - 40;
+        c.fillStyle = 'rgba(0,30,45,.12)'; c.beginPath(); c.ellipse(x + 30, y + 70, 4, 1.6, 0, 0, 7); c.fill(); // gölge
+        bird(x, y, 5.5, now / 140 + k * 1.7, 'rgba(250,250,245,.95)');
+      }
+    });
+    // kuş sürüsü: 70 sn'de bir haritayı çaprazlama geçer (V düzeni)
+    const per = 70000, ph = (now % per) / per, n = Math.floor(now / per); if (ph > .45) return;
+    const p = ph / .45, x0 = (n % 2 ? W + 80 : -80), x1 = (n % 2 ? -80 : W + 80), y0 = H * (.2 + (n * .37 % 1) * .5), y1 = y0 + H * .15 * (n % 3 - 1);
+    const fx = x0 + (x1 - x0) * p, fy = y0 + (y1 - y0) * p, dir = x1 > x0 ? -1 : 1;
+    for (let k = 0; k < 9; k++) { const row = Math.ceil(k / 2), side = k % 2 ? 1 : -1; bird(fx + dir * row * 14, fy + side * row * 9, 4, now / 120 + k, 'rgba(40,38,32,.75)'); }
+  }
   /** Kara cephelerinde her koyun açığında bekleyen İtilaf muhribi: çıkarmadan tahliyeye kadar. Gece ışıldağıyla kıyıyı tarar. */
   private patrols(st: GameState) {
     const F = FRONTS[st.front]; if (F.naval || F.pvp || st.mode || st.day < F.landingDay || st.flags.tahliye) return [];

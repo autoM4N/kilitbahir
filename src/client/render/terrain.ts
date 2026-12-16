@@ -2,6 +2,7 @@ import { FRONTS, TS, T_FAR, T_HILL, T_LAKE, T_SAND, T_SEA, type GameState } from
 import { groundCanvas } from './ground';
 import { sprites, type SpriteName } from './sprites';
 import { place } from '../names';
+import { decorate } from './decor';
 
 /** Tuvalde yazı yönü metnin kendi yazısına göre: Latin özel adlar (Zığındere (Y)) sağdan sola sayfada da ters dönmesin. */
 const dirOf = (s: string): CanvasDirection => (/[\u0590-\u08FF]/.test(s) ? 'rtl' : 'ltr');
@@ -67,6 +68,7 @@ export function renderTerrain(st: GameState) {
     for (const n of st.nodes) for (let y = n.ty - 1; y <= n.ty + n.h; y++) for (let x = n.tx - 1; x <= n.tx + n.w; x++) busy.add(y * w + x);
     for (const b of st.blds) for (let y = b.ty - 1; y <= b.ty + 4; y++) for (let x = b.tx - 1; x <= b.tx + 4; x++) busy.add(y * w + x);
     for (const b of F.beaches) for (let y = b.y0; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) busy.add(y * w + x);
+    decorate(c, st, at, busy); // köyler, dereler, maki, kıyı kraterleri
     let q = 91; const rr = () => ((q = (q * 16807) % 2147483647) / 2147483647);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const v = at(x, y), roll = rr(), px = (x + .2 + rr() * .6) * TS, py = (y + .5 + rr() * .4) * TS;
