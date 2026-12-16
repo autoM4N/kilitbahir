@@ -26,7 +26,7 @@ const ICON_ID = 1e9;
 /** Ateş eden ya da isabet alan gemi sisin içinde bu kadar süre görünür (ms). */
 const SHIP_FLASH_MS = 4000;
 /** Uçakların çizim ölçeği (1 ≈ 52 px kanat açıklığı). */
-const PLANE_S = 1.35;
+const PLANE_S = 1.35, PARK_S = 1; // uçuşta ve pistte tayyare ölçeği
 
 /** Türk bayrağı (menü ve hikâye). Düelloda binalar natFlag ile tarafın bayrağını taşır. */
 export const flagImg = (c: CanvasRenderingContext2D, x: number, y: number, s = 1) => natFlag(c, 'tr', x, y, s);
@@ -108,9 +108,9 @@ export class Renderer {
       const sx = f.ax ?? f.bx, sy = f.ay ?? f.by, d = Math.hypot(sx - cx, sy - cy);
       const near = Math.max(0, 1 - d / (span * 1.1)), pan = (sx - cx) / (span * .6);
       const map: Partial<Record<Fx['t'], [Sfx, number]>> = {
-        shot: ['rifle', .5], mg: ['mg', .55], eshot: ['erifle', .45], shell: ['cannon', .9], bboom: ['boom', 1], chop: ['chop', .5], pick: ['pick', .5],
-        hammer: ['hammer', .45], deposit: ['deposit', .5], built: ['built', .9], repaired: ['built', .6], trained: ['trained', .8], die: ['die', .4], wreck: ['wreck', 1],
-        slash: ['slash', .6], charge: ['charge', .9], baa: ['baa', .5], demolish: ['wreck', .8], embark: ['splash', .4],
+        shot: ['rifle', .5], mg: ['mg', .55], eshot: ['erifle', .45], shell: ['cannon', .9], bboom: ['boom', 1], chop: ['chop', .32], // pick (zeytin, böğürtlen) ve baa (koyun) sessiz: üst üste binince rahatsız ediyordu
+        hammer: ['hammer', .3], deposit: ['deposit', .3], built: ['built', .9], repaired: ['built', .6], trained: ['trained', .8], die: ['die', .4], wreck: ['wreck', 1],
+        slash: ['slash', .6], charge: ['charge', .9], demolish: ['wreck', .8], embark: ['splash', .4],
         lagim: ['boom', 1], bayonet: ['charge', 1], defuse: ['built', .7], mine: ['boom', 1], sink: ['wreck', 1], shiphit: ['blast', .7], splash: ['splash', .5],
         incoming: ['incoming', 1],
       };
@@ -271,8 +271,8 @@ export class Renderer {
     }
     for (const s of st.sorties ?? []) { // bizim keşif tayyaremiz: gittiği yöne döner
       const alt = s.alt ?? 1, gx = s.back ? s.hx : s.tx, gy = s.back ? s.hy : s.ty;
-      const a = s.ph === 'air' ? Math.atan2(gy - s.y, gx - s.x) : 0, sc = .62 + (PLANE_S - .62) * alt; // yükseldikçe kameraya yaklaşır
-      planeShadow(c, s.x + 14 * alt, s.y + 3 + 5 * alt, .62 + .3 * alt, a);
+      const a = s.ph === 'air' ? Math.atan2(gy - s.y, gx - s.x) : 0, sc = PARK_S + (PLANE_S - PARK_S) * alt; // yükseldikçe kameraya yaklaşır
+      planeShadow(c, s.x + 14 * alt, s.y + 3 + 5 * alt, PARK_S + .3 * alt, a);
       drawPlane(c, s.x, s.y - 60 * alt, sc, true, a, s.ph === 'air' ? 0 : -.2);
     }
     if (cs.recon && this.hover) { c.strokeStyle = 'rgba(232,196,90,.85)'; c.lineWidth = 2; c.setLineDash([6, 5]); c.beginPath(); c.arc(this.hover.x, this.hover.y, CFG.RECON.sight * TS, 0, 7); c.stroke(); c.setLineDash([]); } // hedef önizlemesi
@@ -624,25 +624,41 @@ export class Renderer {
   }
   /** Binaları atlas sprite’larıyla çizer (3/4 bakış, taban alanının altına hizalı). */
   /** Tayyare meydanı: taş döşeli kısa pist; batı başında kule, pistin başında (uçuşta değilse) bekleyen tayyare. */
+  /** Tayyare meydanı (7×3): sıkışmış toprak meydan, üstünde dört sıra taş döşeli pist; batı başında gözcü kulesi ve bez hangar. */
   private airfield(b: Building, x: number, y: number, w: number, h: number, sprite: boolean) {
-    const c = this.c, P = runway(b), rx0 = x + 34, rx1 = x + w - 2, ry0 = P.y - 15, rh = 30;
-    c.fillStyle = 'rgba(70,60,40,.35)'; c.beginPath(); c.roundRect(rx0 - 2, ry0 - 2, rx1 - rx0 + 4, rh + 4, 4); c.fill(); // toprak kenar
+    const c = this.c, P = runway(b), rx0 = P.x0 - 6, rx1 = x + w - 4, rh = 44, ry0 = P.y - rh / 2;
+    // meydan zemini: kenarları yumuşak, otla karışık toprak
+    c.fillStyle = 'rgba(120,100,62,.45)'; c.beginPath(); c.roundRect(x + 2, y + 4, w - 4, h - 6, 10); c.fill();
+    c.fillStyle = 'rgba(150,128,82,.35)'; c.beginPath(); c.roundRect(x + 8, y + 10, w - 16, h - 18, 8); c.fill();
+    c.fillStyle = 'rgba(70,60,40,.35)'; c.beginPath(); c.roundRect(rx0 - 3, ry0 - 3, rx1 - rx0 + 6, rh + 6, 5); c.fill(); // pist kenarı
     c.fillStyle = '#7f7766'; c.fillRect(rx0, ry0, rx1 - rx0, rh); // harç
     const tones = ['#b6ac95', '#aaa189', '#c0b69e', '#a59b82'];
-    for (let row = 0; row < 3; row++) { // üç sıra taş, her sıra kaydırılmış
-      let sx = rx0 + (row % 2 ? -7 : 0), k = row * 7 + b.id;
+    for (let row = 0; row < 4; row++) { // dört sıra taş, her sıra kaydırılmış
+      let sx = rx0 + (row % 2 ? -8 : 0), k = row * 7 + b.id;
       while (sx < rx1) {
-        const sw = 13 + ((k * 37) % 9), x0 = Math.max(rx0, sx), x1 = Math.min(rx1, sx + sw);
-        if (x1 - x0 > 2) { c.fillStyle = tones[k % 4]; c.beginPath(); c.roundRect(x0 + .6, ry0 + row * 10 + .6, x1 - x0 - 1.2, 8.8, 1.5); c.fill(); }
+        const sw = 15 + ((k * 37) % 10), x0 = Math.max(rx0, sx), x1 = Math.min(rx1, sx + sw);
+        if (x1 - x0 > 2) { c.fillStyle = tones[k % 4]; c.beginPath(); c.roundRect(x0 + .7, ry0 + row * 11 + .7, x1 - x0 - 1.4, 9.6, 1.8); c.fill(); }
         sx += sw; k++;
       }
     }
-    c.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 4; i++) { c.fillRect(rx0 + 4, ry0 + 3 + i * 7, 5, 3); c.fillRect(rx1 - 9, ry0 + 3 + i * 7, 5, 3); } // pist başı ve sonu: beyaz taşlar
+    c.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 5; i++) { c.fillRect(rx0 + 4, ry0 + 4 + i * 8, 6, 3.5); c.fillRect(rx1 - 10, ry0 + 4 + i * 8, 6, 3.5); } // pist başı ve sonu: beyaz taşlar
+    c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.5; c.setLineDash([9, 7]); c.beginPath(); c.moveTo(rx0 + 16, P.y); c.lineTo(rx1 - 16, P.y); c.stroke(); c.setLineDash([]); // orta çizgi
+    // bez hangar (meydanın güneybatısında): kemerli keten çadır, ağzı piste bakar
+    const hx = x + 6, hy = y + h - 34, hw = 50, hh = 26;
+    c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(hx + hw / 2 + 3, hy + hh, hw * .55, 5, 0, 0, 7); c.fill();
+    c.fillStyle = '#cbbd96'; c.beginPath(); c.moveTo(hx, hy + hh); c.lineTo(hx, hy + 10); c.quadraticCurveTo(hx + hw / 2, hy - 8, hx + hw, hy + 10); c.lineTo(hx + hw, hy + hh); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(90,70,40,.55)'; c.lineWidth = 1; for (let i = 1; i < 5; i++) { const lx = hx + i * hw / 5; c.beginPath(); c.moveTo(lx, hy + hh); c.lineTo(lx, hy + 3 + Math.abs(i - 2.5) * 2.4); c.stroke(); }
+    c.fillStyle = '#3a3226'; c.beginPath(); c.moveTo(hx + hw - 2, hy + hh); c.lineTo(hx + hw - 2, hy + 12); c.lineTo(hx + hw - 12, hy + 14); c.lineTo(hx + hw - 12, hy + hh); c.fill(); // açık ağız
+    // rüzgâr tulumu (pistin doğu ucunda)
+    const wx = rx1 - 6, wy = ry0 - 8, sw = Math.sin(performance.now() / 700 + b.id) * 2;
+    c.strokeStyle = '#5a4a36'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(wx, wy + 8); c.lineTo(wx, wy - 14); c.stroke();
+    c.fillStyle = '#d86a2a'; c.beginPath(); c.moveTo(wx, wy - 14); c.lineTo(wx - 13, wy - 12 + sw); c.lineTo(wx - 13, wy - 9 + sw); c.lineTo(wx, wy - 9); c.fill();
+    c.fillStyle = '#f2eee2'; c.fillRect(wx - 9, wy - 13.2 + sw * .6, 3, 4);
     if (!sprite) { // atlas yoksa kodla çizilen kule
-      c.strokeStyle = '#5a3d22'; c.lineWidth = 3; c.beginPath(); c.moveTo(x + 10, y + h); c.lineTo(x + 15, y - 10); c.moveTo(x + 30, y + h); c.lineTo(x + 25, y - 10); c.stroke();
-      c.fillStyle = '#7a5530'; c.fillRect(x + 8, y - 16, 24, 8);
+      c.strokeStyle = '#5a3d22'; c.lineWidth = 3; c.beginPath(); c.moveTo(x + 12, y + 56); c.lineTo(x + 18, y - 10); c.moveTo(x + 40, y + 56); c.lineTo(x + 34, y - 10); c.stroke();
+      c.fillStyle = '#7a5530'; c.fillRect(x + 10, y - 18, 32, 10);
     }
-    if (!(this.cs.st.sorties ?? []).some(o => o.bid === b.id)) { planeShadow(c, P.x0 + 18, P.y + 3, .62); drawPlane(c, P.x0 + 18, P.y, .62, true, 0); } // pistte bekleyen tayyare
+    if (!(this.cs.st.sorties ?? []).some(o => o.bid === b.id)) { planeShadow(c, P.x0 + 24, P.y + 3, PARK_S); drawPlane(c, P.x0 + 24, P.y, PARK_S, true, 0); } // pistte bekleyen tayyare
   }
   private bldSprite(b: Building, x: number, y: number, w: number, h: number, now: number) {
     if (!sprites.ready) return false;
@@ -664,7 +680,7 @@ export class Renderer {
       case 'sihhiye': this.medTent(x, y, w, h, now, true, nat); return true;
       case 'siginak': sprites.draw(c, 'y_siginak', cx, by + 2, w * 1.15); return true;
       case 'kule': return flagged('y_kule', cx, by + 4, 44); // bayrak görselde
-      case 'tayyare': this.airfield(b, x, y, w, h, true); flagged('y_kule', x + 22, by + 2, 42); return true; // taş pist, başında gözcü kulesi
+      case 'tayyare': this.airfield(b, x, y, w, h, true); flagged('y_kule', x + 26, y + 62, 54); return true; // taş pist, başında gözcü kulesi
       case 'tabya': { const big = (b.lv ?? 1) >= 3; return flagged(big ? 'y_tabya3' : 'y_tabya1', cx, by + 8, w * (big ? 1.85 : 1.7)); } // 3. seviyede dört toplu büyük kale; bayrak görselde
       case 'isildak': this.searchlight(x, y, w, h, now); return true;
       case 'dalyan': this.pier(x, y, 2, 2); sprites.draw(c, 'tas_kulube', cx - 4, by - 4, w * .7); sprites.draw(c, 'y_fici', x + w - 10, by - 2, 14); return true; // balıkçı kulübesi + balık fıçısı (kayık iskelenin ucunda)

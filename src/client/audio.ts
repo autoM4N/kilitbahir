@@ -189,14 +189,19 @@ export class AudioEngine {
       this.occasional();
     }, 9000 + Math.random() * 16000);
   }
+  private lastWork = 0;
   setAmbience(level: number) { if (this.ctx) this.ambBus.gain.setTargetAtTime(Math.max(0, Math.min(1, level)) * .16, this.ctx.currentTime, .4); }
 
   /** vol: 0-1 (uzaklığa göre), pan: -1..1, delay: saniye (yalnızca kayıtlı seslerde; yankı ve düşen mermi için). */
   play(s: Sfx, vol = 1, pan = 0, delay = 0) {
     const c = this.ctx; if (!c || this.muted || vol < .03 || c.state !== 'running') return;
     // makineli kaydı bir saniyelik bir taramadır: üst üste binmesin
-    const now = c.currentTime, gap = s === 'rifle' || s === 'erifle' ? .025 : s === 'mg' ? .8 : s === 'bullet' ? .3 : .05;
+    // iş sesleri (kazma, balta, çekiç, meleme, kaynak bırakma) seyrek: her biri en sık 1,5 sn'de, hepsi birlikte yarım saniyede bir
+    const work = s === 'chop' || s === 'pick' || s === 'hammer' || s === 'baa' || s === 'deposit';
+    const now = c.currentTime, gap = s === 'rifle' || s === 'erifle' ? .025 : s === 'mg' ? .8 : s === 'bullet' ? .3 : work ? 1.5 : .05;
     if ((this.last[s] ?? 0) > now - gap || this.voices > 28) return;
+    if (work && this.lastWork > now - .5) return;
+    if (work) this.lastWork = now;
     this.last[s] = now; this.voices++;
     const out = c.createStereoPanner(); out.pan.value = Math.max(-1, Math.min(1, pan)); out.connect(this.sfxBus);
     const done = (t: number) => setTimeout(() => { this.voices--; out.disconnect(); }, t * 1000 + 50);

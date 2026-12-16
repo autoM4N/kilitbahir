@@ -152,7 +152,7 @@ export const CFG = {
     depo: { name: 'Depo', w: 2, h: 2, hp: 400, cost: { kereste: 100 }, time: 80, drop: true, desc: 'Kaynak bırakma noktası' },
     tarla: { name: 'Buğday tarlası', w: 2, h: 2, hp: 150, cost: { kereste: 50 }, time: 50, walk: true, food: 500, desc: '500 erzak verir, tükenince yeniden ek' },
     siper: { name: 'Siper', w: 1, h: 3, hp: 300, cost: { kereste: 30 }, time: 40, walk: true, desc: 'İçindeki asker yarı hasar alır' },
-    tayyare: { name: 'Tayyare meydanı', w: 5, h: 2, hp: 450, cost: { kereste: 150, cephane: 100 }, time: 150, desc: 'Keşif tayyaresi: seçilen yere uçar, geçtiği yeri bir süre sisten açar. Gemileri ve yaklaşan çıkarmayı gösterir.' },
+    tayyare: { name: 'Tayyare meydanı', w: 7, h: 3, hp: 600, cost: { kereste: 150, cephane: 100 }, time: 150, desc: 'Keşif tayyaresi: seçilen yere uçar, geçtiği yeri bir süre sisten açar. Gemileri ve yaklaşan çıkarmayı gösterir.' },
     topcu: { name: 'Topçu bataryası', w: 2, h: 2, hp: 500, cost: { cephane: 250, kereste: 150 }, time: 160, range: 300, dmg: 20, cd: 40, splash: 44, hit: 1, desc: 'Uzun menzil, alan hasarı' },
   } satisfies Record<BuildingKind, BuildingDef> as Record<BuildingKind, BuildingDef>,
   /** rate: kaç tick'te 1 birim toplanır (küçük = hızlı) */

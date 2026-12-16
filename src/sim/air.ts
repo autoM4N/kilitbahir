@@ -66,7 +66,7 @@ export const reconWait = (st: GameState) => Math.max(0, (st.reconReady ?? 0) - s
 
 /** Taş pist: başında gözcü kulesi (soldaki 1,2 kare), pist doğuya uzanır. x0: kalkış başı, x1: pist sonu, y: orta çizgi. */
 export function runway(b: { tx: number; ty: number }) {
-  const D = CFG.B.tayyare; return { x0: (b.tx + 1.5) * TS, x1: (b.tx + D.w) * TS - 6, y: (b.ty + D.h / 2) * TS + 3 };
+  const D = CFG.B.tayyare; return { x0: (b.tx + 2) * TS, x1: (b.tx + D.w) * TS - 6, y: (b.ty + D.h / 2) * TS + 3 };
 }
 
 export function launchRecon(st: GameState, x: number, y: number, p: Pid) {
