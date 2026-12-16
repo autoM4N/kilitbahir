@@ -114,6 +114,7 @@ export default {
   'u.nusret': 'Nusret', 'u.nusret.d': 'Minenleger. Fährt nur auf See; legt nachts Minen (25 Munition je Mine).',
   'u.kagni': 'Ochsenkarren', 'u.kagni.d': 'Ochsenkarrenkolonne: bringt 30 Munition pro Fahrt vom Anleger zum Depot',
   'u.inf': 'Entente-Infanterie', 'u.elite': 'Sturmtruppe',
+  'b.tayyare': 'Flugfeld', 'b.tayyare.d': 'Aufklärungsflugzeug: fliegt zum gewählten Ort und lichtet unterwegs eine Zeit lang den Nebel. Zeigt Schiffe und nahende Landungen.', 'bs.tayyare': 'Flugfeld', 'cmd.recon': 'Aufklärungsflug', 'cmd.reconT': 'Das Flugzeug fliegt zum gewählten Ort und zurück; seine Route bleibt {s} Sekunden aufgedeckt. Über Schlachtschiffen und feindlichen Truppen kann es abgeschossen werden. Alle {d} Tage.', 'cmd.reconAir': 'In der Luft', 'hint.recon': 'Aufklärungsflug: Ziel auf der Karte oder Minikarte anklicken · Esc oder Rechtsklick bricht ab', 'hint.reconTap': 'Aufklärungsflug: Ziel antippen · Abbrechen zum Verwerfen',
   'u.bombaci': 'Grenadier', 'u.bombaci.d': 'Wirft Handgranaten: kurze Reichweite, Flächenschaden. Wirksam gegen Ansammlungen und Panzerwagen.',
   'u.keskin': 'Scharfschütze', 'u.keskin.d': 'Sehr große Reichweite, langsame, aber harte Schüsse. Der Feind bemerkt ihn erst, wenn er schießt.',
   'u.komutan': 'Kommandeur', 'u.komutan.d': 'Der Held der Front. Soldaten in seiner Nähe treffen besser und behalten ihre Moral. Fällt er, wankt das ganze Heer.', 'u.oto': 'Panzerwagen',

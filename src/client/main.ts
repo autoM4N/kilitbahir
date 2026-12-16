@@ -67,6 +67,7 @@ function hotkey(k: string, shift: boolean) {
   const st = cs.st, b = cs.selB ? st.blds.find(x => x.id === cs.selB) : undefined;
   if (b) {
     if (k === REPAIR_KEY && damaged(b)) return repair();
+    if (k === ABILITY_KEY && b.k === 'tayyare' && b.done) { cs.recon = !cs.recon; cs.placing = null; cs.amove = false; return true; } // keşif uçuşu hedefi
     const uk = b.done ? CFG.B[b.k].trains?.find(u => TRAIN_KEY[u] === k) : undefined; if (!uk) return false;
     for (let i = 0; i < (shift ? 5 : 1); i++) send({ t: 'train', bid: b.id, k: uk }); // sim sıra sınırını ve maliyeti kendi denetler
     audio.play('click', .5); return true;
@@ -202,6 +203,7 @@ document.querySelector('.hud')!.addEventListener('click', e => {
   else if (d.amove) { cs.amove = !cs.amove; cs.placing = null; }
   else if (d.bayonet) bayonet();
   else if (d.ability) ability();
+  else if (d.recon) { cs.recon = !cs.recon; cs.placing = null; cs.amove = false; }
   else if (d.mine) mine();
   else if (d.medic) input.toMedic();
   else if (d.build) cs.placing = cs.placing === d.build ? null : d.build as typeof cs.placing;

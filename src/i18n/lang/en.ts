@@ -114,6 +114,7 @@ export default {
   'u.nusret': 'Nusret', 'u.nusret.d': 'Minelayer. Sails only at sea; lays mines at night (25 ammunition per mine).',
   'u.kagni': 'Ox cart', 'u.kagni.d': 'Ox cart convoy: carries 30 ammunition from the pier to the depot in one trip',
   'u.inf': 'Entente infantry', 'u.elite': 'Assault troops',
+  'b.tayyare': 'Airfield', 'b.tayyare.d': 'Reconnaissance plane: flies to the chosen spot and lifts the fog along its path for a while. Reveals ships and approaching landings.', 'bs.tayyare': 'Airfield', 'cmd.recon': 'Recon flight', 'cmd.reconT': 'The plane flies to the chosen spot and back; its path stays revealed for {s} seconds. It can be shot down over battleships and enemy troops. Once every {d} days.', 'cmd.reconAir': 'In the air', 'hint.recon': 'Recon flight: click the target on the map or minimap · Esc or right-click to cancel', 'hint.reconTap': 'Recon flight: tap the target · Cancel to abort',
   'u.bombaci': 'Grenadier', 'u.bombaci.d': 'Throws grenades: short range, area damage. Effective against crowds and armoured cars.',
   'u.keskin': 'Sharpshooter', 'u.keskin.d': 'Very long range, slow but heavy shots. The enemy does not notice it until it fires.',
   'u.komutan': 'Commander', 'u.komutan.d': 'The hero of the front. Nearby soldiers shoot more accurately and keep their morale. If he falls, the whole army is shaken.', 'u.oto': 'Armoured car',

@@ -24,6 +24,8 @@ interface Boom { x: number; y: number; t: number; k: 'flash' | 'splash' | 'hit' 
 
 class Scene {
   private c: CanvasRenderingContext2D; private bg = document.createElement('canvas');
+  /** Ağır yaralı İtilaf zırhlısı: güney kıyısına yakın denizde, geçen gemilerle aynı boyda, yan yatmış ve tüten. */
+  private wreck = Object.assign(new Image(), { src: yaraliUrl }); private wreckSmoke = 0;
   private w = 0; private h = 0; private s = 1; private ships: Ship[] = []; private puffs: Puff[] = []; private booms: Boom[] = [];
   private guns: [number, number][] = []; private flags: [number, number][] = []; private glints: [number, number, number][] = [];
   private last = 0; private nextShot = 1500; private raf = 0;
@@ -90,6 +92,14 @@ class Scene {
       sprites.draw(c, s.k, s.x, s.y + 8 * S + bob, s.w, true);
       if ((s.smoke -= dt) < 0) { s.smoke = .25; this.puffs.push({ x: s.x + s.w * .02, y: s.y - s.w * .3, r: 6 * S, a: .5, vx: -s.v * .6 }); }
     }
+    if (this.wreck.complete && this.wreck.naturalWidth) {
+      const ww = 170 * S, wh = ww * this.wreck.naturalHeight / this.wreck.naturalWidth, wx = w * .16, wy = Math.min(h * .72, this.south(wx) - 14 * S); // wy: su hattı
+      const roll = Math.sin(now / 1300) * .015 + .04;
+      c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(wx, wy, ww * .48, 7 * S, 0, 0, 7); c.fill();
+      c.save(); c.translate(wx, wy); c.rotate(roll); c.drawImage(this.wreck, -ww / 2, -wh * .86, ww, wh); c.restore();
+      c.fillStyle = 'rgba(255,255,255,.25)'; c.beginPath(); c.ellipse(wx, wy + 2 * S, ww * .5, 4 * S, 0, 0, 7); c.fill(); // gövdeyi yalayan su
+      if ((this.wreckSmoke -= dt) < 0) { this.wreckSmoke = .35; this.puffs.push({ x: wx - ww * .05 + (Math.random() - .5) * ww * .2, y: wy - wh * .55, r: 7 * S, a: .45, vx: -6 * S }); }
+    }
     for (const p of this.puffs) { p.x += p.vx * dt; p.y -= 6 * S * dt; p.r += 9 * S * dt; p.a -= .09 * dt; c.fillStyle = `rgba(110,110,110,${Math.max(0, p.a)})`; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); }
     this.puffs = this.puffs.filter(p => p.a > 0);
     // kıyı tabyalarının atışı ve gemi yanında su sıçraması
@@ -119,7 +129,6 @@ let scene: Scene | null = null;
 /** Giriş ekranını gösterir. Kayıt varsa “Devam et” en üstte durur. */
 export function showMenu(save: SaveInfo | null, on: MenuActions) {
   const el = $('menu'); el.hidden = false;
-  if (!el.querySelector('.mship')) el.querySelector('canvas')!.insertAdjacentHTML('afterend', `<img class="mship" src="${yaraliUrl}" alt="" aria-hidden="true">`); // süs: ağır yaralı İtilaf zırhlısı
   scene ??= new Scene($('mcv') as HTMLCanvasElement); scene.start();
   const prog = loadProgress(), won = FRONT_ORDER.filter(id => prog[id]?.won).length, nx = nextFront(prog), any = Object.keys(prog).length > 0;
   const medals = FRONT_ORDER.map((id, i) => { const r = prog[id]; return `<li class="${r?.won ? 'won' : ''}" title="${r?.won ? t('menu.held', { name: fName(id) }) : fName(id)}"><b>${i + 1}</b>${fName(id)}</li>`; }).join('');

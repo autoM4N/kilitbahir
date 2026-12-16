@@ -10,6 +10,7 @@ const PHONE_MSG = new Set(['ac', 'tamirDurdu', 'topcuCephane']);
 import { kuleLv, kuleNext, kuleSight, tabyaLv, tabyaNext, tabyaRange } from '../../sim/naval';
 import { abilityWait, heroBlock, heroOf, unitCost } from '../../sim/hero';
 import { portrait } from './portrait';
+import { reconWait } from '../../sim/air';
 
 /** Gözcü kulesinin seviye adı. */
 const kuleName = (n: number) => t(n >= 3 ? 'kule.lv3' : n === 2 ? 'kule.lv2' : 'kule.lv1');
@@ -22,7 +23,7 @@ const TOUCH = matchMedia('(pointer: coarse)');
 /** Dokunmatik yazılar mı gösterilsin: parmaklı cihaz ya da mobil arayüz açık. */
 const touchUI = () => TOUCH.matches || document.body.classList.contains('mob');
 /** Kısayol tuşları (fiziksel tuş, Q klavye). İşçi seçiliyken inşa, eğitim binası seçiliyken eğitim. WASD, Q, H, M, F boş bırakıldı. */
-export const BUILD_KEY: Partial<Record<BuildingKind, string>> = { cadir: 'c', sihhiye: 'u', tarla: 't', dalyan: 'y', depo: 'p', kisla: 'k', ahir: 'r', siper: 'v', topcu: 'b', siginak: 'n', kule: 'l', tabya: 'b', isildak: 'i' };
+export const BUILD_KEY: Partial<Record<BuildingKind, string>> = { cadir: 'c', sihhiye: 'u', tarla: 't', dalyan: 'y', depo: 'p', kisla: 'k', ahir: 'r', siper: 'v', topcu: 'b', siginak: 'n', kule: 'l', tabya: 'b', isildak: 'i', tayyare: 'j' };
 /** Süngü tak: piyade seçiliyken. */
 export const BAYONET_KEY = 'g';
 export const TRAIN_KEY: Record<OurUnitKind, string> = { isci: 'i', kagni: 'k', piyade: 'p', mg: 't', sipahi: 'v', nusret: '', bombaci: 'o', keskin: 'e', komutan: 'j' };
@@ -136,6 +137,10 @@ export class Hud {
       const tip = t('cmd.kuleUpT', { n: CFG.KULE_LV.sight[n - 1] }) + (F.naval && nx ? ' ' + kuleBonus(n) : '');
       h += nx ? `<button class="act" data-upgrade="1" ${play && can(nx) ? '' : 'disabled'} title="${esc(tip)}">${t('cmd.kuleUp', { name: kuleName(n) })}<span>${costTxt(nx)}</span></button>` : '';
     }
+    if (ab && ab.k === 'tayyare' && ab.done) { // keşif uçuşu: hedefe tıklanınca kalkar
+      const R = CFG.RECON, w = reconWait(st), busy = !!st.sorties?.length;
+      h += `<button class="act${cs.recon ? ' on' : ''}" data-recon="1" ${play && !w && !busy && can(R.cost) ? '' : 'disabled'} title="${esc(t('cmd.reconT', { s: Math.round(R.keep * CFG.TICK_MS / 1000), d: R.cd }))}">${t('cmd.recon')}<span>${busy ? t('cmd.reconAir') : w ? t('hero.abWait', { n: Math.ceil(w / CFG.DAY) }) : costTxt(R.cost)}${kb(ABILITY_KEY)}</span></button>`;
+    }
     if (ab && damaged(ab)) { const b = ab; // tamir: en yakın işçiler gider, harcanan can oranında malzeme gider
       const D = CFG.B[b.k], ok = play && st.units.some(u => mineU(st, cs.me, u) && u.k === 'isci') && reachable(st, b);
       h = `<button class="act" data-repair="1" ${ok ? '' : 'disabled'} title="${t('cmd.repairT')}">${t('cmd.repair')}<span>${t('cmd.repairSub', { hp: Math.round(b.hp), max: D.hp, cost: costTxt(repairLeft(b)) })}${kb(REPAIR_KEY)}</span></button>` + h;
@@ -164,12 +169,13 @@ export class Hud {
     } else if (!h) sub = n ? t('cmd.res') : t('cmd.pick'); // karargâhın eğitim yazısını ezme
     if (h + sub !== this.sigC) { this.sigC = h + sub; $('cmds').innerHTML = h; $('cmdsub').textContent = sub; }
     document.body.classList.toggle('hassel', !!(us.length || b || n));
-    ($('mdesel') as HTMLButtonElement).hidden = !(us.length || b || n || cs.placing || cs.amove || cs.rallying);
+    ($('mdesel') as HTMLButtonElement).hidden = !(us.length || b || n || cs.placing || cs.amove || cs.rallying || cs.recon);
     $('hint').textContent = tap
-      ? (cs.rallying ? t('hint.rallyTap')
+      ? (cs.recon ? t('hint.reconTap') : cs.rallying ? t('hint.rallyTap')
         : cs.amove ? t('hint.amoveTap')
         : cs.placing ? t('hint.placeTap', { name: bName(cs.placing) })
         : document.body.classList.contains('mob') ? '' : t('hint.tap'))
+      : cs.recon ? t('hint.recon')
       : cs.amove ? t('hint.amove')
       : cs.placing ? t('hint.place', { name: bName(cs.placing) })
       : t('hint.default');

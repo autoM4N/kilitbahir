@@ -114,6 +114,7 @@ export default {
   'u.nusret': 'Nusret', 'u.nusret.d': 'Minador. Solo navega en el mar; fondea minas de noche (25 de munición por mina).',
   'u.kagni': 'Carreta de bueyes', 'u.kagni.d': 'Convoy de carretas: lleva 30 de munición del muelle al depósito en cada viaje',
   'u.inf': 'Infantería de la Entente', 'u.elite': 'Tropa de asalto',
+  'b.tayyare': 'Aeródromo', 'b.tayyare.d': 'Avión de reconocimiento: vuela al punto elegido y despeja la niebla a su paso durante un tiempo. Revela barcos y desembarcos que se acercan.', 'bs.tayyare': 'Aeródromo', 'cmd.recon': 'Vuelo de reconocimiento', 'cmd.reconT': 'El avión vuela al punto elegido y vuelve; su ruta queda a la vista {s} segundos. Puede ser derribado sobre acorazados y tropas enemigas. Una vez cada {d} días.', 'cmd.reconAir': 'En el aire', 'hint.recon': 'Vuelo de reconocimiento: haz clic en el objetivo en el mapa o minimapa · Esc o clic derecho para cancelar', 'hint.reconTap': 'Vuelo de reconocimiento: toca el objetivo · Cancelar para desistir',
   'u.bombaci': 'Granadero', 'u.bombaci.d': 'Lanza granadas: corto alcance, daño en área. Eficaz contra grupos y autos blindados.',
   'u.keskin': 'Tirador de élite', 'u.keskin.d': 'Alcance muy largo, disparos lentos pero duros. El enemigo no lo ve hasta que dispara.',
   'u.komutan': 'Comandante', 'u.komutan.d': 'El héroe del frente. Los soldados cercanos aciertan más y mantienen la moral. Si cae, todo el ejército se estremece.', 'u.oto': 'Auto blindado',

@@ -13,13 +13,14 @@ import { fireTabya, layMine, spawnFleet, tickNusret, tickShips, upgradeKule, upg
 import { BUILDABLE, BUILDABLE_NAVAL } from './config';
 import { M } from './msg';
 import { heroBlock, heroFell, unitCost, useAbility } from './hero';
-import { schedulePlane, tickPlanes } from './air';
+import { launchRecon, schedulePlane, tickPlanes, tickSorties } from './air';
 import { daily, isNight, moraleEvent, senderFor, tickLagim, tickMorale } from './daily';
 import { tanri, tanriTick } from './tanri';
 import type { Command, FrontId, GameState, Pid, Side, SysCommand, Zorluk } from './types';
 
 /** Bu cephede kurulabilecek binalar. */
-export const buildableFor = (st: GameState) => FRONTS[st.front].naval ? BUILDABLE_NAVAL : BUILDABLE;
+/** Tayyare meydanı yalnızca hikâyede (PvP'de sis açıcı uçak dengeyi bozar). */
+export const buildableFor = (st: GameState) => (FRONTS[st.front].naval ? BUILDABLE_NAVAL : BUILDABLE).filter(k => k !== 'tayyare' || !st.mode);
 /** Bitmiş bir sığınağın koruma alanında mı? */
 export function sheltered(st: GameState, x: number, y: number) {
   for (const b of st.blds) { const S = CFG.B[b.k].shelter; if (S && b.done && rdist(x, y, bRect(b)) < S) return true; }
@@ -315,6 +316,7 @@ export function applyCmd(st: GameState, c: Command) {
     }
     case 'cancel': { const b = myB(c.bid); if (!b || !b.q.length) break; const it = b.q.pop()!; refund(st, unitCost(st, it.k), A); break; }
     case 'ability': useAbility(st); break;
+    case 'recon': launchRecon(st, c.x, c.y, A); break;
     case 'rally': { const b = myB(c.bid); if (b) b.rally = { x: c.x, y: c.y, node: c.node || 0 }; break; }
     case 'mine': { for (const u of own) if (u.k === 'nusret') layMine(st, u); break; }
     case 'bayonet': {
@@ -365,7 +367,7 @@ export function step(st: GameState, cmds: Command[]) {
   for (const b of st.blds) tickBuilding(st, b);
   if (st.lagim.length) tickLagim(st);
   if (st.ships.length) tickShips(st);
-  tickPlanes(st);
+  tickPlanes(st); tickSorties(st);
   if (st.t % 10 === 0) tickMorale(st);
   if (st.dirty) rebuild(st);
   separate(st);

@@ -43,6 +43,8 @@ export const CFG = {
     costUp: .5,       // her düşüşte bedel bu oranda artar
   },
   /** Gözcü uçağı. */
+  /** Bizim keşif uçuşumuz (tayyare meydanı). */
+  RECON: { cost: { cephane: 40 }, cd: 2, lostCd: 4, spd: 4.5, sight: 7, trail: 6, keep: 300, shipAA: 190, shipP: .06, infAA: 130, infP: .008 },
   PLANE: { hp: 45, spd: 2.6, spot: 260, aa: 200, aaDmg: 4, aaHit: .45, first: 10, every: [16, 13, 10] },
   // Topçu (hikâye): her atış cephane ister, çok yakına ateş edemez, mermi hedefin çevresine dağılır.
   // Ateş eden batarya düşman donanmasının öncelikli hedefi olur (karşı batarya).
@@ -142,6 +144,7 @@ export const CFG = {
     depo: { name: 'Depo', w: 2, h: 2, hp: 400, cost: { kereste: 100 }, time: 80, drop: true, desc: 'Kaynak bırakma noktası' },
     tarla: { name: 'Buğday tarlası', w: 2, h: 2, hp: 150, cost: { kereste: 50 }, time: 50, walk: true, food: 500, desc: '500 erzak verir, tükenince yeniden ek' },
     siper: { name: 'Siper', w: 1, h: 3, hp: 300, cost: { kereste: 30 }, time: 40, walk: true, desc: 'İçindeki asker yarı hasar alır' },
+    tayyare: { name: 'Tayyare meydanı', w: 3, h: 2, hp: 450, cost: { kereste: 150, cephane: 100 }, time: 150, desc: 'Keşif tayyaresi: seçilen yere uçar, geçtiği yeri bir süre sisten açar. Gemileri ve yaklaşan çıkarmayı gösterir.' },
     topcu: { name: 'Topçu bataryası', w: 2, h: 2, hp: 500, cost: { cephane: 120, kereste: 80 }, time: 160, range: 300, dmg: 20, cd: 40, splash: 44, hit: 1, desc: 'Uzun menzil, alan hasarı' },
   } satisfies Record<BuildingKind, BuildingDef> as Record<BuildingKind, BuildingDef>,
   /** rate: kaç tick'te 1 birim toplanır (küçük = hızlı) */
@@ -156,7 +159,7 @@ export const CFG = {
   } as const,
 };
 
-export const BUILDABLE: BuildingKind[] = ['cadir', 'sihhiye', 'tarla', 'dalyan', 'depo', 'kisla', 'ahir', 'siper', 'siginak', 'kule', 'topcu'];
+export const BUILDABLE: BuildingKind[] = ['cadir', 'sihhiye', 'tarla', 'dalyan', 'depo', 'kisla', 'ahir', 'siper', 'siginak', 'kule', 'topcu', 'tayyare'];
 /** 18 Mart cephesinde kurulabilenler: kara birliği binaları yerine tabya ve ışıldak. */
-export const BUILDABLE_NAVAL: BuildingKind[] = ['cadir', 'tarla', 'dalyan', 'depo', 'tabya', 'isildak', 'kule', 'siginak'];
+export const BUILDABLE_NAVAL: BuildingKind[] = ['cadir', 'tarla', 'dalyan', 'depo', 'tabya', 'isildak', 'kule', 'siginak', 'tayyare'];
 export const RES_NAME = { erzak: 'erzak', kereste: 'kereste', cephane: 'cephane' } as const;

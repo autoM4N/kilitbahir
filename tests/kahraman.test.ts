@@ -1,6 +1,6 @@
 // Kahramanlar (cephe komutanları) ve yeni birlikler: bombacı, keskin nişancı, zırhlı otomobil, gözcü uçağı.
 import { describe, expect, it } from 'vitest';
-import { CFG, TS, applyCmd, createGame, power, step, type GameState } from '../src/sim';
+import { CFG, TS, applyCmd, buildableFor, createGame, power, step, type GameState } from '../src/sim';
 import { mkUnit, damageUnit } from '../src/sim/world';
 import { abilityWait, heroBlock, heroOf, unitCost } from '../src/sim/hero';
 import { tickPlanes } from '../src/sim/air';
@@ -102,5 +102,26 @@ describe('keskin nişancı görünürlüğü', () => {
   it('ateş edince hedef olur', () => {
     const st = calm(), k = mkUnit(st, 'keskin', 0, 40 * TS, 20 * TS), e = mkUnit(st, 'inf', 1, k.x + 150, k.y);
     k.actT = st.t; run(st, 5); expect(e.tgt).toBe(k.id);
+  });
+});
+
+describe('tayyare meydanı', () => {
+  it('keşif uçuşu: bedel öder, hedefe gidip döner, geçtiği yeri bir süre açar', async () => {
+    const { addBld } = await import('../src/sim/world');
+    const { reconWait } = await import('../src/sim/air');
+    const st = calm(), H = hqOf(st);
+    applyCmd(st, { t: 'recon', x: 10 * TS, y: 10 * TS }); expect(st.sorties?.length ?? 0).toBe(0); // meydan yok
+    const A = addBld(st, 'tayyare', H.tx + 5, H.ty, true); expect(A).toBeTruthy();
+    const c0 = st.res.cephane; applyCmd(st, { t: 'recon', x: 10 * TS, y: 10 * TS });
+    expect(st.res.cephane).toBe(c0 - CFG.RECON.cost.cephane); expect(st.sorties!.length).toBe(1);
+    expect(reconWait(st)).toBe(CFG.RECON.cd * CFG.DAY);
+    applyCmd(st, { t: 'recon', x: 10 * TS, y: 10 * TS }); expect(st.sorties!.length).toBe(1); // havadayken ikincisi yok
+    run(st, 40); expect(st.reveals!.length).toBeGreaterThan(0);
+    run(st, 1500); expect(st.sorties!.length).toBe(0); // döndü
+    run(st, CFG.RECON.keep + 10); expect(st.reveals!.length).toBe(0); // açılan yer yeniden sise girer
+  });
+  it('yalnızca hikâyede kurulur', () => {
+    const st = createGame('ariburnu', 1); expect(buildableFor(st)).toContain('tayyare');
+    st.mode = 'pvp' as never; expect(buildableFor(st)).not.toContain('tayyare');
   });
 });

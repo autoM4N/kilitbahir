@@ -49,7 +49,8 @@ export class Input {
   /** Esc ve İptal düğmesi: önce hücum modunu, sonra yerleştirmeyi, en son seçimi bırakır. */
   cancel() {
     const cs = this.cs; this.ghost = null;
-    if (cs.rallying) cs.rallying = false;
+    if (cs.recon) cs.recon = false;
+    else if (cs.rallying) cs.rallying = false;
     else if (cs.amove) cs.amove = false;
     else if (cs.placing) { cs.placing = null; if (this.touchMode) this.r.hover = null; }
     else { cs.sel.clear(); cs.selB = 0; cs.selN = 0; }
@@ -196,7 +197,11 @@ export class Input {
       if (this.ptrs.size === 2) { this.startPinch(); return; }
       if (this.ptrs.size > 2) return;
     }
-    if (e.button === 2) { if (this.cs.amove) { this.cs.amove = false; return; } this.right(p); return; }
+    if (e.button === 2) { if (this.cs.amove || this.cs.recon) { this.cs.amove = this.cs.recon = false; return; } this.right(p); return; }
+    if (this.cs.recon && e.button === 0) { // keşif uçuşu: haritada ya da küçük haritada hedefe tıkla
+      let x = p.x, y = p.y; if (this.inMM(p)) { const m = this.r.mmRect(); x = (p.sx - m.x) / m.s * TS; y = (p.sy - m.y) / m.s * TS; }
+      this.cs.recon = false; this.send({ t: 'recon', x, y }); this.mark(x, y, '#e8c45a'); audio.play('click', .6); return;
+    }
     if (this.cs.amove && e.button === 0 && !this.inMM(p)) {
       const ids = [...this.cs.sel]; this.cs.amove = false;
       if (ids.length) { this.send({ t: 'amove', ids, x: p.x, y: p.y }); this.mark(p.x, p.y, '#c8102e'); audio.play('click', .6); }

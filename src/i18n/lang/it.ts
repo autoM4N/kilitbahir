@@ -114,6 +114,7 @@ export default {
   'u.nusret': 'Nusret', 'u.nusret.d': 'Posamine. Naviga solo in mare; posa mine di notte (25 munizioni per mina).',
   'u.kagni': 'Carro a buoi', 'u.kagni.d': 'Convoglio di carri a buoi: porta 30 munizioni dal molo al deposito per viaggio',
   'u.inf': 'Fanteria dell’Intesa', 'u.elite': 'Truppa d’assalto',
+  'b.tayyare': 'Campo d’aviazione', 'b.tayyare.d': 'Aereo da ricognizione: vola al punto scelto e dirada la nebbia lungo il percorso per un po’. Rivela navi e sbarchi in arrivo.', 'bs.tayyare': 'Aviazione', 'cmd.recon': 'Volo di ricognizione', 'cmd.reconT': 'L’aereo vola al punto scelto e torna; il percorso resta visibile per {s} secondi. Può essere abbattuto sopra corazzate e truppe nemiche. Una volta ogni {d} giorni.', 'cmd.reconAir': 'In volo', 'hint.recon': 'Volo di ricognizione: clicca il bersaglio sulla mappa o minimappa · Esc o clic destro per annullare', 'hint.reconTap': 'Volo di ricognizione: tocca il bersaglio · Annulla per rinunciare',
   'u.bombaci': 'Granatiere', 'u.bombaci.d': 'Lancia bombe a mano: corto raggio, danno ad area. Efficace contro gruppi e autoblindo.',
   'u.keskin': 'Tiratore scelto', 'u.keskin.d': 'Gittata lunghissima, colpi lenti ma pesanti. Il nemico non lo nota finché non spara.',
   'u.komutan': 'Comandante', 'u.komutan.d': 'L’eroe del fronte. I soldati vicini colpiscono meglio e mantengono il morale. Se cade, tutto l’esercito vacilla.', 'u.oto': 'Autoblindo',

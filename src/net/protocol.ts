@@ -92,6 +92,7 @@ export function cleanCmd(c: unknown): CommandBody | null {
     case 'gather': return ids(o.ids) && int(o.node) ? { t: 'gather', ids: o.ids, node: o.node } : null;
     case 'build': return ids(o.ids) && key(CFG.B, o.k) && int(o.tx) && int(o.ty) ? { t: 'build', ids: o.ids, k: o.k as keyof typeof CFG.B, tx: o.tx, ty: o.ty } : null;
     case 'help': case 'repair': return ids(o.ids) && int(o.bid) ? { t: o.t, ids: o.ids, bid: o.bid } : null;
+    case 'recon': return num(o.x) && num(o.y) ? { t: 'recon', x: o.x, y: o.y } : null;
     case 'ability': return { t: 'ability' };
     case 'train': return int(o.bid) && key(CFG.U, o.k) ? { t: 'train', bid: o.bid, k: o.k as keyof typeof CFG.U } : null;
     case 'cancel': case 'demolish': case 'upgrade': return int(o.bid) ? { t: o.t, bid: o.bid } : null;

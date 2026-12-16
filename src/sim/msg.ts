@@ -32,6 +32,7 @@ export const M = {
   // gözcü uçağı ve zırhlı otomobil
   ucak: 'Gözcü: düşman keşif uçağı mevzilerimizin üstünde! Makineli tüfekler ateş açsın.',
   ucakDustu: 'Keşif uçağı düşürüldü!',
+  tayyareDustu: 'Keşif tayyaremiz düşürüldü! Yenisi {n} gün sonra hazır olur.',
   ucakKacti: 'Keşif uçağı mevzilerimizi tespit etti. Yarın orası bombalanabilir!',
   oto: '{y}: düşman zırhlı otomobilleri karaya çıktı! Tüfek işlemiyor; bombacı, keskin nişancı ya da topçu gönder.',
   yeniden: '{y}: düşman yeniden yükleniyor!',

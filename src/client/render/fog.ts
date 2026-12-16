@@ -35,6 +35,10 @@ export class Fog {
         for (let dx = -R; dx <= R; dx++) { const x = cx + dx; if (x < 0 || x >= w || dx * dx + dy * dy > r2) continue; V[y * w + x] = 2; } }
     };
     for (const u of st.units) if (u.side === this.me) reveal(u.x, u.y, UNIT_SIGHT * (night ? .6 : 1));
+    if (this.me === 0) { // keşif tayyaresi (hikâye): havadaki uçak ve geçtiği şerit
+      for (const s of st.sorties ?? []) reveal(s.x, s.y, CFG.RECON.sight * (night ? .6 : 1));
+      for (const r of st.reveals ?? []) reveal(r.x, r.y, CFG.RECON.trail);
+    }
     for (const b of st.blds) {
       if (bSide(b) !== this.me) continue;
       const D = CFG.B[b.k]; if (!b.done && !D.sight) { reveal((b.tx + D.w / 2) * TS, (b.ty + D.h / 2) * TS, 2); continue; }

@@ -6,9 +6,9 @@ import { dist } from './fmath';
 import { CFG, TS } from './config';
 import { FRONTS } from './fronts';
 import { rnd } from './rng';
-import { bRect, bSide, hq, logM } from './world';
+import { bOwn, bRect, bSide, canPay, hq, logM, pay } from './world';
 import { isNight } from './daily';
-import type { GameState } from './types';
+import type { GameState, Pid } from './types';
 
 /** Her yeni gün: sırası geldiyse bir keşif uçağı gönder. */
 export function schedulePlane(st: GameState) {
@@ -48,6 +48,52 @@ export function tickPlanes(st: GameState) {
         st.spot = { x: (R.x0 + R.x1) / 2, y: (R.y0 + R.y1) / 2 }; st.nextBomb = Math.min(st.nextBomb, st.day + 1);
         logM(st, 'ucakKacti', {}, 'warn');
       }
+      return false;
+    }
+    return true;
+  });
+}
+
+// ── Bizim keşif uçuşumuz (tayyare meydanı) ──
+// 1915'te Çanakkale'de Alman pilotlu birkaç Osmanlı tayyaresi keşif uçuşu yaptı. Bomba yok: yalnızca görür.
+// Tayyare meydandan seçilen yere uçar ve döner. Geçtiği şerit bir süre sisten açık kalır (gemiler "son görülen yer" olarak kalır).
+// Zırhlıların ya da düşman askerlerinin üstünden geçerken düşürülebilir; düşerse yenisi daha geç hazır olur.
+
+/** Oyuncunun bitmiş tayyare meydanı. */
+export const airfield = (st: GameState, p: Pid) => st.blds.find(b => b.k === 'tayyare' && b.done && bOwn(b) === p);
+/** Uçuş kaç tick sonra hazır (0: hazır). */
+export const reconWait = (st: GameState) => Math.max(0, (st.reconReady ?? 0) - st.t);
+
+export function launchRecon(st: GameState, x: number, y: number, p: Pid) {
+  const R = CFG.RECON, A = airfield(st, p);
+  if (st.mode || !A || reconWait(st) > 0 || st.sorties?.length || !canPay(st, R.cost, p)) return false;
+  pay(st, R.cost, p);
+  const r = bRect(A), hx = (r.x0 + r.x1) / 2, hy = (r.y0 + r.y1) / 2, W = st.map.w * TS, H = st.map.h * TS;
+  const tx = Math.max(0, Math.min(W, x)), ty = Math.max(0, Math.min(H, y));
+  (st.sorties ??= []).push({ id: st.nid++, x: hx, y: hy, tx, ty, hx, hy, back: false });
+  st.reconReady = st.t + R.cd * CFG.DAY;
+  st.fx.push({ t: 'recon', bx: hx, by: hy });
+  return true;
+}
+
+export function tickSorties(st: GameState) {
+  const R = CFG.RECON;
+  if (st.reveals?.length) st.reveals = st.reveals.filter(r => r.until > st.t);
+  if (!st.sorties?.length) return;
+  st.sorties = st.sorties.filter(s => {
+    const gx = s.back ? s.hx : s.tx, gy = s.back ? s.hy : s.ty, d = dist(gx - s.x, gy - s.y);
+    if (d <= R.spd) { if (s.back) return false; s.back = true; } // hedefe vardı: dönüş
+    else { s.x += (gx - s.x) / d * R.spd; s.y += (gy - s.y) / d * R.spd; }
+    if (st.t % 6 === 0) (st.reveals ??= []).push({ x: s.x, y: s.y, until: st.t + R.keep });
+    if (st.t % 10) return true;
+    // düşman ateşi: zırhlıların topları ve tüfekleri
+    let p = 0;
+    for (const sh of st.ships) if (sh.k === 'zirhli' && dist(sh.x - s.x, sh.y - s.y) < R.shipAA) p += R.shipP;
+    for (const u of st.units) if (u.side === 1 && dist(u.x - s.x, u.y - s.y) < R.infAA) p += R.infP;
+    if (p > 0 && rnd(st) < Math.min(.25, p)) {
+      st.fx.push({ t: 'down', bx: s.x, by: s.y + 60, side: 0 });
+      st.reconReady = Math.max(st.reconReady ?? 0, st.t + R.lostCd * CFG.DAY);
+      logM(st, 'tayyareDustu', { n: R.lostCd }, 'bad');
       return false;
     }
     return true;

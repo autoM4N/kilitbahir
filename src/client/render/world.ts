@@ -23,14 +23,15 @@ export type IconSubject = { b: BuildingKind } | { n: NodeKind } | { u: UnitKind 
 const ICON_ID = 1e9;
 /** Ateş eden ya da isabet alan gemi sisin içinde bu kadar süre görünür (ms). */
 const SHIP_FLASH_MS = 4000;
-/** 1915 keşif çift kanatlısı (soldan sağa uçar): iki kanat, gövde, pervane, İngiliz halkası. s: ölçek. */
-function drawPlane(c: CanvasRenderingContext2D, x: number, y: number, s: number) {
+/** 1915 keşif çift kanatlısı (soldan sağa uçar): iki kanat, gövde, pervane, işaret. s: ölçek. tr: bizim tayyare (koyu gövde, siyah kare işaret). */
+function drawPlane(c: CanvasRenderingContext2D, x: number, y: number, s: number, tr = false) {
   c.save(); c.translate(x, y); c.scale(s, s);
   c.fillStyle = '#b9ad8a'; c.fillRect(-16, -2, 30, 4);                                   // gövde
   c.fillStyle = '#cfc4a0'; c.fillRect(-6, -9, 12, 3); c.fillRect(-6, 4, 12, 3);           // üst ve alt kanat (yandan)
   c.strokeStyle = '#5a5244'; c.lineWidth = .8; c.beginPath(); c.moveTo(-4, -6); c.lineTo(-4, 4); c.moveTo(4, -6); c.lineTo(4, 4); c.stroke(); // dikmeler
   c.fillStyle = '#b9ad8a'; c.beginPath(); c.moveTo(-16, -2); c.lineTo(-20, -8); c.lineTo(-14, -2); c.fill(); // kuyruk
-  c.fillStyle = '#c8102e'; c.beginPath(); c.arc(-11, 0, 1.8, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(-11, 0, 1.1, 0, 7); c.fill(); c.fillStyle = '#1f3a93'; c.beginPath(); c.arc(-11, 0, .6, 0, 7); c.fill();
+  if (tr) { c.fillStyle = '#fff'; c.fillRect(-13.2, -2, 4.4, 4); c.fillStyle = '#111'; c.fillRect(-12.5, -1.4, 3, 2.8); }
+  else { c.fillStyle = '#c8102e'; c.beginPath(); c.arc(-11, 0, 1.8, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(-11, 0, 1.1, 0, 7); c.fill(); c.fillStyle = '#1f3a93'; c.beginPath(); c.arc(-11, 0, .6, 0, 7); c.fill(); }
   c.strokeStyle = 'rgba(40,40,40,.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(15, -5 * Math.abs(Math.sin(performance.now() / 30))); c.lineTo(15, 5 * Math.abs(Math.sin(performance.now() / 30))); c.stroke(); // pervane
   c.restore();
 }
@@ -132,7 +133,7 @@ export class Renderer {
       if (f.t === 'eshot' && f.k === 'oto') { audio.play('mg', .5 * near, pan); continue; } // zırhlı otomobilin makinelisi
       if (f.t === 'grenade') { audio.play('blast', .55 * near, pan, .32); continue; } // fitil, sonra patlama
       if (f.t === 'hero') { audio.play('bugle', 1); audio.play('charge', f.k === 'kemal' ? .9 : .5, pan, .6); continue; } // emir: boru ve askerlerin cevabı
-      if (f.t === 'plane') { audio.play('plane', .9); continue; }
+      if (f.t === 'plane' || f.t === 'recon') { audio.play('plane', .9); continue; }
       if (f.t === 'car') { audio.play('engine', Math.max(.5, near), pan); continue; } // zırhlı otomobil karaya çıktı
       if (f.t === 'down') { audio.play('flak', near, pan); audio.play('boom', .7 * near, pan, 1.6); continue; }
       if (f.t === 'trained' && f.k === 'komutan') { audio.play('bugle', 1); audio.play('charge', .5, pan, .5); continue; }
@@ -276,6 +277,12 @@ export class Renderer {
       drawPlane(c, p.x, p.y - 60 + Math.sin(now / 400 + p.id) * 3, 1);
       hpBar(c, p.x, p.y - 82, 26, p.hp / CFG.PLANE.hp);
     }
+    for (const s of st.sorties ?? []) { // bizim keşif tayyaremiz: gittiği yöne döner
+      const gx = s.back ? s.hx : s.tx, gy = s.back ? s.hy : s.ty, a = Math.atan2(gy - s.y, gx - s.x), left = Math.cos(a) < 0;
+      c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(s.x, s.y + 10, 16, 4, 0, 0, 7); c.fill();
+      c.save(); c.translate(s.x, s.y - 60); c.rotate(left ? a - Math.PI : a); if (left) c.scale(-1, 1); drawPlane(c, 0, 0, 1, true); c.restore();
+    }
+    if (cs.recon && this.hover) { c.strokeStyle = 'rgba(232,196,90,.85)'; c.lineWidth = 2; c.setLineDash([6, 5]); c.beginPath(); c.arc(this.hover.x, this.hover.y, CFG.RECON.sight * TS, 0, 7); c.stroke(); c.setLineDash([]); } // hedef önizlemesi
     this.particles(now);
     this.marks = this.marks.filter(m => now - m.t < 650);
     // sağ tık işareti: genişleyen halka ve hedefe kapanan dört ok (renk emri gösterir)
@@ -715,6 +722,15 @@ export class Renderer {
         c.fillStyle = '#2b2b2b'; c.save(); c.translate(cx, cy); c.rotate(-.4); c.fillRect(0, -4, 30, 8); c.restore(); c.fillStyle = '#3a3a3a'; c.beginPath(); c.arc(cx, cy, 9, 0, 7); c.fill(); break;
       }
       case 'isildak': this.searchlight(x, y, w, h, now); break;
+      case 'tayyare': { // tayyare meydanı: kanvas hangar, rüzgâr tulumu, önünde çift kanatlı
+        c.fillStyle = '#8f8a6e'; c.fillRect(x, y + h - 8, w, 8); // pist toprağı
+        c.fillStyle = '#d8cfb0'; c.beginPath(); c.moveTo(x + 4, y + h - 10); c.quadraticCurveTo(x + w * .3, y - 4, x + w * .62, y + h - 10); c.fill();
+        c.fillStyle = '#b8ad88'; c.fillRect(x + 8, y + h - 24, w * .62 - 16, 14); c.fillStyle = '#3a3226'; c.fillRect(x + 16, y + h - 22, w * .62 - 32, 12);
+        c.strokeStyle = '#5a5244'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + w - 8, y + h - 8); c.lineTo(x + w - 8, y + 2); c.stroke();
+        c.fillStyle = '#d8701a'; c.beginPath(); c.moveTo(x + w - 8, y + 2); c.lineTo(x + w + 6 + Math.sin(now / 400) * 2, y + 5); c.lineTo(x + w - 8, y + 9); c.fill();
+        if (!(cs.st.sorties ?? []).length) drawPlane(c, x + w * .78, y + h - 16, .9, true);
+        break;
+      }
       case 'kule': {
         c.strokeStyle = '#5a3d22'; c.lineWidth = 3; c.beginPath(); c.moveTo(x + 6, y + h); c.lineTo(x + 12, y - 26); c.moveTo(x + w - 6, y + h); c.lineTo(x + w - 12, y - 26); c.stroke();
         c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + 8, y + h - 8); c.lineTo(x + w - 9, y - 12); c.moveTo(x + w - 8, y + h - 8); c.lineTo(x + 9, y - 12); c.stroke();
@@ -825,7 +841,7 @@ export class Renderer {
         c.fillStyle = `rgba(200,20,30,${Math.min(1, k * 2)})`; c.fillRect(f.bx - 1, f.by - 46, 2, 24); c.fillRect(f.bx + 1, f.by - 46, 14, 9);
       } else if (f.t === 'down') { // vurulan uçak: dumanla süzülüp yere çakılır
         const p = 1 - k, x = f.bx + p * 90, y = f.by - 60 + p * 60;
-        if (p < .8) { c.save(); c.translate(x, y); c.rotate(.5 + p); drawPlane(c, 0, 0, 1); c.restore(); }
+        if (p < .8) { c.save(); c.translate(x, y); c.rotate(.5 + p); drawPlane(c, 0, 0, 1, f.side === 0); c.restore(); }
         c.fillStyle = `rgba(60,60,60,${k * .5})`; for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(x - i * 9, y - i * 6, 4 + i * 1.5, 0, 7); c.fill(); }
         if (p > .78) sprites.drawCenter(c, 'patlama1', f.bx + 72, f.by - 12, 50 * (p - .5));
       } else if (f.t === 'built' || f.t === 'trained' || f.t === 'repaired') {

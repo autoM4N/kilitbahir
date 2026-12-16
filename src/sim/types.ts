@@ -9,7 +9,7 @@ export type EnemyKind = 'inf' | 'elite' | 'oto';
 /** Cephenin kahramanı (karargâhta eğitilen komutan). */
 export type HeroId = 'kemal' | 'cevat' | 'yahya';
 export type UnitKind = OurUnitKind | EnemyKind;
-export type BuildingKind = 'karargah' | 'cadir' | 'kisla' | 'ahir' | 'depo' | 'tarla' | 'dalyan' | 'siper' | 'topcu' | 'sihhiye' | 'siginak' | 'kule' | 'tabya' | 'isildak';
+export type BuildingKind = 'karargah' | 'cadir' | 'kisla' | 'ahir' | 'depo' | 'tarla' | 'dalyan' | 'siper' | 'topcu' | 'sihhiye' | 'siginak' | 'kule' | 'tabya' | 'isildak' | 'tayyare';
 /** Erzak kaynakları Çanakkale’nin ürünleri: zeytinlik, böğürtlen çalısı, koyun sürüsü, buğday tarlası. Ganimet: tahliyede düşmanın bıraktığı ikmal. */
 export type NodeKind = 'tree' | 'zeytin' | 'bogurtlen' | 'koyun' | 'ikmal' | 'tarla' | 'ganimet';
 export type FrontId = 'anafartalar' | 'ariburnu' | 'seddulbahir' | 'bogaz' | 'duello' | 'meydan';
@@ -27,6 +27,8 @@ export type UnitAct = '' | 'fire' | 'gather' | 'build';
 
 export interface Pt { x: number; y: number }
 
+/** Keşif uçuşu: meydandan hedefe uçar, döner; geçtiği şerit bir süre sisten açılır. */
+export interface Sortie { id: number; x: number; y: number; tx: number; ty: number; hx: number; hy: number; back: boolean }
 /** Gözcü uçağı: haritayı batıdan doğuya geçer, gördüğü binaları donanmaya bildirir; makineli tüfek düşürebilir. */
 export interface Plane { id: number; x: number; y: number; vx: number; hp: number; seen: number[] }
 
@@ -92,7 +94,7 @@ export interface ResNode {
 
 export type FxKind = 'shot' | 'eshot' | 'mg' | 'shell' | 'bboom' | 'die' | 'chop' | 'pick' | 'deposit' | 'hammer'
   | 'built' | 'trained' | 'landing' | 'alarm' | 'wreck' | 'slash' | 'charge' | 'baa' | 'demolish' | 'loot' | 'embark' | 'heal' | 'rout' | 'bayonet' | 'lagim' | 'defuse' | 'mine' | 'sink' | 'pass' | 'letter' | 'shiphit' | 'splash' | 'repaired' | 'horn' | 'incoming'
-  | 'grenade' | 'hero' | 'plane' | 'down' | 'car';
+  | 'grenade' | 'hero' | 'plane' | 'down' | 'car' | 'recon';
 export interface Fx { t: FxKind; ax?: number; ay?: number; bx: number; by: number; side?: 0 | 1; o?: Pid /* sahibi oyuncu (PvP) */; k?: string }
 
 /** Düşman gemisi: zırhlı (bombardıman, geçmeye çalışır) ya da tarak (mayın tarama gemisi). */
@@ -117,6 +119,7 @@ export type CommandBody =
   | { t: 'amove'; ids: number[]; x: number; y: number }
   | { t: 'bayonet'; ids: number[] }
   | { t: 'ability' } // kahramanın özel yeteneği
+  | { t: 'recon'; x: number; y: number } // tayyare meydanından keşif uçuşu
   | { t: 'mine'; ids: number[] }
   | { t: 'attack'; ids: number[]; target: number } // target > 0 birim id, < 0 bina id (PvP’de düşman binası)
   | { t: 'gather'; ids: number[]; node: number }
@@ -205,6 +208,10 @@ export interface GameState {
   /** Gözcü uçakları (hikâye, kara cepheleri). */
   planes?: Plane[];
   nextPlane?: number;
+  /** Bizim keşif uçuşlarımız: havadaki tayyare, açtığı yerler, bir sonraki uçuşun hazır olduğu tick. */
+  sorties?: Sortie[];
+  reveals?: { x: number; y: number; until: number }[];
+  reconReady?: number;
   /** Gönderilen zırhlı otomobil sayısı. */
   carsSent?: number;
   /** Keşif uçağının tespit ettiği yer: bir sonraki bombardıman buraya. */

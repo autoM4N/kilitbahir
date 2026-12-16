@@ -1,5 +1,6 @@
 // Simülasyon metinleri (telgraf, karar, hikâye, mektup): anahtar Türkçe kaynağın kimliği (hid), kaynaklar src/i18n/simKaynak.ts.
 export default {
+  '17q69s5': 'Notre avion de reconnaissance a été abattu ! Un nouvel appareil sera prêt dans {n} jours.',
   '13jp0do': 'Mustafa Kemal Bey',
   '18rypsj': 'Cevat Pacha',
   '178pm9m': '{s} est arrivé au front.',
