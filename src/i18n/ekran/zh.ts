@@ -54,6 +54,7 @@ export default {
   'end.done': '战役完成', 'end.doneSub': '返回主菜单', 'end.again': '重玩{name}', 'end.againSub': '争取更高的勋章',
   'end.map': '战役地图', 'end.mapSub': '查看各章', 'end.retry': '再试一次', 'end.menuSub': '标题画面',
   'end.held': '守住了{name}', 'end.passed': '海峡被突破', 'end.hqDown': '司令部陷落', 'end.noMedal': '无勋章', 'end.pts': '{n} 分', 'end.chap': '第 {n} 章',
+  'end.shipAlt': '严重受损、燃烧中的协约国战列舰',
   'end.tanri': '使用了上帝模式：此结果未计入战役进度和勋章。',
   'es.sunk': '击沉船只', 'es.kills': '击退敌人', 'es.lost': '损失单位', 'es.trained': '训练单位', 'es.built': '建造建筑',
   'es.loot': '战利品', 'es.passed': '通过狭窄水道的船只', 'es.fled': '逃回船上的敌人',

@@ -77,6 +77,8 @@ export default {
   'cmd.dequeue': '移出队列', 'cmd.dequeueSub': '最后加入的，退还资源',
   'cmd.rally': '集结点', 'cmd.rallyOn': '点按地图上的位置', 'cmd.rallySub': '新单位前往该处',
   'cmd.upgrade': '升级：{n} 级', 'cmd.upgradeT': '射程 {r} 格，伤害 {d}。或者击沉 {x} 艘船后自动升级。',
+  'kule.lv1': '瞭望塔', 'kule.lv2': '观测站', 'kule.lv3': '测距仪与电报', 'sel.sight': '视野', 'sel.sightV': '{n} 格',
+  'cmd.kuleUp': '升级：{name}', 'cmd.kuleUpT': '视野 {n} 格。', 'kule.hitT': '向它看到的舰船开火的炮台命中率提高 {n}%。', 'kule.rangeT': '电报：对它看到的舰船，所有炮台射程增加 {n}%。',
   'cmd.repair': '修理', 'cmd.repairSub': '{hp}/{max} 生命 · {cost}',
   'cmd.repairT': '最近的 3 名工人前去修理。材料按恢复的生命比例消耗；材料不足时修理停止。也可以选中工人后右键点击建筑。',
   'cmd.damaged': '受损建筑', 'cmd.bld': '建筑', 'cmd.site': '工地',

@@ -1,5 +1,8 @@
 // Simülasyon metinleri (telgraf, karar, hikâye, mektup): anahtar Türkçe kaynağın kimliği (hid), kaynaklar src/i18n/simKaynak.ts.
 export default {
+  '1pkqyt3': '{y} : l’ennemi a lancé un grand assaut ! Les troupes d’assaut se dirigent vers nos batteries et nos tours de guet.',
+  't6h7qw': 'Guetteur : les cuirassés ennemis ont repéré notre batterie. La position d’artillerie sera bombardée demain !',
+  '1j8damu': '{b} : plus de munitions, les canons se taisent.',
   '829dyt': 'Service de renseignement',
   '1883tcj': 'Poste d’observation',
   '1oz6rtl': 'Quartier général',

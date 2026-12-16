@@ -77,6 +77,8 @@ export default {
   'cmd.dequeue': '予約を取り消す', 'cmd.dequeueSub': '最後の 1 体、返金あり',
   'cmd.rally': '集合地点', 'cmd.rallyOn': '地図上の場所をタップ', 'cmd.rallySub': '新しいユニットはそこへ向かう',
   'cmd.upgrade': '強化：レベル {n}', 'cmd.upgradeT': '射程 {r} マス、ダメージ {d}。または撃沈数が {x} に達すると自動で昇級します。',
+  'kule.lv1': '見張り塔', 'kule.lv2': '観測所', 'kule.lv3': '測距儀と電信', 'sel.sight': '視界', 'sel.sightV': '{n} マス',
+  'cmd.kuleUp': '強化：{name}', 'cmd.kuleUpT': '視界 {n} マス。', 'kule.hitT': '塔が見ている艦を撃つ砲台の命中率が {n}% 上がります。', 'kule.rangeT': '電信：塔が見ている艦に対し、全砲台の射程が {n}% 伸びます。',
   'cmd.repair': '修理', 'cmd.repairSub': '{hp}/{max} 体力 · {cost}',
   'cmd.repairT': '最寄りの作業員 3 人が修理に向かいます。資材は回復した体力に応じて消費され、足りなくなると修理は止まります。作業員を選んで建物を右クリックしても修理できます。',
   'cmd.damaged': '損傷した建物', 'cmd.bld': '建物', 'cmd.site': '建設現場',

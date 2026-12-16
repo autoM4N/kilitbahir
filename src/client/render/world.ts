@@ -20,6 +20,8 @@ export interface Mark { x: number; y: number; c: string; t: number }
 export type IconSubject = { b: BuildingKind } | { n: NodeKind } | { u: UnitKind };
 /** İkon için uydurulan nesnelerin kimliği: gerçek nesnelerle (ve seçimle) asla çakışmaz. */
 const ICON_ID = 1e9;
+/** Ateş eden ya da isabet alan gemi sisin içinde bu kadar süre görünür (ms). */
+const SHIP_FLASH_MS = 4000;
 
 /** Türk bayrağı (menü ve hikâye). Düelloda binalar natFlag ile tarafın bayrağını taşır. */
 export const flagImg = (c: CanvasRenderingContext2D, x: number, y: number, s = 1) => natFlag(c, 'tr', x, y, s);
@@ -38,6 +40,12 @@ export class Renderer {
   hover: { sx: number; sy: number; x: number; y: number } | null = null;
   box: { x0: number; y0: number; x1: number; y1: number } | null = null;
   private decals: { x: number; y: number; n: SpriteName; born: number; w: number }[] = [];
+  /** Ateş eden ya da ateş alan gemi sisin içinde bu zamana kadar görünür (gemi kimliği → ms). */
+  private flashed = new Map<number, number>();
+  /** Sise giren gemilerin son görüldüğü yer: orası yeniden görülene ya da gemi yok olana dek soluk gölge olarak kalır. */
+  private ghosts = new Map<number, { x: number; y: number; back: boolean; k: Ship['k']; id: number; fogged: boolean }>();
+  /** Bu karede görülen gemiler (küçük harita da kullanır). */
+  private seenShips = new Set<number>();
   constructor(private c: CanvasRenderingContext2D, private cs: ClientState) {
     // atlas yüklenince araziyi süslemeleriyle yeniden çiz
     sprites.onReady(() => { if (this.terrain) this.terrain = renderTerrain(this.cs.st); });
@@ -49,7 +57,7 @@ export class Renderer {
   minimapOn = true;
   /** Düelloda rakibin binası yalnızca keşfedilmiş yerde çizilir. */
   private bVis(b: Building) { if (bSide(b) === this.cs.team || this.iconMode) return true; const R = bRect(b); return this.fog.known((R.x0 + R.x1) / 2, (R.y0 + R.y1) / 2); }
-  reset() { const st = this.cs.st; if (this.skin instanceof ProceduralSkin) this.skin.nat = p => natOf(st, p); this.fog.me = this.cs.team; this.fog.reset(this.cs.st); this.terrain = renderTerrain(this.cs.st); this.fx = []; this.corpses = []; this.tracks.clear(); this.marks = []; this.decals = []; }
+  reset() { const st = this.cs.st; if (this.skin instanceof ProceduralSkin) this.skin.nat = p => natOf(st, p); this.fog.me = this.cs.team; this.fog.reset(this.cs.st); this.terrain = renderTerrain(this.cs.st); this.fx = []; this.corpses = []; this.tracks.clear(); this.marks = []; this.decals = []; this.flashed.clear(); this.ghosts.clear(); this.seenShips.clear(); }
 
   /** İkon çiziliyor: etiket, seçim çerçevesi gibi harita ayrıntıları atlanır; tarla dolu gösterilir. */
   private iconMode = false;
@@ -80,6 +88,9 @@ export class Renderer {
     const { cam, view } = this.cs, cx = cam.x + view.w / cam.z / 2, cy = cam.y + view.h / cam.z / 2, span = view.w / cam.z;
     for (let f of list) {
       let wet = false;
+      if (f.t === 'shell' && this.cs.st.ships.length) { // namlu alevi gemiyi ele verir: ateş eden gemi ve tabyanın vurduğu gemi bir süre görünür
+        for (const s of this.cs.st.ships) if ((f.ax !== undefined && Math.hypot(s.x - f.ax, s.y - 10 - (f.ay ?? 0)) < 30) || Math.hypot(s.x - f.bx, s.y - 6 - f.by) < 30) this.flashed.set(s.id, now + SHIP_FLASH_MS);
+      }
       if (f.t === 'die') { this.corpses.push({ x: f.bx, y: f.by, k: f.k as UnitKind, side: f.side ?? 0, o: f.o ?? f.side ?? 0, born: now }); if (this.corpses.length > 160) this.corpses.shift(); }
       else if ((f.t === 'bboom' || f.t === 'shell') && this.water(f.bx, f.by)) { // denize düşen mermi: iz bırakmaz, su sıçratır
         if (this.fx.length < 700) this.fx.push({ ...f, t: f.t === 'shell' ? 'shell' : 'splash', k: 'big', born: now });
@@ -169,7 +180,18 @@ export class Renderer {
       c.strokeStyle = 'rgba(20,22,26,.75)'; c.lineWidth = 1.3; c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * 1.05; c.moveTo(m.x + Math.cos(a) * 4, m.y + bob + Math.sin(a) * 4); c.lineTo(m.x + Math.cos(a) * 7, m.y + bob + Math.sin(a) * 7); } c.stroke();
       c.strokeStyle = 'rgba(255,255,255,.25)'; c.beginPath(); c.ellipse(m.x, m.y + 5, 7, 2, 0, 0, 7); c.stroke();
     }
-    for (const s of st.ships) if (vis(s.x, s.y) && (this.fog.seen(s.x, s.y) || (isNight(st) && lit(st, s.x, s.y)))) this.warship(s, now);
+    this.seenShips.clear();
+    for (const s of st.ships) {
+      if (!(this.fog.seen(s.x, s.y) || (isNight(st) && lit(st, s.x, s.y)) || (this.flashed.get(s.id) ?? 0) > now)) continue;
+      this.seenShips.add(s.id); this.ghosts.set(s.id, { x: s.x, y: s.y, back: s.back, k: s.k, id: s.id, fogged: false });
+      if (vis(s.x, s.y)) this.warship(s, now);
+    }
+    for (const [id, g] of this.ghosts) { // son görülen yer: gemi batmış ya da çıkmışsa, ya da o yer sise girip yeniden görüldüyse (gemi artık orada değil) silinir
+      if (this.seenShips.has(id)) continue;
+      const here = this.fog.seen(g.x, g.y); if (!here) g.fogged = true;
+      if (!st.ships.some(s => s.id === id) || (here && g.fogged)) { this.ghosts.delete(id); continue; }
+      if (vis(g.x, g.y)) this.ghostShip(g);
+    }
     for (const b of st.blds) if (!CFG.B[b.k].walk && vis(b.tx * TS, b.ty * TS) && this.bVis(b)) this.bld(b, now);
     const us = st.units.filter(u => vis(u.x, u.y) && (u.side === cs.team || this.iconMode || this.fog.seen(u.x, u.y))).sort((a, b) => a.y - b.y);
     for (const u of us) {
@@ -238,6 +260,17 @@ export class Renderer {
       c.fillStyle = 'rgba(20,20,12,.4)'; c.fillRect(0, 0, view.w, view.h);
       c.font = '700 38px Oswald, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#efe2c0'; c.fillText(tr('map.paused'), view.w / 2, view.h / 2);
     }
+  }
+  /** Sisteki geminin son görüldüğü yer: soluk, gri gölge ve gittiği yönü gösteren ok. */
+  private ghostShip(g: { x: number; y: number; back: boolean; k: Ship['k']; id: number }) {
+    const c = this.c, z = g.k === 'zirhli', len = z ? 120 : 72, east = !g.back, dir = east ? 1 : -1;
+    c.save(); c.globalAlpha = .35; c.filter = 'grayscale(1)';
+    if (!sprites.draw(c, z ? (g.id % 2 ? 'gemi2' : 'gemi4') : 'gemi3', g.x, g.y + len * .2, len, east)) topShip(c, g.x, g.y, len * .7, east ? 0 : Math.PI, g.k, 0, g.id, false);
+    c.restore();
+    const ax = g.x + dir * len * .62, ay = g.y; // gidiş yönü oku
+    c.strokeStyle = 'rgba(235,235,240,.6)'; c.fillStyle = 'rgba(235,235,240,.6)'; c.lineWidth = 2; c.setLineDash([5, 4]);
+    c.beginPath(); c.moveTo(g.x + dir * len * .4, ay); c.lineTo(ax, ay); c.stroke(); c.setLineDash([]);
+    c.beginPath(); c.moveTo(ax + dir * 9, ay); c.lineTo(ax, ay - 6); c.lineTo(ax, ay + 6); c.closePath(); c.fill();
   }
   /** Düşman gemisi: zırhlı büyük, tarak küçük; can çubuğu ve adı. */
   private warship(s: Ship, now: number) {
@@ -330,7 +363,9 @@ export class Renderer {
     for (const b of st.blds) { if (!this.bVis(b)) continue; c.fillStyle = mineB(st, cs.me, b) ? '#efe2c0' : bSide(b) === cs.team ? '#8fb6ee' : '#e06070'; c.fillRect(m.x + b.tx * m.s, m.y + b.ty * m.s, CFG.B[b.k].w * m.s, CFG.B[b.k].h * m.s); }
     if (this.fog.enabled) c.drawImage(this.fog.canvas, m.x, m.y, m.w, m.h);
     for (const u of st.units) { if (u.side !== cs.team && !this.fog.seen(u.x, u.y)) continue; c.fillStyle = u.side !== cs.team ? '#e03040' : !mineU(st, cs.me, u) ? '#7fb0f0' : (cs.sel.has(u.id) ? '#c8ffb0' : '#f0d060'); c.fillRect(m.x + u.x / TS * m.s - 1, m.y + u.y / TS * m.s - 1, 2.5, 2.5); }
-    for (const s of st.ships) { if (!this.fog.seen(s.x, s.y) && !(isNight(st) && lit(st, s.x, s.y))) continue; c.fillStyle = s.k === 'tarak' ? '#ff9080' : '#e03040'; c.fillRect(m.x + s.x / TS * m.s - 2, m.y + s.y / TS * m.s - 2, 4, 4); }
+    c.strokeStyle = 'rgba(224,48,64,.8)'; c.lineWidth = 1; // son görülen yerdeki gemiler: içi boş kare
+    for (const [id, g] of this.ghosts) if (!this.seenShips.has(id)) c.strokeRect(m.x + g.x / TS * m.s - 2, m.y + g.y / TS * m.s - 2, 4, 4);
+    for (const s of st.ships) { if (!this.seenShips.has(s.id)) continue; c.fillStyle = s.k === 'tarak' ? '#ff9080' : '#e03040'; c.fillRect(m.x + s.x / TS * m.s - 2, m.y + s.y / TS * m.s - 2, 4, 4); }
     for (const k of st.mines) { c.fillStyle = '#20252c'; c.fillRect(m.x + k.x / TS * m.s - 1, m.y + k.y / TS * m.s - 1, 2, 2); }
     if (st.bomb) { c.strokeStyle = '#ff4050'; c.lineWidth = 1.5; c.beginPath(); c.arc(m.x + st.bomb.x / TS * m.s, m.y + st.bomb.y / TS * m.s, 105 / TS * m.s, 0, 7); c.stroke(); }
     const { cam, view } = cs; c.strokeStyle = '#fff'; c.lineWidth = 1;

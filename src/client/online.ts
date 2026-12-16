@@ -84,7 +84,9 @@ export class Online {
   private pl: PlayerInfo[] = [];
   private ranked = true;
   /** Profilden “Geri” denince dönülecek sayfa. */
-  private from: 'home' | 'board' = 'home';
+  private from: 'home' | 'board' | 'quit' = 'home';
+  /** Sunucu yok (tek dosyalık sürüm): ana menü her açılışta yeniden sormasın. */
+  private noServer = false;
   constructor(private on: OnlineEvents) {
     this.box = new Box((a, el) => this.click(a, el), id => { if (id === 'ocode') this.click('join', document.getElementById(id)!); else if (id === 'oname') this.click('name', document.getElementById(id)!); });
   }
@@ -92,8 +94,28 @@ export class Online {
   /** Bu sekmede yarıda kalmış bir maç var mı (sayfa yenilendiyse). */
   static get saved() { return !!loadRoom(); }
 
+  /** Girişli oyuncunun adı (ana menüdeki “Profilim” için). Giriş yoksa, ad seçilmemişse ya da sunucu yoksa null. Hata göstermez. */
+  async me(): Promise<string | null> {
+    if (this.user) return this.user.name;
+    if (this.noServer) return null;
+    try {
+      const r = await fetch('/api/me', { credentials: 'same-origin' });
+      if (r.status === 401) return null;
+      if (!r.ok || !(r.headers.get('Content-Type') ?? '').includes('json')) { this.noServer = true; return null; }
+      this.user = await r.json() as Me; return this.user.name;
+    } catch { return null; }
+  }
+
+  /** Ana menüden kendi profilini aç; “Geri” ana menüye döner. */
+  async openProfile() {
+    const n = await this.me();
+    if (!n) { this.open(); return; }
+    this.from = 'quit'; this.profile(n);
+  }
+
   /** Çevrimiçi penceresini aç: önce hesap, sonra (yarıda kalan maç ya da ?oda= bağlantısı varsa) doğrudan oda. */
   async open() {
+    this.from = 'home';
     this.box.show(`<h2>${t('on.title')}</h2><p>${t('on.connecting')}</p>`);
     let r: Response;
     try { r = await fetch('/api/me', { credentials: 'same-origin' }); } catch { r = new Response(null, { status: 503 }); }
@@ -188,7 +210,7 @@ export class Online {
       if (!validName(v)) { err.textContent = t('acc.nameBad'); return; }
       const r = await fetch('/api/me/name', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: v }) }).catch(() => null);
       if (!r || !r.ok) { err.textContent = t(r?.status === 409 ? 'acc.nameTaken' : 'acc.nameBad'); return; }
-      if (this.user?.name) { this.user.name = v; this.from = 'home'; this.profile(v); return; } // ad değişti: profile dön
+      if (this.user?.name) { this.user.name = v; if (this.from !== 'quit') this.from = 'home'; this.profile(v); return; } // ad değişti: profile dön
       this.open(); return;
     }
     if (a === 'logout') { await fetch('/api/auth/logout', { method: 'POST' }).catch(() => null); this.user = null; this.login(); return; }

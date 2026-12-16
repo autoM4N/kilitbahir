@@ -59,6 +59,7 @@ export const TR_EKRAN = {
   'end.done': 'Harekât tamamlandı', 'end.doneSub': 'Ana menüye dön', 'end.again': '{name} yeniden', 'end.againSub': 'Daha yüksek madalya için',
   'end.map': 'Harekât haritası', 'end.mapSub': 'Bölümleri gör', 'end.retry': 'Yeniden dene', 'end.menuSub': 'Giriş ekranı',
   'end.held': '{name} tutuldu', 'end.passed': 'Boğaz geçildi', 'end.hqDown': 'Karargâh düştü', 'end.noMedal': 'madalya yok', 'end.pts': '{n} puan', 'end.chap': 'Bölüm {n}',
+  'end.shipAlt': 'Ağır yaralı, yanan bir İtilaf zırhlısı',
   'end.tanri': 'God modu kullanıldı: bu sonuç harekât ilerlemesine ve madalyalara yazılmadı.',
   'es.sunk': 'batırılan gemi', 'es.kills': 'etkisiz düşman', 'es.lost': 'kaybedilen birim', 'es.trained': 'eğitilen birim', 'es.built': 'kurulan bina',
   'es.loot': 'ganimet', 'es.passed': 'dar boğazı geçen gemi', 'es.fled': 'gemiye kaçan düşman',

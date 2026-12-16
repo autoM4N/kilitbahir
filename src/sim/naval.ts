@@ -9,10 +9,10 @@ import { dist } from './fmath';
 // - Gece zırhlılar demirler (ilerlemez, ateş etmez); taraklar ise geceleri çalışır.
 import { CFG, TS } from './config';
 import { FRONTS } from './fronts';
-import { T_SEA } from './map';
+import { T_HILL, T_SEA } from './map';
 import { rnd } from './rng';
 import { isNight } from './daily';
-import { bRect, canPay, end, logM, pay, rdist } from './world';
+import { bOwn, bRect, bSide, canPay, end, logM, pay, rdist } from './world';
 import { M, type MsgArgs, type MsgId } from './msg';
 import type { Building, GameState, Ship, Unit } from './types';
 
@@ -146,14 +146,45 @@ export function upgradeTabya(st: GameState, b: Building) {
   return true;
 }
 
+/** Gözcü kulesi seviyesi ve o seviyedeki görüş (kare, tepe payı hariç). */
+export const kuleLv = (b: Building) => b.lv ?? 1;
+export const kuleSight = (b: Building) => CFG.KULE_LV.sight[kuleLv(b) - 1];
+/** Bir sonraki kule seviyesinin bedeli (son seviyedeyse null). */
+export const kuleNext = (b: Building) => kuleLv(b) < CFG.KULE_LV.sight.length ? CFG.KULE_LV.cost[kuleLv(b)] : null;
+const HILL_SIGHT = 3; // tepedeki kule bu kadar kare daha uzağı görür (sis de aynı payı verir)
+
+/** Bu noktayı gören en yüksek seviyeli gözcü kulesi (o tarafın; yoksa 0). Gece görüş biraz kısalır, sisle aynı. */
+export function watchLv(st: GameState, side: number, x: number, y: number) {
+  let best = 0; const night = isNight(st);
+  for (const b of st.blds) {
+    if (b.k !== 'kule' || !b.done || bSide(b) !== side || kuleLv(b) <= best) continue;
+    const hill = st.map.t[b.ty * st.map.w + b.tx] === T_HILL, r = (kuleSight(b) * (night ? .9 : 1) + (hill ? HILL_SIGHT : 0)) * TS;
+    if (dist(x - (b.tx + .5) * TS, y - (b.ty + .5) * TS) < r) best = kuleLv(b);
+  }
+  return best;
+}
+
+/** Gözcü kulesini kaynakla bir seviye yükselt. */
+export function upgradeKule(st: GameState, b: Building) {
+  const c = b.k === 'kule' && b.done ? kuleNext(b) : null, p = bOwn(b); if (!c || !canPay(st, c, p)) return false;
+  pay(st, c, p); b.lv = kuleLv(b) + 1; b.hp = Math.min(CFG.B.kule.hp, b.hp + 80);
+  const R = bRect(b); st.fx.push({ t: 'built', bx: (R.x0 + R.x1) / 2, by: (R.y0 + R.y1) / 2 });
+  return true;
+}
+
 export function fireTabya(st: GameState, b: Building) {
-  const D = CFG.B[b.k], R = bRect(b), cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2;
-  let best: Ship | null = null, bd = tabyaRange(b);
-  for (const s of st.ships) { const d = dist(s.x - cx, s.y - cy); if (d < bd && targetable(st, s)) { bd = d; best = s; } }
+  const D = CFG.B[b.k], R = bRect(b), cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2, side = bSide(b);
+  let best: Ship | null = null, bd = Infinity, bw = 0;
+  for (const s of st.ships) {
+    if (!targetable(st, s)) continue;
+    const d = dist(s.x - cx, s.y - cy), w = watchLv(st, side, s.x, s.y); // telgraflı kulenin gördüğü gemiye menzil artar
+    if (d < bd && d < tabyaRange(b) * CFG.KULE_LV.range[Math.max(0, w - 1)]) { bd = d; best = s; bw = w; }
+  }
   if (!best) return false;
   b.cd = D.cd!;
   st.fx.push({ t: 'shell', ax: cx, ay: cy - 8, bx: best.x, by: best.y - 6 });
-  if (rnd(st) < D.hit!) { best.hp -= tabyaDmg(b); best.hitBy = b.id; st.fx.push({ t: 'shiphit', bx: best.x, by: best.y }); }
+  // rasat istasyonunun gördüğü gemi daha kolay vurulur
+  if (rnd(st) < D.hit! + (bw ? CFG.KULE_LV.hit[bw - 1] : 0)) { best.hp -= tabyaDmg(b); best.hitBy = b.id; st.fx.push({ t: 'shiphit', bx: best.x, by: best.y }); }
   else st.fx.push({ t: 'splash', bx: best.x + (rnd(st) - .5) * 50, by: best.y + (rnd(st) - .5) * 30 });
   return true;
 }

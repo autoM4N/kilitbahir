@@ -54,6 +54,7 @@ export default {
   'end.done': 'Campaign complete', 'end.doneSub': 'Back to the main menu', 'end.again': '{name} again', 'end.againSub': 'For a higher medal',
   'end.map': 'Campaign map', 'end.mapSub': 'See the chapters', 'end.retry': 'Try again', 'end.menuSub': 'Title screen',
   'end.held': '{name} held', 'end.passed': 'The Straits were forced', 'end.hqDown': 'The headquarters fell', 'end.noMedal': 'no medal', 'end.pts': '{n} points', 'end.chap': 'Chapter {n}',
+  'end.shipAlt': 'A badly damaged, burning Allied battleship',
   'end.tanri': 'God mode was used: this result was not recorded in campaign progress or medals.',
   'es.sunk': 'ships sunk', 'es.kills': 'enemies out of action', 'es.lost': 'units lost', 'es.trained': 'units trained', 'es.built': 'buildings built',
   'es.loot': 'spoils', 'es.passed': 'ships through the Narrows', 'es.fled': 'enemies fled to the ships',

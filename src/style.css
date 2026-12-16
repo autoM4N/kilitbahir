@@ -177,6 +177,11 @@ kbd{font:600 13px "Source Sans 3",sans-serif;background:var(--bg);border:1px sol
 .menu{position:fixed;inset:0;z-index:20;display:grid;place-items:center;overflow:hidden;background:#1f5873}
 .menu[hidden]{display:none}
 .menu canvas{position:absolute;inset:0;width:100%;height:100%}
+.mship{position:absolute;left:-2vw;bottom:3vh;width:min(40vw,720px);pointer-events:none;filter:drop-shadow(0 16px 12px rgba(0,20,30,.35));animation:mbob 7s ease-in-out infinite}
+@keyframes mbob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(6px) rotate(.6deg)}}
+@media (max-width:1000px),(max-height:600px){.mship{display:none}}
+[dir=rtl] .mship{left:auto;right:-2vw;transform:scaleX(-1);animation:none}
+.endship{display:block;width:min(100%,560px);margin:8px auto 0;filter:drop-shadow(0 10px 10px rgba(0,0,0,.3))}
 .mpanel{position:relative;width:min(470px,92vw);max-height:94vh;overflow:auto;padding:26px 30px 18px;text-align:center;color:#2a2416;
   background:radial-gradient(ellipse at 50% 35%,#f6ecd0 0%,#ead9ad 70%,#dcc591 100%);border:3px solid #6b4f2a;border-radius:10px;
   box-shadow:0 0 0 6px rgba(234,217,173,.35),0 0 0 9px #4a3519,0 24px 60px rgba(0,0,0,.55)}

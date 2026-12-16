@@ -1,6 +1,7 @@
 import { CFG, DECISIONS, FRONTS, FRONT_ORDER, STORIES, canPay, hq, type FrontId, type GameState, type Zorluk } from '../../sim';
 import { audio } from '../audio';
 import { sprites } from '../render/sprites';
+import yaraliUrl from '../assets/zirhli_yarali.webp';
 import { dateOf, esc } from '../state';
 import { fBlurb, fEpilogue, fName, fSub, place, rName, sx, zorName } from '../names';
 import { locale, t, type Key } from '../../i18n';
@@ -167,6 +168,7 @@ export class Modal {
         const stat = (v: number, k: Key | string) => `<div><b>${v}</b><small>${k}</small></div>`;
         box.innerHTML = `<div class="endhead">${sc.medal ? (mUrl ? `<img class="medal ${sc.medal}" src="${mUrl}" alt="${medalName(sc.medal)}">` : medalSvg(sc.medal)) : ''}<div><h2>${won ? t('end.held', { name: fn }) : F.naval ? t('end.passed') : t('end.hqDown')}</h2>
           <div class="when">${t('end.chap', { n: chapterOf(st.front) })} · ${fn} · ${dateOf(F.start, st.day)} · ${sc.medal ? medalName(sc.medal) : t('end.noMedal')} · <b>${t('end.pts', { n: sc.total })}</b></div></div></div>
+          ${won && F.naval ? `<img class="endship" src="${yaraliUrl}" alt="${t('end.shipAlt')}">` : ''}
           <p>${esc(sx(st.endText ?? ''))}</p>
           ${st.flags.tanri ? `<p class="tanrinot">${t('end.tanri')}</p>` : ''}
           ${chart(st)}

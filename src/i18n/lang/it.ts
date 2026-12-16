@@ -77,6 +77,8 @@ export default {
   'cmd.dequeue': 'Togli dalla coda', 'cmd.dequeueSub': 'l’ultimo, con rimborso',
   'cmd.rally': 'Punto di raccolta', 'cmd.rallyOn': 'tocca un punto della mappa', 'cmd.rallySub': 'le nuove unità vanno lì',
   'cmd.upgrade': 'Potenzia: livello {n}', 'cmd.upgradeT': 'Gittata {r} caselle, danno {d}. Oppure sale da solo quando le navi affondate arrivano a {x}.',
+  'kule.lv1': 'Torre di guardia', 'kule.lv2': 'Posto di osservazione', 'kule.lv3': 'Telemetro e telegrafo', 'sel.sight': 'Vista', 'sel.sightV': '{n} caselle',
+  'cmd.kuleUp': 'Potenzia: {name}', 'cmd.kuleUpT': 'Vista {n} caselle.', 'kule.hitT': 'Le batterie che sparano a una nave vista dalla torre colpiscono il {n}% più spesso.', 'kule.rangeT': 'Telegrafo: tutte le batterie guadagnano il {n}% di gittata contro le navi che vede.',
   'cmd.repair': 'Ripara', 'cmd.repairSub': '{hp}/{max} salute · {cost}',
   'cmd.repairT': 'I 3 operai più vicini vanno a ripararlo. Il materiale si spende in proporzione alla salute ripristinata; se finisce, la riparazione si ferma. Puoi anche fare clic destro sull’edificio con un operaio scelto.',
   'cmd.damaged': 'Edificio danneggiato', 'cmd.bld': 'Edificio', 'cmd.site': 'Cantiere',

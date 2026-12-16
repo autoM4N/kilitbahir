@@ -54,6 +54,7 @@ export default {
   'end.done': '作戦完了', 'end.doneSub': 'メインメニューへ戻る', 'end.again': '{name}をもう一度', 'end.againSub': 'より良い勲章を目指して',
   'end.map': '作戦地図', 'end.mapSub': '章を見る', 'end.retry': '再挑戦', 'end.menuSub': 'タイトル画面',
   'end.held': '{name}を守り抜いた', 'end.passed': '海峡を突破された', 'end.hqDown': '司令部が陥落した', 'end.noMedal': '勲章なし', 'end.pts': '{n} 点', 'end.chap': '第 {n} 章',
+  'end.shipAlt': '大破して炎上する連合国の戦艦',
   'end.tanri': 'ゴッドモードが使われたため、この結果は作戦の進行と勲章に記録されません。',
   'es.sunk': '撃沈した艦', 'es.kills': '戦闘不能にした敵', 'es.lost': '失ったユニット', 'es.trained': '訓練したユニット', 'es.built': '建てた建物',
   'es.loot': '鹵獲品', 'es.passed': '狭水道を抜けた艦', 'es.fled': '船へ逃げた敵',

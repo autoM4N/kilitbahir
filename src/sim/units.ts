@@ -246,7 +246,8 @@ export function tickEnemy(st: GameState, u: Unit) {
   if (!u.tgt || (st.t + u.id) % 8 === 0) {
     let best = 0, bd = CFG.EAGGRO;
     for (const v of st.units) { if (v.side) continue; const d = dist(v.x - u.x, v.y - u.y); if (d < bd) { bd = d; best = v.id; } }
-    for (const b of st.blds) { const d = rdist(u.x, u.y, bRect(b)); if (d < bd) { bd = d; best = -b.id; } }
+    const hunt = u.k === 'elite'; // hücum birlikleri önce topçuya ve gözcü kulesine yüklenir
+    for (const b of st.blds) { const d = rdist(u.x, u.y, bRect(b)) * (hunt && (b.k === 'topcu' || b.k === 'kule') ? CFG.ELITE_HUNT : 1); if (d < bd) { bd = d; best = -b.id; } }
     u.tgt = best;
   }
   let tx = 0, ty = 0, d = 1e9;
@@ -311,9 +312,17 @@ export function tickBuilding(st: GameState, b: Building) {
   if (D.range) {
     if (b.cd > 0) { b.cd--; return; }
     if (D.naval) { fireTabya(st, b); return; }
-    const R = bRect(b), cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2;
+    const R = bRect(b), cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2, gun = !!D.splash && !st.mode; // hikâyede topçu: cephane, en kısa menzil, dağılma
     let best: Unit | null = null, bd = D.range;
-    for (const e of st.units) { if (e.side === side) continue; const d = dist(e.x - cx, e.y - cy); if (d < bd) { bd = d; best = e; } }
+    for (const e of st.units) { if (e.side === side) continue; const d = dist(e.x - cx, e.y - cy); if (d < bd && !(gun && d < CFG.TOPCU_MIN)) { bd = d; best = e; } }
+    if (best && gun) {
+      const r = resOf(st, own);
+      if (r.cephane < CFG.TOPCU_AMMO) { // cephanesiz top susar; günde bir kez haber verir
+        if (!st.flags['tc' + st.day]) { st.flags['tc' + st.day] = true; logPM(st, own, 'topcuCephane', { b: b.k }, 'warn'); }
+        b.cd = 10; return;
+      }
+      r.cephane -= CFG.TOPCU_AMMO; b.shot = st.t;
+    }
     // PvP: menzilde asker yoksa top, düşman binasını döver
     if (!best && D.splash && st.mode) {
       let tb: Building | null = null, td = D.range;
@@ -326,8 +335,9 @@ export function tickBuilding(st: GameState, b: Building) {
     if (best) {
       b.cd = D.cd!;
       if (D.splash) {
-        st.fx.push({ t: 'shell', ax: cx, ay: cy, bx: best.x, by: best.y });
-        for (const e of st.units) if (e.side !== side && dist(e.x - best.x, e.y - best.y) < D.splash) damageUnit(st, e, D.dmg!);
+        const S = gun ? CFG.TOPCU_SCATTER : 0, ix = best.x + (rnd(st) - .5) * 2 * S, iy = best.y + (rnd(st) - .5) * 2 * S; // mermi hedefin çevresine düşer
+        st.fx.push({ t: 'shell', ax: cx, ay: cy, bx: ix, by: iy });
+        for (const e of st.units) if (e.side !== side && dist(e.x - ix, e.y - iy) < D.splash) damageUnit(st, e, D.dmg!);
       } else {
         st.fx.push({ t: 'shot', ax: cx, ay: cy - 10, bx: best.x, by: best.y });
         if (rnd(st) < D.hit!) damageUnit(st, best, D.dmg!);

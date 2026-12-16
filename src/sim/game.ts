@@ -9,7 +9,7 @@ import { localRng, rnd } from './rng';
 import { nearestEnemy, tickBuilding, tickEnemy, tickSoldier, tickWorker, separate } from './units';
 import { SYS, actor, addBld, addNode, bById, bOwn, bRect, bSide, byId, canPay, canPlace, damaged, end, hq, isAI, log, logM, logPM, mineB, mineU, reachable, mkUnit, nById, pay, queueWave, rdist, rebuild, refund, resOf, teamHq, teamOf, uOwn, unstick } from './world';
 import { nodeFor } from './units';
-import { fireTabya, layMine, spawnFleet, tickNusret, tickShips, upgradeTabya } from './naval';
+import { fireTabya, layMine, spawnFleet, tickNusret, tickShips, upgradeKule, upgradeTabya } from './naval';
 import { BUILDABLE, BUILDABLE_NAVAL } from './config';
 import { M } from './msg';
 import { daily, isNight, moraleEvent, senderFor, tickLagim, tickMorale } from './daily';
@@ -33,7 +33,7 @@ export function createGame(front: FrontId, seed: number, zor: Zorluk = 1, player
     res: { erzak: 200, cephane: 150, kereste: 200 },
     units: [], blds: [], nodes: [], uIdx: new Map(), nid: 1,
     block: new Uint8Array(N), flow: new Int32Array(N), cover: new Uint8Array(N), dirty: true,
-    si: 0, nextRaid: F.raidFrom, nextBomb: F.landingDay + 12, bomb: null, shells: [], spawns: [], quietUntil: -1,
+    si: 0, nextRaid: F.raidFrom, nextBomb: F.landingDay + 12, nextAssault: F.raidFrom + 12, bomb: null, shells: [], spawns: [], quietUntil: -1,
     flags: {}, extra: [], lagim: [], nextLagim: F.landingDay + 25, ships: [], mines: [], passed: 0, pending: null, log: [], fx: [],
     stats: { kills: 0, lost: 0, built: 0, bldLost: 0, trained: 0, loot: 0, escaped: 0, gathered: { erzak: 0, kereste: 0, cephane: 0 } }, hist: [],
   };
@@ -162,7 +162,8 @@ function newDay(st: GameState) {
   if (st.bomb && st.bomb.day <= st.day && isNight(st)) st.bomb.day = st.day + 1; // gece donanma ateş etmez: şafağı bekler
   if (st.bomb && st.bomb.day <= st.day) {
     if (st.day > st.quietUntil) {
-      for (let i = 0; i < 8; i++) st.shells.push({ x: st.bomb.x + (rnd(st) - .5) * 150, y: st.bomb.y + (rnd(st) - .5) * 150, at: st.t + i * 3 });
+      const cb = !!st.bomb.cb, n = cb ? 10 : 8, spread = cb ? 90 : 150; // karşı batarya: bataryanın üstüne toplu ateş
+      for (let i = 0; i < n; i++) st.shells.push({ x: st.bomb.x + (rnd(st) - .5) * spread, y: st.bomb.y + (rnd(st) - .5) * spread, at: st.t + i * 3 });
       logM(st, 'bombardiman', {}, 'bad');
     }
     st.bomb = null;
@@ -171,7 +172,14 @@ function newDay(st: GameState) {
     const H = hq(st), hx = H ? (H.tx + 1.5) * TS : 0, hy = H ? (H.ty + 1.5) * TS : 0;
     const pts = [...st.units.filter(u => !u.side), ...st.blds.map(b => { const R = bRect(b); return { x: (R.x0 + R.x1) / 2, y: (R.y0 + R.y1) / 2 }; })]
       .filter(p => dist(p.x - hx, p.y - hy) > 7 * TS);
-    if (pts.length) {
+    // karşı batarya: son iki günde ateş etmiş topçumuz varsa donanma çoğunlukla onu arar
+    const hot = st.blds.filter(b => b.k === 'topcu' && !bSide(b) && b.shot !== undefined && st.t - b.shot < 2 * CFG.DAY);
+    if (hot.length && rnd(st) < CFG.COUNTER_P) {
+      const R = bRect(hot[Math.floor(rnd(st) * hot.length)]), x = (R.x0 + R.x1) / 2, y = (R.y0 + R.y1) / 2;
+      st.bomb = { x, y, day: st.day + 1, cb: true };
+      logM(st, 'karsiBatarya', {}, 'warn');
+      st.fx.push({ t: 'alarm', bx: x, by: y });
+    } else if (pts.length) {
       const p = pts[Math.floor(rnd(st) * pts.length)];
       st.bomb = { x: p.x, y: p.y, day: st.day + 1 };
       logM(st, 'bombaUyari', {}, 'warn');
@@ -185,6 +193,19 @@ function newDay(st: GameState) {
     queueWave(st, b, 2 + Math.floor(k / 32), Math.floor(k / 90));
     logM(st, 'baskin', { y: F.beaches[b].name }, 'warn');
     st.nextRaid = st.day + CFG.ZOR.raidGap[st.zor] + Math.floor(rnd(st) * 5); // her gün şafakla başladığından baskınlar artık geceye takılıp ertelenmez
+  }
+  // büyük taarruz: küçük baskınlar seyrek, arada iki koydan birden gelen, hücum birlikli büyük dalgalar.
+  // Senaryodaki bir çıkarmaya yakınsa birkaç gün ertelenir (üst üste binmesin).
+  st.nextAssault ??= st.day + 10;
+  if (st.day >= st.nextAssault && !isNight(st) && st.day > st.quietUntil && st.day < F.raidUntil && !st.flags.tahliye) {
+    if (F.script.some(ev => ev.type === 'wave' && Math.abs(ev.d - st.day) <= 6)) st.nextAssault = st.day + 4;
+    else {
+      const bs = F.raidBeaches(st.day), k = st.day - F.landingDay, a = bs[Math.floor(rnd(st) * bs.length)];
+      queueWave(st, a, 5 + Math.floor(k / 25), 1 + Math.floor(k / 60));
+      const o = bs.filter(x => x !== a); if (o.length) queueWave(st, o[Math.floor(rnd(st) * o.length)], 3 + Math.floor(k / 40), 1);
+      logM(st, 'taarruz', { y: F.beaches[a].name }, 'warn');
+      st.nextAssault = st.day + CFG.ZOR.assaultGap[st.zor] + Math.floor(rnd(st) * 6);
+    }
   }
   st.extra = st.extra.filter(x => { if (x.d <= st.day) { queueWave(st, x.beach, x.n, x.e); logM(st, 'yeniden', { y: F.beaches[x.beach].name }, 'warn'); return false; } return true; });
   runScript(st);
@@ -298,7 +319,7 @@ export function applyCmd(st: GameState, c: Command) {
       break;
     }
     case 'stop': for (const u of own) { u.s = 'idle'; u.path = []; u.tgt = 0; } break;
-    case 'upgrade': { const b = myB(c.bid); if (b) upgradeTabya(st, b); break; }
+    case 'upgrade': { const b = myB(c.bid); if (b?.k === 'kule') upgradeKule(st, b); else if (b) upgradeTabya(st, b); break; }
     case 'tanri': if (st.status === 'play') tanri(st, c.op); break;
     case 'demolish': {
       const b = myB(c.bid); if (!b || b.k === 'karargah') break;

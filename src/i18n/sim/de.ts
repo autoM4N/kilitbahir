@@ -1,5 +1,8 @@
 // Simülasyon metinleri (telgraf, karar, hikâye, mektup): anahtar Türkçe kaynağın kimliği (hid), kaynaklar src/i18n/simKaynak.ts.
 export default {
+  '1pkqyt3': '{y}: Der Feind hat einen Großangriff begonnen! Sturmtruppen rücken auf unsere Batterien und Wachtürme vor.',
+  't6h7qw': 'Beobachter: Feindliche Panzerschiffe haben unsere Batterie geortet. Morgen wird die Geschützstellung beschossen!',
+  '1j8damu': '{b}: Munition verbraucht, die Geschütze schweigen.',
   '829dyt': 'Nachrichtenabteilung',
   '1883tcj': 'Beobachtungsposten',
   '1oz6rtl': 'Hauptquartier',

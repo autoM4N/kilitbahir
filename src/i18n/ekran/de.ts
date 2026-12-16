@@ -54,6 +54,7 @@ export default {
   'end.done': 'Feldzug abgeschlossen', 'end.doneSub': 'Zurück zum Hauptmenü', 'end.again': '{name} erneut', 'end.againSub': 'Für eine höhere Medaille',
   'end.map': 'Feldzugkarte', 'end.mapSub': 'Kapitel ansehen', 'end.retry': 'Erneut versuchen', 'end.menuSub': 'Startbildschirm',
   'end.held': '{name} gehalten', 'end.passed': 'Die Meerenge wurde durchbrochen', 'end.hqDown': 'Das Hauptquartier ist gefallen', 'end.noMedal': 'keine Medaille', 'end.pts': '{n} Punkte', 'end.chap': 'Kapitel {n}',
+  'end.shipAlt': 'Ein schwer beschädigtes, brennendes Schlachtschiff der Entente',
   'end.tanri': 'Der God-Modus wurde benutzt: Dieses Ergebnis wurde nicht in Fortschritt und Medaillen eingetragen.',
   'es.sunk': 'versenkte Schiffe', 'es.kills': 'kampfunfähige Feinde', 'es.lost': 'verlorene Einheiten', 'es.trained': 'ausgebildete Einheiten', 'es.built': 'gebaute Gebäude',
   'es.loot': 'Beute', 'es.passed': 'Schiffe durch die Enge', 'es.fled': 'zu den Schiffen geflohene Feinde',

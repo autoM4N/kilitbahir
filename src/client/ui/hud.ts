@@ -3,7 +3,12 @@ import { dateOf, esc, rumiOf, type ClientState } from '../state';
 import { bDesc, bName, bShort, fName, logText, nDesc, nName, rName, sx, t, uDesc, uName } from '../names';
 import type { OurUnitDef } from '../../sim/config';
 import { icon } from './icons';
-import { tabyaLv, tabyaNext, tabyaRange } from '../../sim/naval';
+import { kuleLv, kuleNext, kuleSight, tabyaLv, tabyaNext, tabyaRange } from '../../sim/naval';
+
+/** Gözcü kulesinin seviye adı. */
+const kuleName = (n: number) => t(n >= 3 ? 'kule.lv3' : n === 2 ? 'kule.lv2' : 'kule.lv1');
+/** Kulenin n. seviyesinin tabyalara etkisi (yalnızca Boğaz cephesinde anlamlı). */
+const kuleBonus = (n: number) => { const L = CFG.KULE_LV, h = L.hit[n - 1], r = L.range[n - 1]; return [h ? t('kule.hitT', { n: Math.round(h * 100) }) : '', r > 1 ? t('kule.rangeT', { n: Math.round((r - 1) * 100) }) : ''].filter(Boolean).join(' '); };
 
 const $ = (id: string) => document.getElementById(id)!;
 /** Ana giriş parmak mı (telefon, tablet). CSS’teki dokunmatik düğmelerle aynı koşul. */
@@ -64,6 +69,7 @@ export class Hud {
       s = `${icon.building(b.k, 'selico')}<h3>${bName(b.k)}</h3><div class="sub">${b.done ? bDesc(b.k) : t('sel.building', { n: Math.floor(b.prog / D.time * 100) })}</div>
         <div class="bar"><i style="width:${b.hp / D.hp * 100}%"></i></div><div class="sub">${t('sel.hp', { hp: Math.ceil(b.hp), max: D.hp })}${D.trains && !tap ? t('sel.rallyHint') : ''}</div>
         ${b.k === 'tabya' && b.done ? `<div class="kv"><span>${t('sel.level')}</span><b>${'★'.repeat(tabyaLv(b))}${'☆'.repeat(3 - tabyaLv(b))} ${tabyaLv(b)} / 3</b></div><div class="kv"><span>${t('sel.rangeDmg')}</span><b>${t('sel.rangeDmgV', { r: Math.round(tabyaRange(b) / TS), d: CFG.TABYA_LV.dmg[tabyaLv(b) - 1] })}</b></div><div class="kv"><span>${t('sel.sunk')}</span><b>${b.xp ?? 0}${tabyaLv(b) < 3 ? t('sel.sunkNext', { n: CFG.TABYA_LV.xp[tabyaLv(b)] }) : ''}</b></div>` : ''}
+        ${b.k === 'kule' && b.done ? `<div class="kv"><span>${t('sel.level')}</span><b>${'★'.repeat(kuleLv(b))}${'☆'.repeat(3 - kuleLv(b))} ${kuleName(kuleLv(b))}</b></div><div class="kv"><span>${t('sel.sight')}</span><b>${t('sel.sightV', { n: kuleSight(b) })}</b></div>${F.naval && kuleLv(b) > 1 ? `<div class="sub">${kuleBonus(kuleLv(b))}</div>` : ''}` : ''}
         ${b.q.length ? `<div class="queue">${b.q.map((it, i) => `<span>${icon.unit(it.k, 'qi')}${uName(it.k)}${i ? '' : `<b style="width:${it.p / CFG.U[it.k].time * 100}%"></b>`}</span>`).join('')}</div>` : ''}`;
     } else if (n) {
       const workers = st.units.filter(u => mineU(st, cs.me, u) && u.k === 'isci' && u.node === n.id && (u.s === 'gather' || u.s === 'return')).length;
@@ -109,6 +115,10 @@ export class Hud {
     if (ab && ab.k === 'tabya' && ab.done) { const b = ab; // seviye yükselt: menzil ve hasar artar
       const nx = tabyaNext(b);
       h += nx ? `<button class="act" data-upgrade="1" ${play && can(nx) ? '' : 'disabled'} title="${t('cmd.upgradeT', { r: Math.round(CFG.TABYA_LV.range[tabyaLv(b)] / TS), d: CFG.TABYA_LV.dmg[tabyaLv(b)], x: CFG.TABYA_LV.xp[tabyaLv(b)] })}">${t('cmd.upgrade', { n: tabyaLv(b) + 1 })}<span>${costTxt(nx)}</span></button>` : '';
+    }
+    if (ab && ab.k === 'kule' && ab.done) { const b = ab, nx = kuleNext(b), n = kuleLv(b) + 1; // rasat istasyonu, sonra telemetre ve telgraf
+      const tip = t('cmd.kuleUpT', { n: CFG.KULE_LV.sight[n - 1] }) + (F.naval && nx ? ' ' + kuleBonus(n) : '');
+      h += nx ? `<button class="act" data-upgrade="1" ${play && can(nx) ? '' : 'disabled'} title="${esc(tip)}">${t('cmd.kuleUp', { name: kuleName(n) })}<span>${costTxt(nx)}</span></button>` : '';
     }
     if (ab && damaged(ab)) { const b = ab; // tamir: en yakın işçiler gider, harcanan can oranında malzeme gider
       const D = CFG.B[b.k], ok = play && st.units.some(u => mineU(st, cs.me, u) && u.k === 'isci') && reachable(st, b);

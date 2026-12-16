@@ -155,6 +155,7 @@ function openMenu() {
     // yeni harekât: kayıt ve ilerleme silinir, menü kapanır, harekât haritası 1. bölümle açılır
     fresh: () => { try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(PROG_KEY); } catch { /* yok */ } hideMenu(); chooseFront('bogaz'); },
     mute: toggleMute, muted: () => audio.muted,
+    me: () => online.me(), profile: () => online.openProfile(),
   });
 }
 $('save').addEventListener('click', () => { audio.unlock(); toast(writeSave() ? t('toast.savedAt', { date: dateOf(FRONTS[cs.st.front].start, cs.st.day) }) : t('toast.noSave')); });

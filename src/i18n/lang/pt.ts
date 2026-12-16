@@ -77,6 +77,8 @@ export default {
   'cmd.dequeue': 'Tirar da fila', 'cmd.dequeueSub': 'o último, com reembolso',
   'cmd.rally': 'Ponto de reunião', 'cmd.rallyOn': 'toque um lugar no mapa', 'cmd.rallySub': 'as novas unidades vão para lá',
   'cmd.upgrade': 'Melhorar: nível {n}', 'cmd.upgradeT': 'Alcance {r} casas, dano {d}. Ou sobe sozinho quando os navios afundados chegam a {x}.',
+  'kule.lv1': 'Torre de vigia', 'kule.lv2': 'Posto de observação', 'kule.lv3': 'Telêmetro e telégrafo', 'sel.sight': 'Visão', 'sel.sightV': '{n} casas',
+  'cmd.kuleUp': 'Melhorar: {name}', 'cmd.kuleUpT': 'Visão {n} casas.', 'kule.hitT': 'Baterias que disparam contra um navio que ela vê acertam {n}% mais vezes.', 'kule.rangeT': 'Telégrafo: todas as baterias ganham {n}% de alcance contra navios que ela vê.',
   'cmd.repair': 'Reparar', 'cmd.repairSub': '{hp}/{max} vida · {cost}',
   'cmd.repairT': 'Os 3 trabalhadores mais próximos vão repará-lo. O material é gasto na proporção da vida recuperada; se acabar, o reparo para. Você também pode clicar com o botão direito no edifício com um trabalhador escolhido.',
   'cmd.damaged': 'Edifício danificado', 'cmd.bld': 'Edifício', 'cmd.site': 'Obra',

@@ -77,6 +77,8 @@ export default {
   'cmd.dequeue': 'Aus der Reihe nehmen', 'cmd.dequeueSub': 'zuletzt eingereiht, Erstattung',
   'cmd.rally': 'Sammelpunkt', 'cmd.rallyOn': 'tippe auf eine Stelle der Karte', 'cmd.rallySub': 'neue Einheiten gehen dorthin',
   'cmd.upgrade': 'Ausbauen: Stufe {n}', 'cmd.upgradeT': 'Reichweite {r} Felder, Schaden {d}. Oder es steigt von selbst auf, sobald versenkte Schiffe {x} erreichen.',
+  'kule.lv1': 'Wachturm', 'kule.lv2': 'Beobachtungsposten', 'kule.lv3': 'Entfernungsmesser und Telegraf', 'sel.sight': 'Sicht', 'sel.sightV': '{n} Felder',
+  'cmd.kuleUp': 'Ausbauen: {name}', 'cmd.kuleUpT': 'Sicht {n} Felder.', 'kule.hitT': 'Batterien, die auf ein von ihm gesehenes Schiff feuern, treffen {n} % häufiger.', 'kule.rangeT': 'Telegraf: Alle Batterien erhalten {n} % mehr Reichweite gegen Schiffe, die er sieht.',
   'cmd.repair': 'Reparieren', 'cmd.repairSub': '{hp}/{max} Leben · {cost}',
   'cmd.repairT': 'Die 3 nächsten Arbeiter reparieren es. Material wird im Verhältnis zum wiederhergestellten Leben verbraucht; reicht es nicht, stoppt die Reparatur. Du kannst auch mit gewähltem Arbeiter das Gebäude rechtsklicken.',
   'cmd.damaged': 'Beschädigtes Gebäude', 'cmd.bld': 'Gebäude', 'cmd.site': 'Baustelle',

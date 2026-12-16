@@ -54,6 +54,7 @@ export default {
   'end.done': 'Campagna completata', 'end.doneSub': 'Torna al menu principale', 'end.again': '{name} di nuovo', 'end.againSub': 'Per una medaglia migliore',
   'end.map': 'Mappa della campagna', 'end.mapSub': 'Vedi i capitoli', 'end.retry': 'Riprova', 'end.menuSub': 'Schermata iniziale',
   'end.held': '{name} tenuto', 'end.passed': 'Lo stretto è stato forzato', 'end.hqDown': 'Il quartier generale è caduto', 'end.noMedal': 'nessuna medaglia', 'end.pts': '{n} punti', 'end.chap': 'Capitolo {n}',
+  'end.shipAlt': 'Una corazzata alleata gravemente danneggiata e in fiamme',
   'end.tanri': 'È stata usata la modalità dio: questo risultato non è stato registrato nei progressi né nelle medaglie.',
   'es.sunk': 'navi affondate', 'es.kills': 'nemici fuori combattimento', 'es.lost': 'unità perse', 'es.trained': 'unità addestrate', 'es.built': 'edifici costruiti',
   'es.loot': 'bottino', 'es.passed': 'navi oltre la strettoia', 'es.fled': 'nemici fuggiti sulle navi',

@@ -65,7 +65,8 @@ export interface Building {
   q: QueueItem[];
   cd: number;
   rally: (Pt & { node: number }) | null;
-  lv?: number;  // tabya seviyesi (1–3); yoksa 1
+  lv?: number;  // tabya ya da gözcü kulesi seviyesi (1–3); yoksa 1
+  shot?: number; // topçu: son ateş ettiği tick (karşı batarya için)
   xp?: number;  // tabya: batırdığı gemi sayısı (son isabet)
   side?: Side;  // tarafı; yoksa 0 (hikâyede bütün binalar bizim)
   own?: Pid;    // PvP: sahibi oyuncu; yoksa side
@@ -119,7 +120,7 @@ export type CommandBody =
   | { t: 'rally'; bid: number; x: number; y: number; node: number }
   | { t: 'stop'; ids: number[] }
   | { t: 'demolish'; bid: number }
-  | { t: 'upgrade'; bid: number } // tabyayı bir seviye yükselt
+  | { t: 'upgrade'; bid: number } // tabyayı ya da gözcü kulesini bir seviye yükselt
   | { t: 'tanri'; op: TanriOp }; // god modu (test hileleri)
 
 /** God modu işlemleri: kaynak, ölümsüzlük, anında inşa, asker, düşmanları sil, gün/gece atla, kazan/kaybet. */
@@ -177,7 +178,8 @@ export interface GameState {
   si: number;
   nextRaid: number;
   nextBomb: number;
-  bomb: (Pt & { day: number }) | null;
+  bomb: (Pt & { day: number; cb?: boolean /* karşı batarya: dar alana daha çok mermi */ }) | null;
+  nextAssault?: number; // bir sonraki büyük taarruz günü (eski kayıtlarda yok)
   shells: (Pt & { at: number })[];
   spawns: Spawn[];
   quietUntil: number;

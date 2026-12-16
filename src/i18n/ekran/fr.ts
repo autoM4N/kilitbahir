@@ -54,6 +54,7 @@ export default {
   'end.done': 'Campagne terminée', 'end.doneSub': 'Retour au menu principal', 'end.again': 'Rejouer {name}', 'end.againSub': 'Pour une meilleure médaille',
   'end.map': 'Carte de la campagne', 'end.mapSub': 'Voir les chapitres', 'end.retry': 'Réessayer', 'end.menuSub': 'Écran titre',
   'end.held': '{name} tenu', 'end.passed': 'Le détroit a été forcé', 'end.hqDown': 'Le QG est tombé', 'end.noMedal': 'pas de médaille', 'end.pts': '{n} points', 'end.chap': 'Chapitre {n}',
+  'end.shipAlt': 'Un cuirassé allié gravement endommagé et en feu',
   'end.tanri': 'Le mode dieu a été utilisé : ce résultat n’a pas été inscrit dans la progression ni les médailles.',
   'es.sunk': 'navires coulés', 'es.kills': 'ennemis hors de combat', 'es.lost': 'unités perdues', 'es.trained': 'unités formées', 'es.built': 'bâtiments construits',
   'es.loot': 'butin', 'es.passed': 'navires passés par le goulet', 'es.fled': 'ennemis enfuis vers les navires',

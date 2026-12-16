@@ -1,5 +1,8 @@
 // Simülasyon metinleri (telgraf, karar, hikâye, mektup): anahtar Türkçe kaynağın kimliği (hid), kaynaklar src/i18n/simKaynak.ts.
 export default {
+  '1pkqyt3': '{y}: the enemy has launched a major assault! Storm troops are heading for our batteries and watchtowers.',
+  't6h7qw': 'Lookout: enemy battleships have located our battery. The artillery position will be shelled tomorrow!',
+  '1j8damu': '{b}: out of ammunition, the guns fall silent.',
   '829dyt': 'Intelligence Branch',
   '1883tcj': 'Lookout post',
   '1oz6rtl': 'Headquarters',

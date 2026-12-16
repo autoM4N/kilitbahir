@@ -8,10 +8,11 @@ import { chapterOf, loadProgress, nextFront, setStoriesOn, storiesOn } from './s
 import { showGuide } from './guide';
 import { fName, fSub, t } from '../names';
 import { LANGS, isLang, lang, setLang } from '../../i18n';
+import yaraliUrl from '../assets/zirhli_yarali.webp';
 
 const $ = (id: string) => document.getElementById(id)!;
 export interface SaveInfo { front: FrontId; date: string }
-export interface MenuActions { cont(): void; campaign(): void; duel(): void; fresh(): void; mute(): void; muted(): boolean }
+export interface MenuActions { cont(): void; campaign(): void; duel(): void; fresh(): void; mute(): void; muted(): boolean; me(): Promise<string | null>; profile(): void }
 
 /** Basit tohumlu rastgele sayı (yalnızca sahne yerleşimi için). */
 const rng = (s: number) => () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) ^ Math.imul(s ^ (s >>> 13), 3266489909), (s >>>= 0) / 4294967296));
@@ -116,6 +117,7 @@ let scene: Scene | null = null;
 /** Giriş ekranını gösterir. Kayıt varsa “Devam et” en üstte durur. */
 export function showMenu(save: SaveInfo | null, on: MenuActions) {
   const el = $('menu'); el.hidden = false;
+  if (!el.querySelector('.mship')) el.querySelector('canvas')!.insertAdjacentHTML('afterend', `<img class="mship" src="${yaraliUrl}" alt="" aria-hidden="true">`); // süs: ağır yaralı İtilaf zırhlısı
   scene ??= new Scene($('mcv') as HTMLCanvasElement); scene.start();
   const prog = loadProgress(), won = FRONT_ORDER.filter(id => prog[id]?.won).length, nx = nextFront(prog), any = Object.keys(prog).length > 0;
   const medals = FRONT_ORDER.map((id, i) => { const r = prog[id]; return `<li class="${r?.won ? 'won' : ''}" title="${r?.won ? t('menu.held', { name: fName(id) }) : fName(id)}"><b>${i + 1}</b>${fName(id)}</li>`; }).join('');
@@ -129,6 +131,11 @@ export function showMenu(save: SaveInfo | null, on: MenuActions) {
     <button class="mb small" data-m="story"><strong>${t('menu.stories', { v: t(storiesOn() ? 'on' : 'off') })}</strong><span>${t('menu.storiesSub')}</span></button>
     <label class="mb small mlang"><strong>${t('menu.lang')}</strong><select id="mlang" aria-label="${t('menu.lang')}">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}"${k === lang() ? ' selected' : ''}>${v.name}</option>`).join('')}</select></label>`;
   ($('mlang') as HTMLSelectElement).onchange = e => { const v = (e.target as HTMLSelectElement).value; if (isLang(v) && v !== lang()) setLang(v); };
+  // girişliyse “Profilim” düğmesi Çevrimiçi'nin altına gelir (sunucuya sorulur, gelince eklenir)
+  void on.me().then(name => {
+    const duel = $('mbtns').querySelector('[data-m="duel"]'); if (!name || !duel || $('menu').hidden || $('mbtns').querySelector('[data-m="prof"]')) return;
+    duel.insertAdjacentHTML('afterend', `<button class="mb small" data-m="prof" title="${esc(name)}"><strong>${t('prof.mine')}</strong><span>${esc(name)}</span></button>`);
+  });
   $('mprog').innerHTML = medals;
   for (const b of $('mbtns').querySelectorAll<HTMLElement>('.mb')) { const s = b.querySelector('span'); if (s) b.title = s.textContent ?? ''; } // tek satıra sığmayan alt yazının tamamı
   $('mbtns').onclick = e => {
@@ -138,7 +145,7 @@ export function showMenu(save: SaveInfo | null, on: MenuActions) {
     if (m === 'story') { setStoriesOn(!storiesOn()); b.querySelector('strong')!.textContent = t('menu.stories', { v: t(storiesOn() ? 'on' : 'off') }); return; }
     if (m === 'mute') { on.mute(); b.querySelector('strong')!.textContent = t('menu.sound', { v: t(on.muted() ? 'off' : 'on') }); return; }
     if (m === 'fresh') { if (!b.classList.contains('sure')) { b.classList.add('sure'); b.querySelector('span')!.textContent = t('menu.freshSure'); return; } on.fresh(); return; }
-    hideMenu(); if (m === 'cont') on.cont(); else if (m === 'duel') on.duel(); else on.campaign();
+    hideMenu(); if (m === 'cont') on.cont(); else if (m === 'duel') on.duel(); else if (m === 'prof') on.profile(); else on.campaign();
   };
 }
 export function hideMenu() { $('menu').hidden = true; scene?.stop(); }

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { BOGAZ_DY, CFG, TS, T_SEA, canPlace, createGame, step, applyCmd, isNight, buildableFor, type GameState } from '../src/sim';
 import { addBld } from '../src/sim/world';
-import { lit, seaSpan, spawnFleet, tabyaLv, tabyaRange, targetable } from '../src/sim/naval';
+import { kuleLv, kuleSight, lit, seaSpan, spawnFleet, tabyaLv, tabyaRange, targetable, watchLv } from '../src/sim/naval';
 
 const run = (st: GameState, n: number) => { for (let i = 0; i < n; i++) step(st, st.pending ? [{ t: 'decide', i: 0 }] : []); };
 function calm() { const st = createGame('bogaz', 4); step(st, [{ t: 'start' }]); st.si = 1e9; st.ships = []; return st; }
@@ -74,6 +74,22 @@ describe('18 Mart: Boğaz', () => {
     expect(tabyaRange(b)).toBeGreaterThan(CFG.TABYA_LV.range[0]);
     applyCmd(st, { t: 'upgrade', bid: b.id }); applyCmd(st, { t: 'upgrade', bid: b.id });
     expect(tabyaLv(b)).toBe(3);
+  });
+  it('gözcü kulesi rasat istasyonuna, sonra telgrafa yükselir; gördüğü gemiyi tabyalar daha uzaktan vurur', () => {
+    const st = calm(); toDay(st, false);
+    let spot: [number, number] | null = null;
+    for (let y = 12 + BOGAZ_DY; y > 4 + BOGAZ_DY && !spot; y--) for (let x = 24; x < 40 && !spot; x++) if (canPlace(st, 'kule', x, y)) spot = [x, y];
+    const k = addBld(st, 'kule', spot![0], spot![1], true);
+    expect(kuleLv(k)).toBe(1); expect(kuleSight(k)).toBe(CFG.KULE_LV.sight[0]);
+    st.res.kereste = 0; applyCmd(st, { t: 'upgrade', bid: k.id }); expect(kuleLv(k)).toBe(1); // parası yok
+    st.res.kereste = 1000; st.res.cephane = 1000;
+    applyCmd(st, { t: 'upgrade', bid: k.id }); expect(kuleLv(k)).toBe(2);
+    expect(st.res.cephane).toBe(1000 - CFG.KULE_LV.cost[1].cephane!);
+    applyCmd(st, { t: 'upgrade', bid: k.id }); applyCmd(st, { t: 'upgrade', bid: k.id }); expect(kuleLv(k)).toBe(3); // son seviyede durur
+    const kx = (k.tx + .5) * TS, ky = (k.ty + .5) * TS;
+    expect(watchLv(st, 0, kx + 5 * TS, ky)).toBe(3);
+    expect(watchLv(st, 0, kx + 40 * TS, ky)).toBe(0); // görüşün dışı
+    expect(watchLv(st, 1, kx + 5 * TS, ky)).toBe(0); // başka tarafın kulesi sayılmaz
   });
   it('gemi batıran tabya tecrübe kazanıp kendiliğinden seviye atlar; mayının batırdığı sayılmaz', () => {
     const st = calm(); toDay(st, false); const b = st.blds.find(x => x.k === 'tabya')!;

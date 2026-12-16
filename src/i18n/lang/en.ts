@@ -77,6 +77,8 @@ export default {
   'cmd.dequeue': 'Remove from queue', 'cmd.dequeueSub': 'last added, refunded',
   'cmd.rally': 'Rally point', 'cmd.rallyOn': 'tap a spot on the map', 'cmd.rallySub': 'new units go there',
   'cmd.upgrade': 'Upgrade: level {n}', 'cmd.upgradeT': 'Range {r} tiles, damage {d}. Or it upgrades by itself once ships sunk reach {x}.',
+  'kule.lv1': 'Watchtower', 'kule.lv2': 'Observation post', 'kule.lv3': 'Rangefinder and telegraph', 'sel.sight': 'Sight', 'sel.sightV': '{n} tiles',
+  'cmd.kuleUp': 'Upgrade: {name}', 'cmd.kuleUpT': 'Sight {n} tiles.', 'kule.hitT': 'Batteries firing at a ship it sees hit {n}% more often.', 'kule.rangeT': 'Telegraph: all batteries gain {n}% range against ships it sees.',
   'cmd.repair': 'Repair', 'cmd.repairSub': '{hp}/{max} health · {cost}',
   'cmd.repairT': 'The 3 nearest workers go and repair it. Materials are spent in proportion to the health restored; if they run out, the repair stops. You can also right-click the building with a worker selected.',
   'cmd.damaged': 'Damaged building', 'cmd.bld': 'Building', 'cmd.site': 'Construction site',

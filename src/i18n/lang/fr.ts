@@ -77,6 +77,8 @@ export default {
   'cmd.dequeue': 'Retirer de la file', 'cmd.dequeueSub': 'dernier ajouté, remboursé',
   'cmd.rally': 'Point de ralliement', 'cmd.rallyOn': 'touchez un endroit de la carte', 'cmd.rallySub': 'les nouvelles unités s’y rendent',
   'cmd.upgrade': 'Améliorer : niveau {n}', 'cmd.upgradeT': 'Portée {r} cases, dégâts {d}. Ou bien il monte de niveau seul quand les navires coulés atteignent {x}.',
+  'kule.lv1': 'Tour de guet', 'kule.lv2': 'Poste d’observation', 'kule.lv3': 'Télémètre et télégraphe', 'sel.sight': 'Vue', 'sel.sightV': '{n} cases',
+  'cmd.kuleUp': 'Améliorer : {name}', 'cmd.kuleUpT': 'Vue {n} cases.', 'kule.hitT': 'Les batteries qui tirent sur un navire qu’elle voit touchent {n} % plus souvent.', 'kule.rangeT': 'Télégraphe : toutes les batteries gagnent {n} % de portée contre les navires qu’elle voit.',
   'cmd.repair': 'Réparer', 'cmd.repairSub': '{hp}/{max} santé · {cost}',
   'cmd.repairT': 'Les 3 ouvriers les plus proches vont le réparer. Les matériaux sont dépensés en proportion de la santé rendue ; s’ils manquent, la réparation s’arrête. Vous pouvez aussi faire un clic droit sur le bâtiment avec un ouvrier sélectionné.',
   'cmd.damaged': 'Bâtiment endommagé', 'cmd.bld': 'Bâtiment', 'cmd.site': 'Chantier',

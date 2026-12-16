@@ -54,6 +54,7 @@ export default {
   'end.done': 'Campaña completada', 'end.doneSub': 'Volver al menú principal', 'end.again': '{name} otra vez', 'end.againSub': 'Para una medalla mejor',
   'end.map': 'Mapa de la campaña', 'end.mapSub': 'Ver los capítulos', 'end.retry': 'Reintentar', 'end.menuSub': 'Pantalla de inicio',
   'end.held': '{name} resistió', 'end.passed': 'El estrecho fue forzado', 'end.hqDown': 'Cayó el cuartel general', 'end.noMedal': 'sin medalla', 'end.pts': '{n} puntos', 'end.chap': 'Capítulo {n}',
+  'end.shipAlt': 'Un acorazado aliado gravemente dañado y en llamas',
   'end.tanri': 'Se usó el modo dios: este resultado no se anotó en el progreso ni en las medallas.',
   'es.sunk': 'barcos hundidos', 'es.kills': 'enemigos fuera de combate', 'es.lost': 'unidades perdidas', 'es.trained': 'unidades entrenadas', 'es.built': 'edificios construidos',
   'es.loot': 'botín', 'es.passed': 'barcos que cruzaron el paso', 'es.fled': 'enemigos huidos a los barcos',

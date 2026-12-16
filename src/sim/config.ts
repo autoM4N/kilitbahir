@@ -27,6 +27,13 @@ export const CFG = {
   CARRY: 10,
   AGGRO: 210,
   EAGGRO: 230,
+  // Topçu (hikâye): her atış cephane ister, çok yakına ateş edemez, mermi hedefin çevresine dağılır.
+  // Ateş eden batarya düşman donanmasının öncelikli hedefi olur (karşı batarya).
+  TOPCU_AMMO: 2,       // atış başına cephane
+  TOPCU_MIN: 80,       // bundan yakındaki düşmana ateş edemez (piksel)
+  TOPCU_SCATTER: 34,   // merminin hedeften en çok sapması (piksel, her eksende)
+  COUNTER_P: .7,       // son iki günde ateş etmiş batarya varsa bombardımanın ona yönelme olasılığı
+  ELITE_HUNT: .45,     // hücum birlikleri topçu ve kuleye uzaklığı bu çarpanla görür (onları öncelikle hedefler)
   RATION: .15,       // asker başına günlük erzak (tayın); işçi ve kağnı yemez
   HILL_RANGE: 1.2,   // tepedeki atıcının menzil çarpanı
   HILL_HIT: .1,      // tepedeki atıcının isabet bonusu
@@ -51,6 +58,15 @@ export const CFG = {
     tarak: { hp: 150, spd: 4, range: 0, dmg: 0, cd: 0 },
   },
   /** Tabya seviyeleri: menzil (piksel) ve hasar; yükseltme bedeli; kendiliğinden seviye için toplam batırılan gemi. */
+  /**
+   * Gözcü kulesi seviyeleri: 1 gözcü kulesi · 2 rasat istasyonu · 3 telemetre ve telgraf.
+   * sight: görüş (kare; tepede +3). hit: kulenin gördüğü gemiye ateş eden tabyanın isabet artışı.
+   * range: kulenin gördüğü gemiye karşı tabya menzili çarpanı (telgrafla bütün tabyalara bildirilir).
+   */
+  KULE_LV: {
+    sight: [12, 16, 20], hit: [0, .15, .15], range: [1, 1, 1.1],
+    cost: [{}, { kereste: 80, cephane: 40 }, { kereste: 120, cephane: 100 }] as Partial<Record<'erzak' | 'kereste' | 'cephane', number>>[],
+  },
   TABYA_LV: {
     range: [300, 360, 420], dmg: [70, 80, 95],
     cost: [{}, { kereste: 60, cephane: 120 }, { kereste: 100, cephane: 200 }] as Partial<Record<'erzak' | 'kereste' | 'cephane', number>>[],
@@ -67,8 +83,9 @@ export const CFG = {
     ad: ['Kolay', 'Orta', 'Zor'],
     wave: [1, 1.8, 2.6],    // çıkarma ve baskın dalgalarındaki asker çarpanı
     tough: [1, 1.2, 1.5],   // düşman askerinin aldığı hasar bu sayıya bölünür (dayanıklılık)
-    elite: [0, 0, .2],      // dalgadaki piyadenin bu oranı ayrıca hücum birliğine döner
-    raidGap: [7, 6, 5],     // iki baskın arasındaki en kısa gün
+    elite: [0, .1, .25],    // dalgadaki piyadenin bu oranı ayrıca hücum birliğine döner
+    raidGap: [10, 9, 8],    // iki küçük baskın arasındaki en kısa gün
+    assaultGap: [26, 22, 18], // iki büyük taarruz arasındaki en kısa gün
     fleet: [-1, 0, 2],      // Boğaz: her filoya eklenen (ya da çıkarılan) gemi
     score: [.8, 1, 1.3],    // puan çarpanı
   },

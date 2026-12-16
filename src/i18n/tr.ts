@@ -83,6 +83,8 @@ const TEMEL = {
   'cmd.dequeue': 'Sıradan çıkar', 'cmd.dequeueSub': 'son eklenen, iade',
   'cmd.rally': 'Toplanma noktası', 'cmd.rallyOn': 'haritada bir yere dokun', 'cmd.rallySub': 'yeni birlikler oraya gider',
   'cmd.upgrade': 'Yükselt: {n}. seviye', 'cmd.upgradeT': 'Menzil {r} kare, hasar {d}. Ya da {x} gemi batırınca kendiliğinden yükselir.',
+  'kule.lv1': 'Gözcü kulesi', 'kule.lv2': 'Rasat istasyonu', 'kule.lv3': 'Telemetre ve telgraf', 'sel.sight': 'Görüş', 'sel.sightV': '{n} kare',
+  'cmd.kuleUp': 'Yükselt: {name}', 'cmd.kuleUpT': 'Görüş {n} kare.', 'kule.hitT': 'Gördüğü gemiye ateş eden tabyalar %{n} daha çok isabet ettirir.', 'kule.rangeT': 'Telgraf: gördüğü gemiye karşı bütün tabyaların menzili %{n} artar.',
   'cmd.repair': 'Tamir et', 'cmd.repairSub': '{hp}/{max} can · {cost}',
   'cmd.repairT': 'En yakın 3 işçi gidip onarır. Malzeme onarılan can oranında harcanır; yetmezse tamir durur. İşçi seçiliyken binaya sağ tıklayarak da tamir ettirebilirsin.',
   'cmd.damaged': 'Hasarlı bina', 'cmd.bld': 'Bina', 'cmd.site': 'İnşaat',

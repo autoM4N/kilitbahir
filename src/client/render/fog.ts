@@ -1,6 +1,7 @@
 // Savaş sisi: yalnızca görsel. Simülasyon (ve düşman yapay zekâsı) her şeyi bilir; oyuncu ise
 // yalnızca birliklerinin ve binalarının gördüğünü görür. Tepeler ve gözcü kulesi uzağı gösterir, gece görüş kısalır.
 import { CFG, TS, T_HILL, bSide, isNight, type GameState, type Side } from '../../sim';
+import { kuleSight } from '../../sim/naval';
 
 const UNIT_SIGHT = 7, BLD_SIGHT = 5, HILL_BONUS = 3;
 
@@ -37,7 +38,7 @@ export class Fog {
     for (const b of st.blds) {
       if (bSide(b) !== this.me) continue;
       const D = CFG.B[b.k]; if (!b.done && !D.sight) { reveal((b.tx + D.w / 2) * TS, (b.ty + D.h / 2) * TS, 2); continue; }
-      const s = (D.sight ?? BLD_SIGHT) * (night ? (D.sight ? .9 : .6) : 1);
+      const s = (b.k === 'kule' ? kuleSight(b) : D.sight ?? BLD_SIGHT) * (night ? (D.sight ? .9 : .6) : 1); // kule seviyesiyle uzağı görür (naval.ts watchLv ile aynı)
       reveal((b.tx + D.w / 2) * TS, (b.ty + D.h / 2) * TS, b.done ? s : 2);
     }
     this.paint();
