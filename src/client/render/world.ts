@@ -191,7 +191,7 @@ export class Renderer {
     for (const n of st.nodes) if (n.kind !== 'tarla' && vis(n.tx * TS, n.ty * TS)) this.node(n);
     // çıkarma gemileri ve sandallar
     const active = new Set(st.spawns.map(s => s.beach));
-    for (const b of active) { const B = F.beaches[b], o = this.offshore((B.x0 + B.x1 + 1) / 2 * TS, (B.y0 + B.y1 + 1) / 2 * TS, B.dir[0], B.dir[1], 4); this.ship(o.x + Math.sin(t * .4 + b) * 8, o.y, 1.2, 'gemi4'); }
+    for (const b of active) { const B = F.beaches[b], o = this.offshore((B.x0 + B.x1 + 1) / 2 * TS, (B.y0 + B.y1 + 1) / 2 * TS, B.dir[0], B.dir[1], 6); this.ship(o.x - B.dir[1] * 95 + Math.sin(t * .4 + b) * 8, o.y + B.dir[0] * 95, 1.2, 'gemi4'); } // muhribin yanında
     for (const s of st.spawns) {
       const dt = s.at - st.t; if (dt > 70 || !vis(s.x, s.y)) continue;
       const [dx, dy] = F.beaches[s.beach].dir, bx = s.x + dx * (24 + dt * 2.2), by = s.y + dy * (24 + dt * 2.2);
@@ -203,7 +203,7 @@ export class Renderer {
       if (!drew) { c.fillStyle = '#5a3d22'; c.beginPath(); c.ellipse(bx, by, 14, 5, Math.atan2(dy, dx), 0, 7); c.fill(); }
       c.fillStyle = '#4f5f73'; c.beginPath(); c.arc(bx - 4, by - 4 + bob, 2.6, 0, 7); c.arc(bx + 4, by - 4 + bob, 2.6, 0, 7); c.fill();
     }
-    if (st.flags.tahliye && st.units.some(u => u.retreat)) F.beaches.forEach((B, i) => { const o = this.offshore((B.x0 + B.x1 + 1) / 2 * TS, (B.y0 + B.y1 + 1) / 2 * TS, B.dir[0], B.dir[1], 3); this.ship(o.x + Math.sin(t * .3 + i) * 6, o.y, 1.1, 'gemi4'); });
+    if (st.flags.tahliye && st.units.some(u => u.retreat)) F.beaches.forEach((B, i) => { const o = this.offshore((B.x0 + B.x1 + 1) / 2 * TS, (B.y0 + B.y1 + 1) / 2 * TS, B.dir[0], B.dir[1], 3); this.ship(o.x + B.dir[1] * 95 + Math.sin(t * .3 + i) * 6, o.y - B.dir[0] * 95, 1.1, 'gemi4'); });
     if (st.bomb) { const [dx, dy] = westOf(st, st.bomb), o = this.offshore(st.bomb.x, st.bomb.y, dx, dy, 4); this.ship(o.x, o.y, 1.4, 'gemi2'); this.ship(o.x + dx * 60, o.y + 80, 1.2, 'gemi3'); }
     // 18 Mart: mayınlar (bizim, hep görünür) ve düşman gemileri (görülen ya da ışıldakla aydınlatılan)
     for (const m of st.mines) if (vis(m.x, m.y)) {
@@ -421,9 +421,11 @@ export class Renderer {
     const { cam, view } = cs; c.strokeStyle = '#fff'; c.lineWidth = 1;
     c.strokeRect(m.x + cam.x / TS * m.s, m.y + cam.y / TS * m.s, view.w / cam.z / TS * m.s, view.h / cam.z / TS * m.s);
   }
-  /** Kıyı açığında demirli gemi (çıkarma, bombardıman, tahliye): kuşbakışı, kıyıya paralel. gemi4: nakliye. */
-  private ship(x: number, y: number, sc: number, kind: SpriteName = 'gemi2') {
-    topShip(this.c, x, y, 70 * sc, -Math.PI / 2, kind === 'gemi4' ? 'nakliye' : 'zirhli', performance.now(), x * .01, false);
+  /** Kıyı açığında demirli gemi (çıkarma, bombardıman, tahliye): koyların açığındaki muhriplerle aynı zırhlı görseli. */
+  private ship(x: number, y: number, sc: number, _kind: SpriteName = 'gemi2') {
+    const c = this.c, now = performance.now(), len = 77 * sc, bob = Math.sin(now / 1100 + x * .01) * 1.2;
+    c.fillStyle = 'rgba(0,25,40,.25)'; c.beginPath(); c.ellipse(x + 3, y + len * .12, len * .48, len * .07, 0, 0, 7); c.fill();
+    if (!sprites.draw(c, 'gemi4', x, y + len * .2 + bob, len, (x | 0) % 2 === 0)) topShip(c, x, y, len * .7, 0, 'zirhli', now, x * .01, false);
   }
   /** Böğürtlen taneleri: kalan miktarla azalır; çoğu olgun (siyah-mor), bazıları ham (kırmızı). */
   private berries(x: number, y: number, f: number) {
