@@ -155,7 +155,7 @@ export class Modal {
       if (key === 'end') {
         const won = st.status === 'won', sc = scoreOf(st), S = st.stats;
         if (!st.flags.tanri) saveResult(st.front, { medal: sc.medal, score: sc.total, won }); // god modu kullanılan oyun ilerlemeye yazılmaz
-        audio.play(won ? 'victory' : 'defeat', .9);
+        audio.play(won ? 'victory' : 'defeat', .9); if (won) audio.play('charge', .6, 0, 1.8); // zaferde borunun ardından askerlerin naraları
         const prog = loadProgress(), done = FRONT_ORDER.filter(id => prog[id]?.won).length, all = done === FRONT_ORDER.length;
         const nx = FRONT_ORDER[FRONT_ORDER.indexOf(st.front) + 1];
         box.className = 'box wide';
@@ -194,6 +194,7 @@ export class Modal {
         audio.play('letter', .7);
       } else {
         const D = DECISIONS[st.pending!];
+        audio.play('phone', .8); // karar: karargâhtan sahra telefonu çalar
         const por = sprites.url('portre', 1.4);
         box.innerHTML = `<div class="dec">${por ? `<figure><img src="${por}" alt=""><figcaption>${t('dec.staff')}</figcaption></figure>` : ''}<div><h2>${esc(sx(D.title))}</h2><div class="when">${fn} · ${dateOf(F.start, st.day)}</div><p>${esc(sx(D.text))}</p></div></div>
           <div class="opts">${D.opts.map((o, i) => `<button class="opt" data-i="${i}"><strong>${esc(sx(o.label))}</strong><span>${esc(sx(o.desc))}</span></button>`).join('')}</div>`;

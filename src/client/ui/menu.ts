@@ -9,6 +9,7 @@ import { showGuide } from './guide';
 import { fName, fSub, t } from '../names';
 import { LANGS, isLang, lang, setLang } from '../../i18n';
 import yaraliUrl from '../assets/zirhli_yarali.webp';
+import { audio } from '../audio';
 
 const $ = (id: string) => document.getElementById(id)!;
 export interface SaveInfo { front: FrontId; date: string }
@@ -95,7 +96,8 @@ class Scene {
     if (now > this.nextShot && this.guns.length && this.ships.length) {
       const g = this.guns[Math.floor(now) % this.guns.length], s = this.ships[Math.floor(now / 7) % this.ships.length];
       this.booms.push({ x: g[0], y: g[1], t: now, k: 'flash' });
-      const hit = now % 3 < 1; this.booms.push({ x: s.x + (hit ? 0 : (now % 2 ? 1 : -1) * s.w * .6), y: s.y + (hit ? -10 * S : 0), t: now + 700, k: hit ? 'hit' : 'splash' });
+      const hit = now % 3 < 1, pan = g[0] / w * 2 - 1;
+      audio.play('cannon', .22, pan); if (hit) audio.play('blast', .15, (s.x / w) * 2 - 1, .7); // kıyı tabyası atışı ve gemiye isabet (ses açıldıysa) this.booms.push({ x: s.x + (hit ? 0 : (now % 2 ? 1 : -1) * s.w * .6), y: s.y + (hit ? -10 * S : 0), t: now + 700, k: hit ? 'hit' : 'splash' });
       this.nextShot = now + 900 + (now % 1700);
     }
     for (const b of this.booms) {

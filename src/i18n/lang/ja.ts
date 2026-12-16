@@ -19,6 +19,7 @@ export default {
   'log.title': '電報', 'log.sub': '前線からの知らせ',
   'note.game': '歴史的出来事に着想を得た簡略版ゲームの試作です。地図は模式図で、数値や比率はゲーム用に作ったものです。',
   'note.sounds': '小銃・大砲・斧・槌・ラッパ・汽笛・雨の音は録音です。それ以外はブラウザ内で合成しています。',
+  'cr.pack': '戦場の効果音：',
   'cr.intro': '録音素材（Freesound、編集済み）：', 'cr.rifles': '小銃', 'cr.and': 'と', 'cr.mg': '機関銃', 'cr.axe': '斧',
   'cr.cannon': '大砲', 'cr.source': '出典', 'cr.hammer': '槌', 'cr.horn': '汽笛', 'cr.bugle': 'ラッパ', 'cr.battle': '遠くの戦闘', 'cr.rain': '雨',
   'menu.kicker': 'ダーダネルス海峡 · 1915', 'menu.tag': '海峡を守れ：3 月 18 日からアナファルタラルまでの 4 章',

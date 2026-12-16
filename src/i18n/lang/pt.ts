@@ -19,6 +19,7 @@ export default {
   'log.title': 'Telegramas', 'log.sub': 'Notícias da frente',
   'note.game': 'Um protótipo de jogo simplificado inspirado em fatos históricos. Os mapas são esquemáticos; números e proporções foram inventados para o jogo.',
   'note.sounds': 'Os sons de fuzil, canhão, machado, martelo, corneta, apito de navio e chuva são gravações; o resto é sintetizado no navegador.',
+  'cr.pack': 'Sons de guerra:',
   'cr.intro': 'Gravações de som (Freesound, cortadas):', 'cr.rifles': 'fuzis', 'cr.and': 'e', 'cr.mg': 'metralhadora', 'cr.axe': 'machado',
   'cr.cannon': 'canhão', 'cr.source': 'fonte', 'cr.hammer': 'martelo', 'cr.horn': 'apito de navio', 'cr.bugle': 'corneta', 'cr.battle': 'batalha distante', 'cr.rain': 'chuva',
   'menu.kicker': 'Estreito dos Dardanelos · 1915', 'menu.tag': 'Defenda o estreito: quatro capítulos de 18 de março a Anafartalar',

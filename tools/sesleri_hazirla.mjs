@@ -2,6 +2,7 @@
 // Kırpar, mono'ya indirir, örnekleme hızını yarıya düşürür (48k → 24k, 44.1k → 22.05k), tepe düzeyini eşitler, sonunu yumuşatır.
 // ffmpeg gerekmez: yalnızca PCM WAV okur/yazar. OGG dosyaları olduğu gibi kopyalanır.
 // Çalıştır: node tools/sesleri_hazirla.mjs
+// Tüfek, makineli, top, patlama, uzak çatışma ve yağmur artık Western Front paketinden: tools/paket_sesleri.mjs.
 // Lisanslar ve atıflar: docs/SES-KAYNAKLARI.md. Oyun kişisel ve ticari değil: CC0, CC BY ve CC BY-NC kayıtlar atıfla kullanılır.
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -12,10 +13,6 @@ const SRC = join(ROOT, 'docs/sounds'), OUT = join(ROOT, 'src/client/assets/sfx')
 
 /** ad: oyundaki ses adı (Sfx). from/to: kaynakta saniye. fade: sondaki yumuşatma (sn). peak: hedef tepe (0-1). */
 const CUTS = [
-  { ad: 'rifle', file: '802675__walkingwithmicrophones__mauser-98k-shooting.wav', from: .03, to: 1.15, fade: .35, peak: .89 }, // Osmanlı: Mauser (CC0)
-  { ad: 'erifle', file: '450853__kyles__gun-lee-enfield-303-rifle-clean-shot.wav', from: 0, to: .95, fade: .35, peak: .89 },   // İngiliz: Lee Enfield (CC0)
-  { ad: 'cannon', file: '345844__aegersum__cannon-artillery-distant-gunshots.wav', from: .40, to: 2.3, fade: .8, peak: .89 },  // topçu bataryası (CC-BY 3.0)
-  { ad: 'boom', file: '345844__aegersum__cannon-artillery-distant-gunshots.wav', from: 3.14, to: 5.8, fade: 1.0, peak: .89 },  // donanma mermisi (CC-BY 3.0)
   // ahşap çekiç: beş vuruştan dördü ayrı varyasyon (CC BY-NC 4.0)
   { ad: 'hammer', file: '106481__robinhood76__02052-wooden-hammering.wav', from: .18, to: .43, fade: .12, peak: .8 },
   { ad: 'hammer_2', file: '106481__robinhood76__02052-wooden-hammering.wav', from: .43, to: .72, fade: .12, peak: .8 },
@@ -24,11 +21,9 @@ const CUTS = [
   { ad: 'bugle', file: '329349__cafeface__a7p2-trumpet.wav', from: .42, to: 3.3, fade: .15, peak: .85 },                    // borazan (CC BY-NC 3.0)
   { ad: 'horn', file: '371535__robinhood76__06934-distant-ship-horn.wav', from: 0, to: 4.7, fade: 1.2, peak: .85 },            // gemi düdüğü (CC BY-NC 4.0)
   { ad: 'chop', file: '386223__ldezem__wood-chopping-1.wav', from: 0, to: 1.0, fade: .4, peak: .85, halves: 2 },             // balta (CC0); 96 kHz → 24 kHz
-  { ad: 'war', file: '232643__mensageirocs__environment-war-3.wav', from: 0, to: 5.6, fade: .6, peak: .85, keepRate: true },  // uzak çatışma dokusu (CC BY-NC 3.0); zaten 22 kHz
 ];
 /** MP3 (sabit bit hızı) çerçeve sınırından kesilir; çözmeden. Yağmur döngüsü (CC BY-NC 4.0). */
 const MP3 = [
-  { ad: 'rain', file: '885122__benson_arizona__20261124_1553_rain.mp3', from: 20, to: 30 },
   // balta vuruşları (CC BY 3.0, Cheney777): MP3 çerçeve yan bilgisindeki global_gain sıçramalarından bulundu; vuruştan 3 çerçeve önce başlar
   { ad: 'chop_2', file: '544089__cheney777__axe-on-wood.mp3', from: 1.152, to: 1.944 }, // 1.22. sn vuruş
   { ad: 'chop_3', file: '544089__cheney777__axe-on-wood.mp3', from: 2.496, to: 3.288 }, // 2.57. sn vuruş
@@ -36,7 +31,7 @@ const MP3 = [
   { ad: 'chop_5', file: '544089__cheney777__axe-on-wood.mp3', from: 5.184, to: 5.976 }, // 5.26. sn vuruş
   { ad: 'chop_6', file: '544089__cheney777__axe-on-wood.mp3', from: 9.552, to: 10.344 }, // 9.62. sn vuruş
 ];
-const COPY = [{ ad: 'mg', file: '212602__pgi__machine-gun-001-loop.ogg' }]; // makineli tüfek (CC0)
+const COPY = []; // makineli tüfek artık paketten (tools/paket_sesleri.mjs)
 
 function readWav(path) {
   const b = readFileSync(path); let p = 12, fmt, off = 0, len = 0;

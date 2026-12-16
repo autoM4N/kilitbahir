@@ -19,6 +19,7 @@ export default {
   'log.title': 'Telegramme', 'log.sub': 'Nachrichten von der Front',
   'note.game': 'Ein vereinfachter Spielprototyp nach historischen Ereignissen. Die Karten sind schematisch; Zahlen und Verhältnisse sind für das Spiel erfunden.',
   'note.sounds': 'Gewehr-, Kanonen-, Axt-, Hammer-, Hornsignal-, Schiffshorn- und Regengeräusche sind Aufnahmen; der Rest wird im Browser erzeugt.',
+  'cr.pack': 'Kriegsgeräusche:',
   'cr.intro': 'Tonaufnahmen (Freesound, gekürzt):', 'cr.rifles': 'Gewehre', 'cr.and': 'und', 'cr.mg': 'Maschinengewehr', 'cr.axe': 'Axt',
   'cr.cannon': 'Kanone', 'cr.source': 'Quelle', 'cr.hammer': 'Hammer', 'cr.horn': 'Schiffshorn', 'cr.bugle': 'Signalhorn', 'cr.battle': 'ferne Schlacht', 'cr.rain': 'Regen',
   'menu.kicker': 'Straße der Dardanellen · 1915', 'menu.tag': 'Halte die Meerenge: vier Kapitel vom 18. März bis Anafartalar',

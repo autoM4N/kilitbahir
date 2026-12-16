@@ -20,6 +20,7 @@ const TEMEL = {
   'log.title': 'Telgraflar', 'log.sub': 'Cepheden gelen haberler',
   'note.game': 'Tarihî olaylardan esinlenen, basitleştirilmiş bir oyun prototipi. Haritalar şematiktir; sayılar ve oranlar oyun için uydurulmuştur.',
   'note.sounds': 'Silah, top, balta, çekiç, borazan, gemi düdüğü ve yağmur sesleri kayıttır; diğerleri tarayıcıda sentezlenir.',
+  'cr.pack': 'Savaş sesleri:',
   'cr.intro': 'Ses kayıtları (Freesound, kırpılarak kullanıldı):', 'cr.rifles': 'tüfekler', 'cr.and': 've', 'cr.mg': 'makineli tüfek', 'cr.axe': 'balta',
   'cr.cannon': 'top', 'cr.source': 'kaynağı', 'cr.hammer': 'çekiç', 'cr.horn': 'gemi düdüğü', 'cr.bugle': 'borazan', 'cr.battle': 'uzak çatışma', 'cr.rain': 'yağmur',
   'menu.kicker': 'Bahr-i Sefid Boğazı · 1915', 'menu.tag': 'Boğaz’ı savun: 18 Mart’tan Anafartalar’a dört bölüm',

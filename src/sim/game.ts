@@ -164,7 +164,7 @@ function newDay(st: GameState) {
     if (st.day > st.quietUntil) {
       const cb = !!st.bomb.cb, n = cb ? 10 : 8, spread = cb ? 90 : 150; // karşı batarya: bataryanın üstüne toplu ateş
       for (let i = 0; i < n; i++) st.shells.push({ x: st.bomb.x + (rnd(st) - .5) * spread, y: st.bomb.y + (rnd(st) - .5) * spread, at: st.t + i * 3 });
-      logM(st, 'bombardiman', {}, 'bad');
+      logM(st, 'bombardiman', {}, 'bad'); st.fx.push({ t: 'incoming', bx: st.bomb.x, by: st.bomb.y }); // gelen merminin ıslığı
     }
     st.bomb = null;
   }

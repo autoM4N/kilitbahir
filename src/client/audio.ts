@@ -1,14 +1,24 @@
 // Ses motoru: gerçek kayıt varsa onu çalar (src/client/assets/sfx/<ad>.wav|ogg|mp3), yoksa Web Audio ile anında sentezler.
-// Kayıtlar tools/sesleri_hazirla.mjs ile docs/sounds’tan üretilir; lisanslar docs/SES-KAYNAKLARI.md’de.
+// Savaş sesleri Western Front Sound Sampler paketinden (tools/paket_sesleri.mjs); borazan, gemi düdüğü, balta ve çekiç
+// tools/sesleri_hazirla.mjs ile docs/sounds’tan üretilir. Lisanslar docs/SES-KAYNAKLARI.md’de.
 // Aynı ad için birden çok dosya varyasyon olur: rifle.wav, rifle_2.wav … (her çalışta rastgele biri).
 
 export type Sfx = 'rifle' | 'erifle' | 'mg' | 'cannon' | 'boom' | 'chop' | 'pick' | 'hammer' | 'deposit' | 'built' | 'trained' | 'bugle' | 'bell' | 'click' | 'die' | 'wreck'
-  | 'slash' | 'charge' | 'baa' | 'splash' | 'victory' | 'defeat' | 'letter' | 'rain' | 'horn' | 'war';
+  | 'slash' | 'charge' | 'baa' | 'splash' | 'victory' | 'defeat' | 'letter' | 'rain' | 'horn' | 'war'
+  | 'echo' | 'howitzer' | 'blast' | 'shrapnel' | 'debris' | 'incoming' | 'overhead' | 'gong' | 'phone' | 'thunder' | 'crickets' | 'trench'
+  | 'skylark' | 'hooves' | 'snort' | 'talk' | 'flare' | 'bullet' | 'wire' | 'armour' | 'pistol' | 'plane';
 
 /** Kayıt dosyaları (Vite derlemede URL’ye, tek dosyalık sürümde gömülü veriye çevirir). */
 const SAMPLE_URLS = import.meta.glob('./assets/sfx/*.{wav,ogg,mp3}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 /** Kayıtların sentez seslerine göre düzeyi (kayıtlar -1 dB tepeye eşitlenmiş; sık çalan sesler kısık). */
-const SAMPLE_GAIN: Partial<Record<Sfx, number>> = { rifle: .32, erifle: .26, mg: .3, cannon: .75, boom: .85, hammer: .3, chop: .3, bugle: .55, horn: .6, war: .5 };
+const SAMPLE_GAIN: Partial<Record<Sfx, number>> = {
+  rifle: .4, erifle: .32, mg: .32, cannon: .8, echo: .35, howitzer: .85, boom: .9, blast: .6, shrapnel: .45, debris: .5, incoming: .6, overhead: .5,
+  wire: .5, armour: .45, pistol: .4, plane: .45,
+  wreck: .8, charge: .7, gong: .5, phone: .55, thunder: .75, skylark: .35, hooves: .5, snort: .4, talk: .4, flare: .5, bullet: .3,
+  hammer: .3, chop: .3, bugle: .55, horn: .6, war: .6,
+};
+/** Kaydın çalma hızı: düşman tüfeği aynı kayıttan, biraz pes (farklı silah gibi) duyulur. */
+const SAMPLE_RATE: Partial<Record<Sfx, number>> = { erifle: .86 };
 
 export class AudioEngine {
   private samples: Partial<Record<Sfx, AudioBuffer[]>> = {};
@@ -37,6 +47,7 @@ export class AudioEngine {
     const d = this.noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     this.startAmbience();
     this.loadSamples();
+    this.occasional();
   }
   /** Kayıtları arka planda yükler; yüklenemeyen ya da çözülemeyen ses sentezle çalmaya devam eder. */
   private loadSamples() {
@@ -52,7 +63,7 @@ export class AudioEngine {
   private sample(s: Sfx, out: AudioNode, vol: number, at = 0, rate = 1): number {
     const list = this.samples[s]; if (!list?.length) return 0;
     const c = this.ctx!, buf = list[(Math.random() * list.length) | 0], src = c.createBufferSource(), g = c.createGain();
-    src.buffer = buf; src.playbackRate.value = rate * (.93 + Math.random() * .14);
+    src.buffer = buf; src.playbackRate.value = rate * (SAMPLE_RATE[s] ?? 1) * (.93 + Math.random() * .14);
     g.gain.value = vol * (SAMPLE_GAIN[s] ?? 1) * (.85 + Math.random() * .3);
     src.connect(g); g.connect(out); src.start(c.currentTime + at);
     return buf.duration / src.playbackRate.value + at;
@@ -80,6 +91,10 @@ export class AudioEngine {
   private distant() {
     const c = this.ctx!, now = c.currentTime, n = 1 + (Math.random() * 3 | 0);
     const pan = c.createStereoPanner(); pan.pan.value = Math.random() * 1.6 - .8; pan.connect(this.ambBus);
+    if (this.samples.overhead?.length && this.war > .3 && Math.random() < .12) { // tepeden geçen uzak mermi
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; lp.connect(pan);
+      this.sample('overhead', lp, 1.1, 0); setTimeout(() => { lp.disconnect(); pan.disconnect(); }, 4000); return;
+    }
     if (this.samples.war?.length && this.war > .3 && Math.random() < .35) { // uzak çatışma kaydı: boğuk ve kısık
       const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900 + Math.random() * 600; lp.connect(pan);
       this.sample('war', lp, 1.4 + this.war, 0, .9); setTimeout(() => { lp.disconnect(); pan.disconnect(); }, 8000); return;
@@ -105,7 +120,7 @@ export class AudioEngine {
       if (this.loading > 0) return; // kayıtlar yüklenince kur: rain.* varsa onu çalsın
       this.rainG = c.createGain(); this.rainG.gain.value = 0; this.rainG.connect(this.master);
       const rec = this.samples.rain?.[0], src = c.createBufferSource(); src.loop = true;
-      if (rec) { this.rainLoop(rec); this.setRain(level); return; } // kayıt: iki kopya geçişli döngü (dikiş duyulmaz)
+      if (rec) { this.loopSample(rec, this.rainG); this.setRain(level); return; } // kayıt: iki kopya geçişli döngü (dikiş duyulmaz)
       else { // sentez: yüksek geçiren hışırtı + alçak gürültü uğultusu, hafif dalgalanan
         src.buffer = this.noise; src.playbackRate.value = 1.3;
         const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
@@ -118,30 +133,62 @@ export class AudioEngine {
       }
       src.start();
     }
-    this.rainG.gain.setTargetAtTime(Math.max(0, Math.min(1, level)) * .22, c.currentTime, .8);
+    this.rainLevel = Math.max(0, Math.min(1, level));
+    this.rainG.gain.setTargetAtTime(this.rainLevel * .22, c.currentTime, .8);
   }
-  /** Kaydı döngüde çalar: her kopya bitmeden 1,5 sn önce yenisi yavaşça açılır, eskisi kısılır. MP3 baş/son boşluğu atlanır. */
-  private rainLoop(buf: AudioBuffer) {
+  private rainLevel = 0;
+  /** Kaydı döngüde çalar: her kopya bitmeden 1,5 sn önce yenisi yavaşça açılır, eskisi kısılır. Baş ve sondaki 0,1 sn atlanır. */
+  private loopSample(buf: AudioBuffer, out: GainNode) {
     const c = this.ctx!, X = 1.5, head = .1, len = buf.duration - head - .1;
     const one = (at: number) => {
-      const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.connect(g); g.connect(this.rainG!);
+      const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.connect(g); g.connect(out);
       g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(1, at + X); g.gain.setValueAtTime(1, at + len - X); g.gain.linearRampToValueAtTime(0, at + len);
       s.start(at, head, len);
       setTimeout(() => one(at + len - X), Math.max(0, (at + len - X - c.currentTime - 1) * 1000)); // bir sonrakini 1 sn önceden planla
     };
     one(c.currentTime + .05);
   }
+  /** Gece cırcır böcekleri ve gündüz siper yaşamı döngüleri (kayıtlar yüklenince kurulur). */
+  private loops: Partial<Record<'crickets' | 'trench', GainNode>> = {};
+  private night = 0; private land = false;
+  /**
+   * Sahne: night 0 (gündüz) … 1 (gece), land: kara cephesi ve çatışma sürüyor (siper sesleri).
+   * Gece cırcır böcekleri, gündüz karada siper yaşamı; sakin gündüzlerde arada bir tarla kuşu.
+   */
+  setScene(night: number, land: boolean) {
+    const c = this.ctx; if (!c || this.loading > 0) return;
+    this.night = night; this.land = land;
+    const lv: Record<'crickets' | 'trench', number> = { crickets: night * .5, trench: land ? (1 - night) * .3 : 0 };
+    for (const k of ['crickets', 'trench'] as const) {
+      let g = this.loops[k];
+      if (!g) { const buf = this.samples[k]?.[0]; if (!buf) continue; g = this.loops[k] = c.createGain(); g.gain.value = 0; g.connect(this.master); this.loopSample(buf, g); }
+      g.gain.setTargetAtTime(lv[k], c.currentTime, 1.5);
+    }
+  }
+  /** Ara sıra çalan ortam sesleri: sağanakta gök gürültüsü, sakin gündüzde tarla kuşu. */
+  private occasional() {
+    setTimeout(() => {
+      const c = this.ctx;
+      if (c && !this.muted && c.state === 'running') {
+        if (this.rainLevel > .55 && Math.random() < .5) this.play('thunder', .5 + Math.random() * .5, Math.random() * 1.4 - .7);
+        else if (this.land && this.night < .2 && this.war > .3 && Math.random() < .12) this.play('plane', .5, Math.random() * 1.6 - .8); // İtilaf keşif uçağı
+        else if (this.night < .2 && this.war < .4 && Math.random() < .35) this.play('skylark', .6, Math.random() * 1.2 - .6);
+      }
+      this.occasional();
+    }, 9000 + Math.random() * 16000);
+  }
   setAmbience(level: number) { if (this.ctx) this.ambBus.gain.setTargetAtTime(Math.max(0, Math.min(1, level)) * .16, this.ctx.currentTime, .4); }
 
-  /** vol: 0-1 (uzaklığa göre), pan: -1..1 */
-  play(s: Sfx, vol = 1, pan = 0) {
+  /** vol: 0-1 (uzaklığa göre), pan: -1..1, delay: saniye (yalnızca kayıtlı seslerde; yankı ve düşen mermi için). */
+  play(s: Sfx, vol = 1, pan = 0, delay = 0) {
     const c = this.ctx; if (!c || this.muted || vol < .03 || c.state !== 'running') return;
-    const now = c.currentTime, gap = s === 'rifle' || s === 'erifle' ? .025 : s === 'mg' ? .09 : .05;
+    // makineli kaydı bir saniyelik bir taramadır: üst üste binmesin
+    const now = c.currentTime, gap = s === 'rifle' || s === 'erifle' ? .025 : s === 'mg' ? .8 : s === 'bullet' ? .3 : .05;
     if ((this.last[s] ?? 0) > now - gap || this.voices > 28) return;
     this.last[s] = now; this.voices++;
     const out = c.createStereoPanner(); out.pan.value = Math.max(-1, Math.min(1, pan)); out.connect(this.sfxBus);
     const done = (t: number) => setTimeout(() => { this.voices--; out.disconnect(); }, t * 1000 + 50);
-    const rec = this.sample(s, out, vol); if (rec) { done(rec); return; }
+    const rec = this.sample(s, out, vol, delay); if (rec) { done(rec); return; }
     const nz = (dur: number, type: BiquadFilterType, f: number, q: number, gain: number, at = 0, decay = dur) => {
       const n = c.createBufferSource(); n.buffer = this.noise; n.playbackRate.value = .8 + Math.random() * .4;
       const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;

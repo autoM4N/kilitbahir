@@ -19,6 +19,7 @@ export default {
   'log.title': 'Telegrams', 'log.sub': 'News from the front',
   'note.game': 'A simplified game prototype inspired by historical events. Maps are schematic; numbers and ratios are invented for the game.',
   'note.sounds': 'Rifle, cannon, axe, hammer, bugle, ship horn and rain sounds are recordings; the rest are synthesised in the browser.',
+  'cr.pack': 'War sounds:',
   'cr.intro': 'Sound recordings (Freesound, trimmed):', 'cr.rifles': 'rifles', 'cr.and': 'and', 'cr.mg': 'machine gun', 'cr.axe': 'axe',
   'cr.cannon': 'cannon', 'cr.source': 'source', 'cr.hammer': 'hammer', 'cr.horn': 'ship horn', 'cr.bugle': 'bugle', 'cr.battle': 'distant battle', 'cr.rain': 'rain',
   'menu.kicker': 'Strait of the Dardanelles · 1915', 'menu.tag': 'Hold the Straits: four chapters from 18 March to Anafartalar',

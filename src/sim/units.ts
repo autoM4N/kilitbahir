@@ -86,7 +86,7 @@ export function tickWorker(st: GameState, u: Unit) {
         b.done = true; st.dirty = true;
         if (B.hp - b.hp < 1) b.hp = B.hp; // inşaatta biriken kayan nokta artığını sil (799.9999… değil 800)
         if (b.k === 'tarla') addNode(st, 'tarla', b.tx, b.ty, b.id);
-        st.fx.push({ t: 'built', bx: (R.x0 + R.x1) / 2, by: (R.y0 + R.y1) / 2, side: u.side }); if (!u.side) st.stats.built++; if (st.pst) st.pst.built[uOwn(u)]++;
+        st.fx.push({ t: 'built', bx: (R.x0 + R.x1) / 2, by: (R.y0 + R.y1) / 2, side: u.side, k: b.k }); // k: bina türü (siperde tel örgü sesi) if (!u.side) st.stats.built++; if (st.pst) st.pst.built[uOwn(u)]++;
         logPM(st, uOwn(u), 'tamamlandi', { b: b.k }, 'good');
       }
       return;
@@ -212,7 +212,7 @@ export function tickSoldier(st: GameState, u: Unit) {
         u.cd = D.cd!; u.act = 'fire'; u.actT = st.t;
         if (melee) {
           const charge = u.run > 110; // uzaktan koşarak gelen (sipahi ya da süngülü piyade) ilk darbeyi iki kat vurur
-          st.fx.push({ t: charge ? 'charge' : 'slash', ax: u.x, ay: u.y, bx: tx, by: ty });
+          st.fx.push({ t: charge ? 'charge' : 'slash', ax: u.x, ay: u.y, bx: tx, by: ty, k: u.k }); // k: sipahi hücumunda nal sesi
           if (rnd(st) < P.hit) hurt(P.dmg * (charge ? 2.2 : 1));
           u.run = 0;
         } else {
@@ -339,7 +339,7 @@ export function tickBuilding(st: GameState, b: Building) {
         st.fx.push({ t: 'shell', ax: cx, ay: cy, bx: ix, by: iy });
         for (const e of st.units) if (e.side !== side && dist(e.x - ix, e.y - iy) < D.splash) damageUnit(st, e, D.dmg!);
       } else {
-        st.fx.push({ t: 'shot', ax: cx, ay: cy - 10, bx: best.x, by: best.y });
+        st.fx.push({ t: 'shot', ax: cx, ay: cy - 10, bx: best.x, by: best.y, k: b.k }); // k: karargâhta subay tabancası
         if (rnd(st) < D.hit!) damageUnit(st, best, D.dmg!);
       }
     }

@@ -1,5 +1,15 @@
 # Ses kaynakları ve lisanslar
 
+## Western Front Sound Sampler (Turkraft Games), 16 Aralık 2026'dan beri
+
+Tüfek, makineli tüfek, top, patlama, mermi ıslığı, uzak çatışma, yağmur, gece ve siper ortamı, gök gürültüsü, alarm gongu, sahra telefonu, at, tarla kuşu ve süngü hücumu sesleri bu paketten. Eşleştirme ve kopyalama: `node tools/paket_sesleri.mjs` (hangi dosyanın hangi ses olduğu betiğin içinde yazıyor).
+
+Lisans: ticari ya da değil, oyunun içinde dağıtılabilir, değiştirilebilir; atıf istenmiyor (jenerikte yine de var). **Ham dosyalar ayrıca paylaşılamaz**: paketi açık bir repoya koyma. Kaynak: https://turkraftgames.itch.io/western-front-sounds
+
+Aşağıdaki tablodaki `rifle`, `erifle`, `mg`, `cannon`, `boom`, uzak çatışma (`war`) ve yağmur (`rain`) kayıtları artık oyunda değil; paket sesleri onların yerini aldı. Borazan, gemi düdüğü, balta ve çekiç hâlâ Freesound kayıtları.
+
+## Eski kayıtlar (Freesound)
+
 Ham kayıtlar `docs/sounds/` altında. Oyunun kullandığı kırpılmış kopyalar `src/client/assets/sfx/` altında ve `node tools/sesleri_hazirla.mjs` ile üretiliyor. Dosyası olmayan sesler `src/client/audio.ts` içinde sentezlenmeye devam ediyor.
 
 Lisanslar 12 Aralık 2026’da Freesound sayfalarından kontrol edildi.

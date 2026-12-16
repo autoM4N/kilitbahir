@@ -106,13 +106,30 @@ export class Renderer {
         shot: ['rifle', .5], mg: ['mg', .55], eshot: ['erifle', .45], shell: ['cannon', .9], bboom: ['boom', 1], chop: ['chop', .5], pick: ['pick', .5],
         hammer: ['hammer', .45], deposit: ['deposit', .5], built: ['built', .9], repaired: ['built', .6], trained: ['trained', .8], die: ['die', .4], wreck: ['wreck', 1],
         slash: ['slash', .6], charge: ['charge', .9], baa: ['baa', .5], demolish: ['wreck', .8], embark: ['splash', .4],
-        lagim: ['boom', 1], bayonet: ['charge', 1], defuse: ['built', .7], mine: ['boom', 1], sink: ['wreck', 1], shiphit: ['boom', .55], splash: ['splash', .5],
+        lagim: ['boom', 1], bayonet: ['charge', 1], defuse: ['built', .7], mine: ['boom', 1], sink: ['wreck', 1], shiphit: ['blast', .7], splash: ['splash', .5],
+        incoming: ['incoming', 1],
       };
-      if (f.t === 'landing') audio.play('bugle', .9);
+      const night = isNight(this.cs.st);
+      if (f.t === 'shell') { // atış: zırhlı ağır top, karada sahra topu ve vadide yankısı; karaya düşen topçu mermisinde şarapnel
+        const ship = this.water(f.ax ?? f.bx, f.ay ?? f.by);
+        audio.play(ship ? 'howitzer' : 'cannon', .9 * near, pan);
+        if (!ship) { audio.play('echo', .6 * near, -pan, .35); if (!wet) audio.play('shrapnel', .7 * Math.max(0, 1 - Math.hypot(f.bx - cx, f.by - cy) / (span * 1.1)), (f.bx - cx) / (span * .6), .45); }
+        continue;
+      }
+      if (f.t === 'shot' && f.k === 'karargah') { audio.play('pistol', .7 * near, pan); continue; } // karargâhı subaylar savunur
+      if (f.t === 'charge' && f.k === 'sipahi') { audio.play('hooves', near, pan); continue; } // sipahi dörtnala yüklenir
+      if (f.t === 'built' && f.k === 'siper') audio.play('wire', Math.max(.4, near), pan, .3); // siperin önüne tel örgü
+      if (f.t === 'shiphit') audio.play('armour', .7 * near, pan, .05); // zırh sacına isabet
+      if ((f.t === 'wreck' || f.t === 'demolish') || (f.t === 'bboom' && !wet && Math.random() < .3)) audio.play('debris', .8 * near, pan, .5); // düşen moloz
+      if (f.t === 'eshot' && Math.random() < .08) audio.play('bullet', .6 * near, pan); // ara sıra vızıltı, sekme ya da kum torbasına isabet
+      if (f.t === 'lagim') audio.play('debris', near, pan, .9);
+      if (f.t === 'embark' && Math.random() < .3) audio.play('talk', .5 * near, pan);
+      if (f.t === 'trained' && (f.k === 'sipahi' || f.k === 'kagni')) { audio.play(f.k === 'sipahi' ? 'hooves' : 'snort', Math.max(.4, near), pan); continue; }
+      if (f.t === 'landing') { audio.play('bugle', .9); if (night) audio.play('flare', .8, pan); } // gece çıkarmasında işaret fişeği
       else if (f.t === 'letter') audio.play('letter', .7);
       else if (f.t === 'horn') audio.play('horn', .9, pan); // uzaktan gelir: uzaklıkla kısılmaz
-      else if (f.t === 'pass') audio.play('bell', 1);
-      else if (f.t === 'alarm') audio.play('bell', .8);
+      else if (f.t === 'pass') audio.play('gong', 1);
+      else if (f.t === 'alarm') audio.play('gong', .8);
       else { const m = map[f.t]; if (m) audio.play(m[0], m[1] * (f.t === 'built' || f.t === 'trained' ? Math.max(.4, near) : near), pan); }
     }
   }

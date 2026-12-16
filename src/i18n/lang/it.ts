@@ -19,6 +19,7 @@ export default {
   'log.title': 'Telegrammi', 'log.sub': 'Notizie dal fronte',
   'note.game': 'Un prototipo di gioco semplificato ispirato a eventi storici. Le mappe sono schematiche; numeri e proporzioni sono inventati per il gioco.',
   'note.sounds': 'I suoni di fucile, cannone, ascia, martello, tromba, sirena navale e pioggia sono registrazioni; il resto è sintetizzato nel browser.',
+  'cr.pack': 'Suoni di guerra:',
   'cr.intro': 'Registrazioni audio (Freesound, tagliate):', 'cr.rifles': 'fucili', 'cr.and': 'e', 'cr.mg': 'mitragliatrice', 'cr.axe': 'ascia',
   'cr.cannon': 'cannone', 'cr.source': 'fonte', 'cr.hammer': 'martello', 'cr.horn': 'sirena navale', 'cr.bugle': 'tromba', 'cr.battle': 'battaglia lontana', 'cr.rain': 'pioggia',
   'menu.kicker': 'Stretto dei Dardanelli · 1915', 'menu.tag': 'Tieni lo stretto: quattro capitoli dal 18 marzo ad Anafartalar',

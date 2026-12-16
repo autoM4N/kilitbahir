@@ -3,6 +3,10 @@ import { dateOf, esc, rumiOf, type ClientState } from '../state';
 import { bDesc, bName, bShort, fName, logText, nDesc, nName, rName, sx, t, uDesc, uName } from '../names';
 import type { OurUnitDef } from '../../sim/config';
 import { icon } from './icons';
+import { audio } from '../audio';
+
+/** Kendi sesi olmayan uyarı telgrafları gelince sahra telefonu çalar (açlık, tamir durdu, topçunun cephanesi bitti). */
+const PHONE_MSG = new Set(['ac', 'tamirDurdu', 'topcuCephane']);
 import { kuleLv, kuleNext, kuleSight, tabyaLv, tabyaNext, tabyaRange } from '../../sim/naval';
 
 /** Gözcü kulesinin seviye adı. */
@@ -159,11 +163,20 @@ export class Hud {
       : t('hint.default');
     if (st.log.length !== this.logN || st.log.length === 80) {
       this.logN = st.log.length;
+      // yeni telgraflar: sondan geriye, en son görülene kadar (liste 80'de kaydığı için uzunluğa bakılmaz)
+      const last = st.log[st.log.length - 1];
+      if (this.seenLog && last !== this.seenLog) {
+        for (let i = st.log.length - 1; i >= 0 && st.log[i] !== this.seenLog; i--) {
+          const l = st.log[i]; if (l.m && PHONE_MSG.has(l.m) && (l.p === undefined || l.p === cs.me || l.p === A)) { audio.play('phone', .5); break; }
+        }
+      }
+      this.seenLog = last ?? null;
       $('log').innerHTML = st.log.filter(l => l.p === undefined || l.p === cs.me || l.p === A).slice(-40).reverse().map(l => l.kind === 'letter'
         ? `<p class="letter"><time>${dateOf(F.start, l.day, true)}</time><b>✉ ${esc(l.from ? sx(l.from) : t('log.letter'))}</b>${esc(logText(l))}${l.from === M.ateskesGunu ? '' : `<em>${t('log.letterNote')}</em>`}</p>`
         : `<p class="${l.kind}"><time>${dateOf(F.start, l.day, true)}</time>${l.from ? `<b class="tel">${esc(sx(l.from))}:</b> ` : ''}${esc(logText(l))}</p>`).join('');
     }
   }
-  reset() { this.sigS = this.sigC = ''; this.logN = -1; }
+  private seenLog: { day: number } | null = null;
+  reset() { this.sigS = this.sigC = ''; this.logN = -1; this.seenLog = null; }
 }
 function moraleWord(m: number) { return t(m >= 85 ? 'mor.high' : m >= 60 ? 'mor.good' : m >= 40 ? 'mor.shaken' : m >= CFG.MOR_BREAK ? 'mor.broken' : 'mor.routed'); }

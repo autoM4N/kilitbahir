@@ -19,6 +19,7 @@ export default {
   'log.title': '电报', 'log.sub': '前线消息',
   'note.game': '受历史事件启发的简化游戏原型。地图为示意图；数字与比例均为游戏虚构。',
   'note.sounds': '步枪、火炮、斧头、锤子、军号、汽笛和雨声为真实录音；其余声音在浏览器中合成。',
+  'cr.pack': '战争音效：',
   'cr.intro': '录音（Freesound，已剪辑）：', 'cr.rifles': '步枪', 'cr.and': '和', 'cr.mg': '机枪', 'cr.axe': '斧头',
   'cr.cannon': '火炮', 'cr.source': '来源', 'cr.hammer': '锤子', 'cr.horn': '汽笛', 'cr.bugle': '军号', 'cr.battle': '远处的战斗', 'cr.rain': '雨',
   'menu.kicker': '达达尼尔海峡 · 1915', 'menu.tag': '守住海峡：从 3 月 18 日到阿纳法塔拉尔的四个章节',

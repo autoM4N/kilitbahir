@@ -19,6 +19,7 @@ export default {
   'log.title': 'Télégrammes', 'log.sub': 'Nouvelles du front',
   'note.game': 'Un prototype de jeu simplifié inspiré d’événements historiques. Les cartes sont schématiques ; chiffres et proportions sont inventés pour le jeu.',
   'note.sounds': 'Les sons de fusil, canon, hache, marteau, clairon, sirène de navire et pluie sont des enregistrements ; les autres sont synthétisés dans le navigateur.',
+  'cr.pack': 'Sons de guerre :',
   'cr.intro': 'Enregistrements sonores (Freesound, coupés) :', 'cr.rifles': 'fusils', 'cr.and': 'et', 'cr.mg': 'mitrailleuse', 'cr.axe': 'hache',
   'cr.cannon': 'canon', 'cr.source': 'source', 'cr.hammer': 'marteau', 'cr.horn': 'sirène de navire', 'cr.bugle': 'clairon', 'cr.battle': 'combat lointain', 'cr.rain': 'pluie',
   'menu.kicker': 'Détroit des Dardanelles · 1915', 'menu.tag': 'Tenez le détroit : quatre chapitres du 18 mars à Anafartalar',

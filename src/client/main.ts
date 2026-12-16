@@ -1,5 +1,5 @@
 import '../style.css';
-import { CFG, FRONTS, TS, actor, applyCmd, bRect, buildableFor, createGame, damaged, hq, isNight, mineU, rainAt, loadGame, rebuild, saveGame, step, teamOf, type Command, type CommandBody, type FrontId, type GameState, type Pid, type Zorluk } from '../sim';
+import { CFG, FRONTS, TS, actor, applyCmd, bRect, buildableFor, createGame, damaged, hq, isNight, mineU, nightLevel, rainAt, loadGame, rebuild, saveGame, step, teamOf, type Command, type CommandBody, type FrontId, type GameState, type Pid, type Zorluk } from '../sim';
 import { audio } from './audio';
 import { Input, type HoverKind } from './input';
 import { Renderer } from './render/world';
@@ -122,7 +122,7 @@ function startDuel(st: GameState, me: Pid) {
   started = true; audio.unlock(); audio.play('bugle', .7);
   const n = natOf(st, me); toast(t('toast.commander', { nation: NATION_NAME(n), faction: FACTION(n), dir: t(cs.team ? 'dir.west' : 'dir.east') }));
 }
-const online = new Online({ start: startDuel, quit: () => { cs.online = false; started = false; openMenu(); }, note: msg => toast(msg) });
+const online = new Online({ start: startDuel, quit: () => { cs.online = false; started = false; openMenu(); }, note: msg => { toast(msg); audio.play('phone', .5); } }); // takım arkadaşı koptu, döndü, bıraktı: sahra telefonu
 function chooseFront(f?: FrontId) { if (started) autosave(); started = false; showFrontSelect(startFront, openMenu, f); }
 
 // ---------- Kayıt ----------
@@ -150,6 +150,7 @@ function continueSave() {
 }
 function openMenu() {
   autosave(); started = false; $('modal').hidden = true;
+  audio.setScene(0, false); audio.setRain(0); audio.setWar(.35); audio.setAmbience(.8); // menü: deniz, uzaktan top; yağmur ve siper sesi susar
   showMenu(saveInfo(), {
     cont: continueSave, campaign: () => chooseFront(), duel: () => online.open(),
     // yeni harekât: kayıt ve ilerleme silinir, menü kapanır, harekât haritası 1. bölümle açılır
@@ -287,6 +288,7 @@ function loop(now: number) {
   if (started) { const c = st.map, mx = Math.floor((cs.cam.x + cs.view.w / cs.cam.z / 2) / TS), my = Math.floor((cs.cam.y + cs.view.h / cs.cam.z / 2) / TS); let sea = 0, n = 0; for (let y = my - 6; y <= my + 6; y += 2) for (let x = mx - 10; x <= mx + 10; x += 2) { n++; if (x < 0 || y < 0 || x >= c.w || y >= c.h || c.t[y * c.w + x] === 2) sea++; } audio.setAmbience(.35 + sea / n);
     // uzak top sesi: çıkarmadan sonra, gece ve ateşkeste azalır
     const F = FRONTS[st.front], fight = st.status === 'play' && st.day >= F.landingDay && !st.flags.tahliye ? (st.day <= st.quietUntil ? .05 : isNight(st) ? .3 : .75) : 0;
+    audio.setScene(nightLevel(st.day, (st.t % CFG.DAY) / CFG.DAY), !!F.beaches.length && st.day >= F.landingDay && !F.pvp); // gece cırcır böcekleri, karada siper sesi
     audio.setWar(fight); audio.setRain(st.status === 'play' || st.status === 'won' || st.status === 'lost' ? rainAt(st, st.day, (st.t % CFG.DAY) / CFG.DAY) : 0); }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (cs.confirmDemolish && cs.confirmDemolish !== cs.selB) cs.confirmDemolish = 0;
