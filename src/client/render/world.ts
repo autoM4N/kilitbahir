@@ -126,6 +126,7 @@ export class Renderer {
       if (f.t === 'grenade') { audio.play('blast', .55 * near, pan, .32); continue; } // fitil, sonra patlama
       if (f.t === 'hero') { audio.play('bugle', 1); audio.play('charge', f.k === 'kemal' ? .9 : .5, pan, .6); continue; } // emir: boru ve askerlerin cevabı
       if (f.t === 'plane' || f.t === 'recon') { audio.play('plane', .9); continue; }
+      if (f.t === 'hill') { audio.play('bugle', f.side === this.cs.team ? .7 : .4); continue; } // tepe ele geçti
       if (f.t === 'car') { audio.play('engine', Math.max(.5, near), pan); continue; } // zırhlı otomobil karaya çıktı
       if (f.t === 'down') { audio.play('flak', near, pan); audio.play('boom', .7 * near, pan, 1.6); continue; }
       if (f.t === 'trained' && f.k === 'komutan') { audio.play('bugle', 1); audio.play('charge', .5, pan, .5); continue; }
@@ -189,6 +190,7 @@ export class Renderer {
     for (const k of this.corpses) if (vis(k.x, k.y)) this.skin.drawCorpse(c, k.x, k.y, k.k, k.side, now - k.born, k.o);
     this.corpses = this.corpses.filter(k => now - k.born < 4200);
     for (const n of st.nodes) if (n.kind !== 'tarla' && vis(n.tx * TS, n.ty * TS)) this.node(n);
+    this.hillFlags(st, now, vis); // ele geçirilen tepelerde bayrak, ele geçirme ilerlemesi
     // çıkarma gemileri ve sandallar
     const active = new Set(st.spawns.filter(s => s.beach >= 0).map(s => s.beach)); // güneyden karadan gelenin gemisi yok
     for (const b of active) { const B = F.beaches[b], sp = st.spawns.filter(s => s.beach === b), mx = sp.reduce((a, s) => a + s.x, 0) / sp.length, my = sp.reduce((a, s) => a + s.y, 0) / sp.length, o = this.offshore(mx, my, B.dir[0], B.dir[1], 6); this.ship(o.x - B.dir[1] * 95 + Math.sin(t * .4 + b) * 8, o.y + B.dir[0] * 95, 1.2, 'gemi4'); } // muhribin yanında
@@ -535,6 +537,27 @@ export class Renderer {
     }
   }
   /** Bir noktadan verilen yönde ilk açık denize kadar ilerleyip gemi için konum verir. */
+  /** Tepe bayrakları: tutan tarafın bayrağı zirvede dalgalanır; ele geçirilirken zirvede ilerleme halkası. */
+  private hillFlags(st: GameState, now: number, vis: (x: number, y: number) => boolean) {
+    if (!st.hills) return;
+    const c = this.c, F = FRONTS[st.front];
+    const natFor = (side: number): Nation => {
+      if (st.mode) { const p = (st.pl ?? []).findIndex(q => q.team === side); return natOf(st, Math.max(0, p)); }
+      return side === 0 ? 'tr' : st.front === 'ariburnu' ? 'au' : 'gb'; // hikâye: Arıburnu'nda Anzaklar, öbürlerinde İngilizler
+    };
+    st.hills.forEach((H, i) => {
+      const [cx, cy, , ry] = F.hills[i], x = cx * TS, y = (cy - ry * .15) * TS; if (!vis(x, y)) return;
+      if (H.by >= 0 && H.prog > 0) { // ele geçirme halkası
+        c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 5; c.beginPath(); c.arc(x, y - 18, 14, 0, 7); c.stroke();
+        c.strokeStyle = H.by === this.cs.team ? '#e8c45a' : '#d23a3a'; c.lineWidth = 3; c.beginPath(); c.arc(x, y - 18, 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * H.prog / CFG.HILL_CAP); c.stroke();
+      }
+      if (H.own < 0) return;
+      c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(x + 3, y + 1, 7, 2.5, 0, 0, 7); c.fill();
+      c.fillStyle = '#8a8270'; for (const [dx, dy] of [[-4, 0], [3, -1], [0, 1.5], [-1, -2.5], [4, 1.5]]) { c.beginPath(); c.arc(x + dx, y + dy, 2.4, 0, 7); c.fill(); } // taş yığını
+      c.strokeStyle = '#3a2a1a'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - 34); c.stroke();
+      c.save(); c.translate(x + 1, y - 34); c.transform(1, Math.sin(now / 280 + i) * .08, 0, 1, 0, 0); natFlag(c, natFor(H.own), 0, 0, 1.05); c.restore();
+    });
+  }
   /** Canlılık: koyların açığında daire çizen martılar, ara sıra haritayı boydan boya geçen kuş sürüsü. Gece ve yağmurda yok. */
   private birds(st: GameState, now: number) {
     const F = FRONTS[st.front]; if (F.pvp || isNight(st) || rainAt(st, st.t) > .2) return;

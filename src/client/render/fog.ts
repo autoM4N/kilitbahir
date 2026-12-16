@@ -1,9 +1,9 @@
 // Savaş sisi: yalnızca görsel. Simülasyon (ve düşman yapay zekâsı) her şeyi bilir; oyuncu ise
 // yalnızca birliklerinin ve binalarının gördüğünü görür. Tepeler ve gözcü kulesi uzağı gösterir, gece görüş kısalır.
-import { CFG, TS, T_HILL, bSide, isNight, type GameState, type Side } from '../../sim';
+import { CFG, FRONTS, TS, T_HILL, bSide, holdsHill, isNight, type GameState, type Side } from '../../sim';
 import { kuleSight } from '../../sim/naval';
 
-const UNIT_SIGHT = 7, BLD_SIGHT = 5, HILL_BONUS = 3;
+const UNIT_SIGHT = 7, BLD_SIGHT = 5, HILL_BONUS = 4; // HILL_BONUS: tuttuğumuz tepedeki askerin ek görüşü (kare)
 
 export class Fog {
   /** 0: hiç görülmedi · 1: daha önce görüldü (arazi bilinir) · 2: şu an görülüyor */
@@ -29,12 +29,14 @@ export class Fog {
     for (let i = 0; i < V.length; i++) if (V[i] === 2) V[i] = 1;
     const reveal = (px: number, py: number, r: number) => {
       const cx = Math.floor(px / TS), cy = Math.floor(py / TS);
-      if (cx >= 0 && cy >= 0 && cx < w && cy < h && T[cy * w + cx] === T_HILL) r += HILL_BONUS;
+      if (cx >= 0 && cy >= 0 && cx < w && cy < h && T[cy * w + cx] === T_HILL && holdsHill(st, this.me as Side, px, py)) r += HILL_BONUS;
       const R = Math.ceil(r), r2 = r * r;
       for (let dy = -R; dy <= R; dy++) { const y = cy + dy; if (y < 0 || y >= h) continue;
         for (let dx = -R; dx <= R; dx++) { const x = cx + dx; if (x < 0 || x >= w || dx * dx + dy * dy > r2) continue; V[y * w + x] = 2; } }
     };
     for (const u of st.units) if (u.side === this.me) reveal(u.x, u.y, UNIT_SIGHT * (night ? .6 : 1));
+    // tuttuğumuz tepe: zirveden çevresi görünür (asker inse de bayrak gözcüsü kalır)
+    if (st.hills) FRONTS[st.front].hills.forEach(([cx, cy, rx, ry], i) => { if (st.hills![i].own === this.me) reveal(cx * TS, cy * TS, (Math.max(rx, ry) + 3) * (night ? .6 : 1)); });
     if (this.me === 0) { // keşif tayyaresi (hikâye): havadaki uçak ve geçtiği şerit
       for (const s of st.sorties ?? []) reveal(s.x, s.y, CFG.RECON.sight * (night ? .6 : 1));
       for (const r of st.reveals ?? []) reveal(r.x, r.y, CFG.RECON.trail);

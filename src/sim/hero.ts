@@ -7,6 +7,7 @@ import { CFG } from './config';
 import { FRONTS } from './fronts';
 import { M } from './msg';
 import { logM } from './world';
+import { SOLDIER } from './daily';
 import type { Cost, GameState, HeroId, OurUnitKind, Unit } from './types';
 
 /** Bu oyunda eğitilebilecek kahraman (PvP'de ve kahramanı olmayan cephede yok). */
@@ -66,7 +67,9 @@ export function useAbility(st: GameState) {
 export function heroArrived(st: GameState) {
   const id = heroOf(st); if (!id) return;
   H(st).ready = Math.min(H(st).ready, st.t); // gelir gelmez emir verebilir
-  logM(st, 'komutanGeldi', { s: heroTitle(id) }, 'good');
+  // moral: Mustafa Kemal gelince bütün askerlerin morali tam (100); öbür komutanlarda %25 artar
+  for (const u of st.units) if (!u.side && SOLDIER(u)) u.mor = id === 'kemal' ? 100 : Math.min(100, u.mor * (1 + CFG.HERO.arriveMor));
+  logM(st, id === 'kemal' ? 'komutanGeldiTam' : 'komutanGeldi', { s: heroTitle(id) }, 'good');
 }
 
 /** Kahraman düştü: bütün askerlerin morali sarsılır, bekleme başlar. */

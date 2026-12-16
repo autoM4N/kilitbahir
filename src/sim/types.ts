@@ -95,7 +95,7 @@ export interface ResNode {
 
 export type FxKind = 'shot' | 'eshot' | 'mg' | 'shell' | 'bboom' | 'die' | 'chop' | 'pick' | 'deposit' | 'hammer'
   | 'built' | 'trained' | 'landing' | 'alarm' | 'wreck' | 'slash' | 'charge' | 'baa' | 'demolish' | 'loot' | 'embark' | 'heal' | 'rout' | 'bayonet' | 'lagim' | 'defuse' | 'mine' | 'sink' | 'pass' | 'letter' | 'shiphit' | 'splash' | 'repaired' | 'horn' | 'incoming'
-  | 'grenade' | 'hero' | 'plane' | 'down' | 'car' | 'recon';
+  | 'grenade' | 'hero' | 'plane' | 'down' | 'car' | 'recon' | 'hill';
 export interface Fx { t: FxKind; ax?: number; ay?: number; bx: number; by: number; side?: 0 | 1; o?: Pid /* sahibi oyuncu (PvP) */; k?: string }
 
 /** Düşman gemisi: zırhlı (bombardıman, geçmeye çalışır) ya da tarak (mayın tarama gemisi). */
@@ -204,6 +204,8 @@ export interface GameState {
   ships: Ship[];
   /** Kahraman: kaç kez düştü, en son hangi gün düştü, yeteneği hangi tick'te hazır. Eski kayıtlarda yok. */
   hero?: { lost: number; deadDay: number; ready: number };
+  /** Tepeler (FrontDef.hills sırasıyla): own tutan taraf (−1 kimse), by ele geçirmeye çalışan, prog ilerleme (tick). */
+  hills?: { own: -1 | 0 | 1; by: -1 | 0 | 1; prog: number }[];
   /** Cevat Bey'in tabya ateşi: bu tick'e kadar tabyalar iki kat hızlı ateş eder. */
   tabyaRush?: number;
   /** Gözcü uçakları (hikâye, kara cepheleri). */

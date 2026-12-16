@@ -1,4 +1,4 @@
-import { CFG, FRONTS, M, atLimit, buildableFor, RES_NAME, TS, actor, bById, bSide, hungry, mineB, mineU, resOf, canPay, damaged, isNight, rainAt, reachable, repairLeft, nById, popCap, popUsed, type BuildingKind, type NodeKind, type OurUnitKind, type ResKind, type Unit } from '../../sim';
+import { CFG, FRONTS, M, SOLDIER, atLimit, holdsHill, buildableFor, RES_NAME, TS, actor, bById, bSide, hungry, mineB, mineU, resOf, canPay, damaged, isNight, rainAt, reachable, repairLeft, nById, popCap, popUsed, type BuildingKind, type NodeKind, type OurUnitKind, type ResKind, type Unit } from '../../sim';
 import { dateOf, esc, rumiOf, type ClientState } from '../state';
 import { bDesc, bName, bShort, fName, heroAb, heroAbT, heroName, logText, nDesc, nName, rName, sx, t, uDesc, uName } from '../names';
 import type { OurUnitDef } from '../../sim/config';
@@ -65,6 +65,12 @@ export class Hud {
         : t('ration.none');
     }
     const pu = popUsed(st, A), pc = popCap(st, A); $('r-pop').textContent = `${pu}/${pc}`; $('r-pop').classList.toggle('full', pu >= pc);
+    { // askerlerin ortalama morali (işçi ve kağnı sayılmaz)
+      let sum = 0, n = 0; for (const u of st.units) if (mineU(st, cs.me, u) && SOLDIER(u)) { sum += u.mor; n++; }
+      const m = n ? Math.round(sum / n) : -1, el = $('r-mor');
+      el.textContent = m < 0 ? '–' : String(m); el.className = m < 0 ? '' : m < CFG.MOR_BREAK ? 'full' : m < 50 ? 'warn' : m >= 85 ? 'high' : '';
+      $('r-morbox').title = m < 0 ? t('res.mor.t') : `${t('res.mor.t')}: ${moraleWord(m)}`;
+    }
     for (const id of [...cs.sel]) if (!st.uIdx.has(id)) cs.sel.delete(id);
     if (cs.selB && !bById(st, cs.selB)) cs.selB = 0;
     if (cs.selN && !nById(st, cs.selN)) cs.selN = 0;
@@ -95,7 +101,7 @@ export class Hud {
       const hid = u.k === 'komutan' ? heroOf(st) : undefined; // kahraman: portre ve adı
       s = `${hid ? portrait(hid, 'selico') : icon.unit(u.k, 'selico')}<h3>${hid ? heroName(hid) : uName(u.k)}</h3><div class="sub">${ST[u.s] ?? ''}${cover ? t('st.cover') : ''}</div><div class="bar"><i style="width:${u.hp / D.hp * 100}%"></i></div>
         ${D.range ? `<div class="kv mor"><span>${t('sel.morale')}</span><b class="${u.mor < CFG.MOR_BREAK ? 'bad' : u.mor < 50 ? 'warn' : ''}">${moraleWord(u.mor)} (${Math.round(u.mor)})</b></div>` : ''}
-        <div class="sub">${t('sel.unitHp', { hp: Math.ceil(u.hp), max: D.hp })}${D.range ? t('sel.range', { n: Math.round(D.range / TS) }) + (st.map.t[Math.floor(u.y / TS) * st.map.w + Math.floor(u.x / TS)] === 3 ? t('sel.hill') : '') : ''} · ${uDesc(u.k)}</div>`;
+        <div class="sub">${t('sel.unitHp', { hp: Math.ceil(u.hp), max: D.hp })}${D.range ? t('sel.range', { n: Math.round(D.range / TS) }) + (holdsHill(st, u.side, u.x, u.y) ? t('sel.hill') : '') : ''} · ${uDesc(u.k)}</div>`;
     } else if (us.length) {
       const cnt: Record<string, number> = {}; for (const u of us) cnt[u.k] = (cnt[u.k] || 0) + 1;
       const main = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0][0] as 'isci';

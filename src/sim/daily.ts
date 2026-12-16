@@ -11,7 +11,7 @@ import { inAura } from './hero';
 import type { Building, GameState, Pid, Side, Unit } from './types';
 
 /** Oyuncu askeri (yapay zekânın inf/elite birimleri sayılmaz). Tarafı u.side. */
-const SOLDIER = (u: Unit) => u.k === 'piyade' || u.k === 'mg' || u.k === 'sipahi' || u.k === 'bombaci' || u.k === 'keskin' || u.k === 'komutan';
+export const SOLDIER = (u: Unit) => u.k === 'piyade' || u.k === 'mg' || u.k === 'sipahi' || u.k === 'bombaci' || u.k === 'keskin' || u.k === 'komutan';
 
 /** Günün ne kadarı geçti: 0 (şafak) … 1 (gece yarısı sonu). */
 /** Bir takvim günü kaç tick: hikâyenin kara bölümlerinde kısa (bölüm yarı sürede biter), Boğaz ve PvP'de CFG.DAY. */

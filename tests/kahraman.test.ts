@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { CFG, TS, applyCmd, atLimit, buildableFor, createGame, power, step, type GameState } from '../src/sim';
 import { addBld, mkUnit, damageUnit } from '../src/sim/world';
-import { abilityWait, heroBlock, heroOf, unitCost } from '../src/sim/hero';
+import { abilityWait, heroArrived, heroBlock, heroOf, unitCost } from '../src/sim/hero';
 import { tickPlanes } from '../src/sim/air';
 
 /** Çıkarmasız, sakin bir başlangıç. */
@@ -154,5 +154,15 @@ describe('tayyare pisti', () => {
     expect(st.sorties!.length).toBe(0);
     expect(lastAlt).toBe(0); // yere indi
     expect(lastX).toBeGreaterThan(P.x0); expect(lastX).toBeLessThanOrEqual(P.x1); // pistin üstünde durdu
+  });
+});
+
+describe('komutanın gelişi moral', () => {
+  it('Mustafa Kemal gelince bütün askerlerin morali 100; Yahya Çavuş gelince %25 artar', () => {
+    const a = calm('ariburnu'); for (const u of a.units) u.mor = 40;
+    heroArrived(a); for (const u of a.units.filter(u => !u.side && (u.k === 'piyade' || u.k === 'mg'))) expect(u.mor).toBe(100);
+    const b = calm('seddulbahir'), ps = b.units.filter(u => u.k === 'piyade'); for (const u of ps) u.mor = 40;
+    heroArrived(b); for (const u of ps) expect(u.mor).toBeCloseTo(50);
+    expect(b.units.find(u => u.k === 'isci')?.mor ?? 0).not.toBe(50); // işçiye dokunmaz
   });
 });

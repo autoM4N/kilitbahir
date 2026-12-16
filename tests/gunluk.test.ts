@@ -1,6 +1,7 @@
 // "Hemen" grubu: tepe, kağnı, sığınak, tayın, lağım, mektup, gece, moral ve süngü.
 import { describe, expect, it } from 'vitest';
 import { CFG, TS, T_HILL, T_GRASS, canPlace, createGame, step, applyCmd, LETTERS, isNight, type GameState } from '../src/sim';
+import { FRONTS } from '../src/sim/fronts';
 import { addBld, mkUnit } from '../src/sim/world';
 import { power } from '../src/sim/units';
 import { rumiOf } from '../src/client/state';
@@ -23,14 +24,26 @@ function spot(st: GameState, k: Parameters<typeof canPlace>[1]) {
 }
 
 describe('tepe üstünlüğü', () => {
-  it('tepedeki askerimiz daha uzağa ve daha isabetli atar; düşman bu bonusu almaz', () => {
-    const st = calm(), hill = tileOf(st, T_HILL), flat = tileOf(st, T_GRASS);
-    const a = mkUnit(st, 'piyade', 0, hill.x, hill.y), b = mkUnit(st, 'piyade', 0, flat.x, flat.y), e = mkUnit(st, 'inf', 1, hill.x, hill.y);
-    const D = CFG.U.piyade;
+  const top = (st: ReturnType<typeof calm>, i = 0) => { const [cx, cy] = FRONTS[st.front].hills[i]; return { x: cx * TS, y: cy * TS }; };
+  it('tutulmayan tepede bonus yok; tepeyi tutan tarafın askeri daha uzağa ve isabetli atar (düşman da)', () => {
+    const st = calm(), p = top(st), flat = tileOf(st, T_GRASS), D = CFG.U.piyade;
+    const a = mkUnit(st, 'piyade', 0, p.x, p.y), b = mkUnit(st, 'piyade', 0, flat.x, flat.y);
+    expect(power(st, a, D.range, D.hit, D.dmg).range).toBe(D.range); // henüz kimse tutmuyor
+    st.hills = FRONTS[st.front].hills.map(() => ({ own: -1, by: -1, prog: 0 })); st.hills[0].own = 0;
     expect(power(st, a, D.range, D.hit, D.dmg).range).toBeCloseTo(D.range * CFG.HILL_RANGE);
     expect(power(st, a, D.range, D.hit, D.dmg).hit).toBeCloseTo(D.hit + CFG.HILL_HIT);
-    expect(power(st, b, D.range, D.hit, D.dmg).range).toBe(D.range);
-    expect(power(st, e, CFG.E.inf.range, CFG.E.inf.hit, CFG.E.inf.dmg).range).toBe(CFG.E.inf.range);
+    expect(power(st, b, D.range, D.hit, D.dmg).range).toBe(D.range); // düzlükte bonus yok
+    const e = mkUnit(st, 'inf', 1, p.x, p.y), E = CFG.E.inf;
+    expect(power(st, e, E.range, E.hit, E.dmg).range).toBe(E.range); // bizim tepemizde düşmana bonus yok
+    st.hills[0].own = 1; expect(power(st, e, E.range, E.hit, E.dmg).range).toBeCloseTo(E.range * CFG.HILL_RANGE);
+  });
+  it('zirvede tek başına 5 sn duran taraf tepeyi alır; iki taraf da varsa alınamaz', () => {
+    const st = calm(), p = top(st);
+    const a = mkUnit(st, 'piyade', 0, p.x, p.y);
+    run(st, CFG.HILL_CAP + 20); expect(st.hills![0].own).toBe(0);
+    expect(st.log.some(l => l.m === 'tepeAldik' || l.m === 'tepeAldikA')).toBe(true);
+    const e = mkUnit(st, 'inf', 1, p.x + 4, p.y); e.cd = 1e6; a.cd = 1e6; // çekişme: kimse ateş etmesin
+    run(st, CFG.HILL_CAP + 20); expect(st.hills![0].own).toBe(0); // ikisi de zirvede: el değiştirmez
   });
 });
 

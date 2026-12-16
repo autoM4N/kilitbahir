@@ -34,6 +34,7 @@ export const CFG = {
   HERO: {
     /** Kahramanın bedeli (toplam: Mustafa Kemal 5000, diğerleri 2500). CFG.U.komutan.cost yalnızca yedek. */
     cost: { kemal: { erzak: 3000, cephane: 2000 }, cevat: { erzak: 1500, cephane: 1000 }, yahya: { erzak: 1500, cephane: 1000 } } as Record<HeroId, Cost>,
+    arriveMor: .25,   // komutan cepheye gelince bütün askerlerin morali bu oranda artar (Mustafa Kemal: tam moral)
     aura: 190,        // bu mesafedeki askerlerimize etki eder (piksel)
     auraHit: .1,      // isabet artışı
     auraMor: 12,      // moral hedefi artışı
@@ -62,8 +63,10 @@ export const CFG = {
   ECO: { gather: [1, 1.1, 1.25], ikmal: [1.15, 1.3, 2] },  // zorluğa göre (Kolay, Orta, Zor)
   /** Hikâye: bir bölümde kurulabilecek en çok sayı (topçu bataryası, tayyare meydanı). Yıkılan sayılmaz. */
   LIMIT: { topcu: 4, tayyare: 1 } as Partial<Record<string, number>>,
-  HILL_RANGE: 1.2,   // tepedeki atıcının menzil çarpanı
-  HILL_HIT: .1,      // tepedeki atıcının isabet bonusu
+  HILL_RANGE: 1.25,  // tutulan tepedeki atıcının menzil çarpanı
+  HILL_HIT: .1,      // tutulan tepedeki atıcının isabet bonusu
+  HILL_TOP: .5,      // zirve: tepe elipsinin bu oranı (ele geçirmek için orada durulur)
+  HILL_CAP: 50,      // zirvede tek başına bu kadar tick (5 sn) duran taraf tepeyi alır
   CYCLE: 900,        // gece-gündüz döngüsü (tick, 90 sn): takvim gününden bağımsız; oyun şafakla başlar
   NIGHT_FROM: 2 / 3, // döngünün bu kesrinden sonrası gecedir: 60 sn gündüz, 30 sn gece
   LETTER_EVERY: 13,  // kaç günde bir siper mektubu

@@ -1,4 +1,5 @@
 import { dist } from './fmath';
+import { holdsHill } from './hills';
 import { CFG, TS, type OurUnitDef } from './config';
 import { T_HILL } from './map';
 import { fireTabya } from './naval';
@@ -172,10 +173,7 @@ function resume(st: GameState, u: Unit) {
  * - Moral ve açlık: yalnızca bizim askerlerin hasarını etkiler (moral 70’te etkisiz).
  */
 export function power(st: GameState, u: Unit, range: number, hit: number, dmg: number) {
-  if (range > 40 && !isAI(u)) {
-    const tx = Math.floor(u.x / TS), ty = Math.floor(u.y / TS);
-    if (tx >= 0 && ty >= 0 && tx < st.map.w && ty < st.map.h && st.map.t[ty * st.map.w + tx] === T_HILL) { range *= CFG.HILL_RANGE; hit += CFG.HILL_HIT; }
-  }
+  if (range > 40 && holdsHill(st, u.side, u.x, u.y)) { range *= CFG.HILL_RANGE; hit += CFG.HILL_HIT; } // tuttuğu tepede (düşman da tutabilir)
   if (!isAI(u)) dmg *= moraleFactor(u.mor) * (hungry(st, uOwn(u)) ? .8 : 1);
   if (!isAI(u) && inAura(st, u)) hit += CFG.HERO.auraHit;          // kahramanın yanında daha isabetli
   if (u.ins && u.ins > st.t) dmg *= CFG.HERO.insDmg;               // taarruz emri

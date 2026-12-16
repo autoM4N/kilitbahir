@@ -14,6 +14,7 @@ import { BUILDABLE, BUILDABLE_NAVAL } from './config';
 import { M } from './msg';
 import { heroBlock, heroFell, unitCost, useAbility } from './hero';
 import { launchRecon, schedulePlane, tickPlanes, tickSorties } from './air';
+import { tickHills } from './hills';
 import { daily, dayLen, isNight, moraleEvent, senderFor, tickLagim, tickMorale } from './daily';
 import { tanri, tanriTick } from './tanri';
 import type { BuildingKind, Command, FrontId, GameState, Pid, Side, SysCommand, Zorluk } from './types';
@@ -379,7 +380,7 @@ export function step(st: GameState, cmds: Command[]) {
   for (const b of st.blds) tickBuilding(st, b);
   if (st.lagim.length) tickLagim(st);
   if (st.ships.length) tickShips(st);
-  tickPlanes(st); tickSorties(st);
+  tickPlanes(st); tickSorties(st); tickHills(st);
   if (st.t % 10 === 0) tickMorale(st);
   if (st.dirty) rebuild(st);
   separate(st);

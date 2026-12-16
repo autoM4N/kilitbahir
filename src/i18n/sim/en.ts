@@ -1,5 +1,11 @@
 // Simülasyon metinleri (telgraf, karar, hikâye, mektup): anahtar Türkçe kaynağın kimliği (hid), kaynaklar src/i18n/simKaynak.ts.
 export default {
+  'kzvwlj': '{s} has arrived at the front. The soldiers’ morale has risen.',
+  '1gn1bu0': '{s} has arrived at the front! The soldiers’ morale is sky-high.',
+  'xazd52': '{y} is ours! Our soldiers on the hill see farther and fire farther and more accurately.',
+  '1003nfh': 'We have taken a hill! Our soldiers on the hill see farther and fire farther and more accurately.',
+  '1uyhnsi': '{y} has fallen to the enemy! The enemy there fires farther and more accurately.',
+  'qifp14': 'A hill has fallen to the enemy! The enemy there fires farther and more accurately.',
   '12f5591': '{y}: this time enemy troops are coming overland from the south, not from the sea!',
   '1b904az': '{y}: the enemy has launched a major assault overland from the south! Assault troops are heading for our batteries and observation towers.',
   '15ff5wp': 'Near {y}, enemy raiding parties are landing on an unexpected stretch of coast!',
@@ -7,7 +13,6 @@ export default {
   'nqn0k': 'Mustafa Kemal',
   '17q69s5': 'Our reconnaissance plane has been shot down! A new one will be ready in {n} days.',
   '18rypsj': 'Cevat Pasha',
-  '178pm9m': '{s} has arrived at the front.',
   'ea5tl9': '{s} has been badly wounded and has left the front! The soldiers’ morale is shaken. He can return in {n} days.',
   '5w07hi': '{s}: order to attack! The soldiers around him will not fall back.',
   'xcojht': '{s}: hold the line! The soldiers around him will stand fast in their trenches.',

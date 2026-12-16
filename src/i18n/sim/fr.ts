@@ -1,5 +1,11 @@
 // Simülasyon metinleri (telgraf, karar, hikâye, mektup): anahtar Türkçe kaynağın kimliği (hid), kaynaklar src/i18n/simKaynak.ts.
 export default {
+  'kzvwlj': '{s} est arrivé au front. Le moral des soldats remonte.',
+  '1gn1bu0': '{s} est arrivé au front ! Le moral des soldats est au plus haut.',
+  'xazd52': '{y} est à nous ! Nos soldats sur la colline voient plus loin et tirent plus loin et plus juste.',
+  '1003nfh': 'Nous avons pris une colline ! Nos soldats y voient plus loin et tirent plus loin et plus juste.',
+  '1uyhnsi': '{y} est tombée aux mains de l’ennemi ! L’ennemi y tire plus loin et plus juste.',
+  'qifp14': 'Une colline est tombée aux mains de l’ennemi ! L’ennemi y tire plus loin et plus juste.',
   '12f5591': '{y} : cette fois, les troupes ennemies arrivent par voie de terre, du sud, et non par la mer !',
   '1b904az': '{y} : l’ennemi a lancé un grand assaut par voie de terre, depuis le sud ! Les troupes d’assaut se dirigent vers nos batteries et nos tours d’observation.',
   '15ff5wp': 'Près de {y}, des détachements ennemis débarquent sur une portion de côte inattendue !',
@@ -7,7 +13,6 @@ export default {
   'nqn0k': 'Mustafa Kemal',
   '17q69s5': 'Notre avion de reconnaissance a été abattu ! Un nouvel appareil sera prêt dans {n} jours.',
   '18rypsj': 'Cevat Pacha',
-  '178pm9m': '{s} est arrivé au front.',
   'ea5tl9': '{s} a été grièvement blessé et a quitté le front ! Le moral des soldats est ébranlé. Il pourra revenir dans {n} jours.',
   '5w07hi': '{s} : ordre d’attaque ! Les soldats autour de lui ne reculeront pas.',
   'xcojht': '{s} : tenez la position ! Les soldats autour de lui tiendront dans leurs tranchées.',

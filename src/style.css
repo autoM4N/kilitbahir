@@ -19,6 +19,8 @@ button{font:inherit;cursor:pointer}
 .rs{display:flex;align-items:baseline;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:14px;color:var(--mute)}
 .rs strong{font:600 19px Oswald,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
 .rs strong.full{color:var(--red)}
+.rs strong.warn{color:#b07a12}.rs strong.high{color:var(--good)}
+.rs i.mor-ico{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f3d27a,#b8862a);box-shadow:0 0 0 1px rgba(0,0,0,.25)} /* moral: madalya gibi küçük altın daire */
 .rs i{width:10px;height:10px;border-radius:2px;display:inline-block;align-self:center}
 .rs i.has{width:24px;height:24px;background:none!important;display:flex}
 /* oyundaki çizimlerden üretilen ikonlar (2x çözünürlük, yarı boyutta gösterilir) */
@@ -315,7 +317,7 @@ body.mob{overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-
 .mob .date b{color:#fff}.mob .date .night{color:#9fb6ff}.mob .date .day{color:#f3d36b}
 .mob .bar-res{order:1;flex-wrap:nowrap;gap:2px;flex:none}
 .mob .rs{background:none;border:0;padding:0 5px 0 0;gap:2px;font-size:0;color:#e4e8d6}
-.mob .rs strong{font-size:14px;color:#fff}.mob .rs strong.full{color:#ff7a7a}
+.mob .rs strong{font-size:14px;color:#fff}.mob .rs strong.full{color:#ff7a7a}.mob .rs strong.warn{color:#ffc65a}.mob .rs strong.high{color:#9fe08a}
 .mob .rs small{display:none}
 .mob .rs i.has{width:18px;height:18px}
 .mob .ctrls{order:3;flex-wrap:nowrap;gap:4px;flex:none}

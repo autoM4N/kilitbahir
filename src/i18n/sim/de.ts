@@ -1,5 +1,11 @@
 // Simülasyon metinleri (telgraf, karar, hikâye, mektup): anahtar Türkçe kaynağın kimliği (hid), kaynaklar src/i18n/simKaynak.ts.
 export default {
+  'kzvwlj': '{s} ist an der Front eingetroffen. Die Moral der Soldaten ist gestiegen.',
+  '1gn1bu0': '{s} ist an der Front eingetroffen! Die Moral der Soldaten ist auf dem Höhepunkt.',
+  'xazd52': '{y} ist unser! Unsere Soldaten auf dem Hügel sehen weiter und schießen weiter und genauer.',
+  '1003nfh': 'Wir haben einen Hügel erobert! Unsere Soldaten dort sehen weiter und schießen weiter und genauer.',
+  '1uyhnsi': '{y} ist in Feindeshand! Der Feind dort schießt weiter und genauer.',
+  'qifp14': 'Ein Hügel ist in Feindeshand! Der Feind dort schießt weiter und genauer.',
   '12f5591': '{y}: Diesmal kommen feindliche Truppen nicht von See, sondern über Land aus dem Süden!',
   '1b904az': '{y}: Der Feind hat über Land aus dem Süden einen Großangriff begonnen! Sturmtruppen rücken auf unsere Batterien und Beobachtungstürme vor.',
   '15ff5wp': 'Bei {y} landen feindliche Stoßtrupps an einem unerwarteten Küstenabschnitt!',
@@ -7,7 +13,6 @@ export default {
   'nqn0k': 'Mustafa Kemal',
   '17q69s5': 'Unser Aufklärungsflugzeug wurde abgeschossen! Ein neues ist in {n} Tagen bereit.',
   '18rypsj': 'Cevat Pascha',
-  '178pm9m': '{s} ist an der Front eingetroffen.',
   'ea5tl9': '{s} wurde schwer verwundet und hat die Front verlassen! Die Moral der Soldaten wankt. Er kann in {n} Tagen zurückkehren.',
   '5w07hi': '{s}: Angriffsbefehl! Die Soldaten um ihn weichen nicht zurück.',
   'xcojht': '{s}: Stellung halten! Die Soldaten um ihn halten in ihren Gräben stand.',
